@@ -1,14 +1,39 @@
-<%- include('partials/head', { title: title }) %>
-<h1>Signed in as <%= student.displayName %></h1>
-<ul>
-  <li>Username: <%= student.username %></li>
-  <li>Email: <%= student.email %></li>
-  <li>Class: <%= student.class || 'not set' %></li>
-  <li>Role: <%= student.role %></li>
-  <li>Email verified: <%= student.emailVerifiedAt ? 'yes' : 'no' %></li>
-</ul>
-<p><a href="/dev/apps">Your apps</a></p>
-<form method="post" action="/logout">
-  <button type="submit">Sign out</button>
-</form>
+<%- include('partials/head', { title: title, wide: true }) %>
+
+<div class="card">
+  <div class="card__head">
+    <span class="dots"><span></span><span></span><span></span></span>
+    <span class="kicker">Twoje konto &middot; your account</span>
+  </div>
+  <div class="card__body">
+    <p class="kicker">zalogowano &middot; signed in</p>
+    <h1><%= student.displayName %></h1>
+
+    <div class="chip-row">
+      <span class="chip chip--cyan"><%= student.username %></span>
+      <% if (student.class) { %><span class="chip"><%= student.class %></span><% } %>
+      <span class="chip"><%= student.role %></span>
+      <% if (student.emailVerifiedAt) { %>
+        <span class="chip chip--lime">e-mail zweryfikowany</span>
+      <% } else { %>
+        <span class="chip chip--yellow">e-mail niezweryfikowany</span>
+      <% } %>
+    </div>
+
+    <ul class="facts">
+      <li><span class="k">email</span><span class="v"><%= student.email %></span></li>
+      <li><span class="k">username</span><span class="v"><%= student.username %></span></li>
+      <li><span class="k">class</span><span class="v"><%= student.class || 'not set' %></span></li>
+      <li><span class="k">role</span><span class="v"><%= student.role %></span></li>
+    </ul>
+
+    <div class="btn-row">
+      <a class="btn-secondary" href="/dev/apps">Your apps</a>
+      <form method="post" action="/logout">
+        <button class="btn-secondary btn-secondary--danger" type="submit">Sign out</button>
+      </form>
+    </div>
+  </div>
+</div>
+
 <%- include('partials/foot') %>

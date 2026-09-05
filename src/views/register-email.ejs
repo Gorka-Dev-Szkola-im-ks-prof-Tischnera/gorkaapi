@@ -1,30 +1,46 @@
-<%# TODO(design): step 1 of 3. The hint below tells students which address     %>
-<%# works. Keep the domain coming from allowedDomains, never hardcode it: it   %>
-<%# is read from ALLOWED_EMAIL_DOMAINS and is the only thing standing between  %>
-<%# the school and anyone on the internet registering an account.              %>
+<%# TODO(design): step 1 of 3. The allowed domain comes from                  %>
+<%# ALLOWED_EMAIL_DOMAINS, never hardcode it here — it is the only thing      %>
+<%# standing between the school and anyone on the internet.                   %>
 <%- include('partials/head', { title: title }) %>
-<h1>Create your GorkaAPI account</h1>
-<p class="hint">Step 1 of 3.</p>
-<p>
-  Use your school email address. It has to end in
-  <% allowedDomains.forEach(function (domain, i) { %><code>@<%= domain %></code><%= i < allowedDomains.length - 1 ? ' or ' : '' %><% }); %>.
-  No other address will work, and nothing is sent anywhere else.
-</p>
-<% if (error) { %><p class="error"><%= error %></p><% } %>
-<form method="post" action="/register/email">
-  <label for="email">School email</label>
-  <input
-    id="email"
-    name="email"
-    type="email"
-    autocomplete="email"
-    inputmode="email"
-    autocapitalize="none"
-    spellcheck="false"
-    required
-    value="<%= email %>"
-  />
-  <button type="submit">Send me a code</button>
-</form>
-<p class="hint">Already have an account? <a href="/login">Sign in</a>.</p>
+
+<div class="card">
+  <div class="card__head card__head--cyan">
+    <span class="dots"><span></span><span></span><span></span></span>
+    <span class="kicker">Nowe konto &middot; new account</span>
+  </div>
+  <div class="card__body">
+    <div class="steps"><span class="on"></span><span></span><span></span></div>
+    <p class="kicker">krok 1 z 3 &middot; szkolny e-mail</p>
+    <h1>Your school email</h1>
+
+    <p>
+      It has to end in
+      <% allowedDomains.forEach(function (domain, i) { %><code>@<%= domain %></code><%= i < allowedDomains.length - 1 ? ' or ' : '' %><% }); %>.
+      No other address works, and nothing is sent anywhere else.
+    </p>
+
+    <% if (error) { %><p class="alert"><%= error %></p><% } %>
+
+    <form method="post" action="/register/email">
+      <div class="field">
+        <label for="email">School email</label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          inputmode="email"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+          value="<%= email %>"
+        />
+      </div>
+      <button class="btn" type="submit">Send me a code</button>
+    </form>
+
+    <p class="hint">Already have an account? <a href="/login">Sign in</a>.</p>
+  </div>
+</div>
+
 <%- include('partials/foot') %>

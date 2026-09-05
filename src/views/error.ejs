@@ -1,5 +1,15 @@
 <%- include('partials/head', { title: title }) %>
-<h1><%= title %></h1>
-<p class="error"><%= message %></p>
-<p><a href="/login">Back to sign in</a></p>
+
+<div class="card">
+  <div class="card__head card__head--yellow">
+    <span class="dots"><span></span><span></span><span></span></span>
+    <span class="kicker">błąd &middot; error</span>
+  </div>
+  <div class="card__body">
+    <h1><%= title %></h1>
+    <p class="alert"><%= message %></p>
+    <a class="btn-secondary" href="/login">Back to sign in</a>
+  </div>
+</div>
+
 <%- include('partials/foot') %>

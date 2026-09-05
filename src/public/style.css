@@ -1,17 +1,729 @@
-/* Deliberately minimal. A designed UI will replace this wholesale. */
-:root { color-scheme: light dark; }
-body {
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
-  max-width: 34rem;
-  margin: 3rem auto;
-  padding: 0 1rem;
+/* ==========================================================================
+   GorkaAPI — implementation of the house style guide (v1.0).
+   Hand-written, no framework. Every value here traces back to the guide:
+   nine locked colours, one display face per screen, ink on paper for all body
+   copy, 3px ink borders with a hard offset shadow, 44px minimum control height.
+   ========================================================================== */
+
+/* --- fonts ---------------------------------------------------------------
+   Self-hosted. A login page should not depend on a third party, and the
+   latin-ext subsets are what carry ĄĆĘŁŃÓŚŹŻ.                              */
+
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/Archivo-400-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212;
 }
-h1 { font-size: 1.4rem; }
-label { display: block; margin-top: 1rem; font-weight: 600; }
-input { display: block; width: 100%; padding: 0.5rem; margin-top: 0.25rem; font: inherit; }
-button { margin-top: 1.25rem; padding: 0.5rem 1rem; font: inherit; cursor: pointer; }
-.error { color: #b00020; border-left: 3px solid #b00020; padding-left: 0.75rem; }
-.hint { color: #555; font-size: 0.9rem; }
-ul.scopes { padding-left: 1.2rem; }
-form.inline { display: inline; }
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/Archivo-400-latinext.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+1E00-1EFF, U+2020, U+20A0-20AB, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/Archivo-500-latin.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/Archivo-500-latinext.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+1E00-1EFF, U+2020, U+20A0-20AB, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/Archivo-700-latin.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/Archivo-700-latinext.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+1E00-1EFF, U+2020, U+20A0-20AB, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/Archivo-900-latin.woff2') format('woff2');
+  font-weight: 900;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/Archivo-900-latinext.woff2') format('woff2');
+  font-weight: 900;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+1E00-1EFF, U+2020, U+20A0-20AB, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'DM Mono';
+  src: url('/fonts/DMMono-400-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
+@font-face {
+  font-family: 'DM Mono';
+  src: url('/fonts/DMMono-400-latinext.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+1E00-1EFF, U+2020, U+20A0-20AB, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'DM Mono';
+  src: url('/fonts/DMMono-500-latin.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
+@font-face {
+  font-family: 'DM Mono';
+  src: url('/fonts/DMMono-500-latinext.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+1E00-1EFF, U+2020, U+20A0-20AB, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* The one display face. Headlines only, never below 28px. */
+@font-face {
+  font-family: 'Overload';
+  src: url('/fonts/Overload.otf') format('opentype');
+  font-display: swap;
+}
+
+/* --- tokens --------------------------------------------------------------
+   Nine values. Nothing else ships.                                         */
+
+:root {
+  --ink: #111111;
+  --paper: #f7f7f4;
+  --white: #ffffff;
+
+  --magenta: #ff2ec4; /* primary accent, active state */
+  --purple: #9b4dff;  /* secondary accent, links */
+  --cyan: #00d4ff;    /* info, identity */
+  --lime: #c6ff3d;    /* success only */
+  --yellow: #ffd400;  /* warning, highlighter */
+  --orange: #ff6b2c;  /* energy, sparingly */
+  --red: #ff3b3b;     /* error, denial only */
+
+  --border: 3px;
+  --radius: 14px;
+  --radius-lg: 18px;
+
+  --sans: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'DM Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --display: 'Overload', 'Archivo', system-ui, sans-serif;
+}
+
+/* --- base ---------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Layer 1: paper. Graph base with a faint grid — never flat white. */
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(rgba(17, 17, 17, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(17, 17, 17, 0.055) 1px, transparent 1px),
+    linear-gradient(rgba(17, 17, 17, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(17, 17, 17, 0.1) 1px, transparent 1px);
+  background-size: 26px 26px, 26px 26px, 130px 130px, 130px 130px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(18px, 5vw, 48px) clamp(14px, 4vw, 32px) clamp(40px, 8vw, 72px);
+}
+
+main {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Wider shell for the pages that are lists rather than a single decision. */
+main.wide {
+  max-width: 720px;
+}
+
+a {
+  color: var(--purple);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  font-weight: 700;
+}
+
+a:hover,
+a:focus-visible {
+  color: var(--magenta);
+}
+
+/* Body copy is ink on paper. Never grey, never coloured. */
+p {
+  margin: 0;
+  max-width: 620px;
+}
+
+:focus-visible {
+  outline: var(--border) solid var(--magenta);
+  outline-offset: 3px;
+}
+
+/* --- masthead ------------------------------------------------------------ */
+
+.masthead {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.masthead.wide {
+  max-width: 720px;
+}
+
+.masthead img {
+  width: 170px;
+  height: auto;
+  display: block;
+}
+
+/* --- card ----------------------------------------------------------------
+   Solid fill, 3px ink border, hard offset shadow. Never a gradient.        */
+
+.card {
+  background: var(--white);
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: 7px 7px 0 var(--ink);
+  overflow: hidden;
+}
+
+.card__head {
+  border-bottom: var(--border) solid var(--ink);
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--magenta);
+}
+
+.card__head--cyan {
+  background: var(--cyan);
+}
+.card__head--lime {
+  background: var(--lime);
+}
+.card__head--yellow {
+  background: var(--yellow);
+}
+.card__head--paper {
+  background: var(--paper);
+}
+
+/* Window dots, straight off the guide's UI section. */
+.dots {
+  display: flex;
+  gap: 6px;
+  margin-right: 2px;
+}
+
+.dots span {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--ink);
+  display: block;
+}
+
+.card__body {
+  padding: clamp(18px, 5vw, 26px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* --- type ---------------------------------------------------------------- */
+
+/* Label / kicker: DM Mono, uppercase, wide tracking. Never body copy. */
+.kicker {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+  margin: 0;
+}
+
+/* Display: Overload, uppercase, minimum 28px, rotate no more than 3°. */
+h1 {
+  font-family: var(--display);
+  font-size: clamp(30px, 8vw, 40px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+/* Section and card titles are Archivo 900, not a second display face. */
+h2 {
+  font-family: var(--sans);
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+h3 {
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  margin: 0;
+}
+
+.hint {
+  font-size: 14px;
+  font-weight: 500;
+  margin: 0;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 13px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  padding: 1px 6px;
+  overflow-wrap: anywhere;
+}
+
+/* The single accent allowed on an otherwise plain screen. */
+.mark {
+  background: var(--yellow);
+  box-shadow: 0 0 0 3px var(--yellow);
+  font-weight: 900;
+}
+
+/* --- forms --------------------------------------------------------------- */
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+}
+
+label {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.field {
+  display: block;
+}
+
+input[type='text'],
+input[type='email'],
+input[type='password'],
+input[type='url'],
+textarea {
+  font-family: var(--sans);
+  font-size: 16px; /* never below 16px: iOS zooms the page otherwise */
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--border) solid var(--ink);
+  border-radius: 12px;
+  padding: 12px 14px;
+  min-height: 52px;
+  width: 100%;
+  transition: box-shadow 120ms ease;
+}
+
+textarea {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+input:focus,
+textarea:focus {
+  outline: none;
+  box-shadow: 4px 4px 0 var(--purple);
+}
+
+input::placeholder {
+  color: rgba(17, 17, 17, 0.4);
+}
+
+/* The six digit code gets its own treatment: mono, tracked wide, centred. */
+.code-input {
+  font-family: var(--mono);
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: 0.42em;
+  text-align: center;
+  min-height: 64px;
+  padding-left: calc(14px + 0.42em);
+}
+
+/* --- buttons -------------------------------------------------------------
+   Hover pushes the button into its shadow.                                 */
+
+.btn {
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--ink);
+  background: var(--lime);
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 3px var(--white), 0 0 0 6px var(--ink), 6px 7px 0 6px var(--purple);
+  min-height: 58px;
+  padding: 0 18px;
+  margin: 4px 6px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    transform 120ms cubic-bezier(0.2, 0.9, 0.3, 1.4),
+    box-shadow 120ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+.btn:hover,
+.btn:focus-visible {
+  color: var(--ink);
+  transform: translate(3px, 4px);
+  box-shadow: 0 0 0 3px var(--white), 0 0 0 6px var(--ink), 3px 3px 0 6px var(--purple);
+}
+
+.btn:active {
+  transform: translate(6px, 7px);
+  box-shadow: 0 0 0 3px var(--white), 0 0 0 6px var(--ink), 0 0 0 6px var(--purple);
+}
+
+/* Dark variant, for the primary action on a screen where lime means success. */
+.btn--ink {
+  color: var(--paper);
+  background: var(--ink);
+  box-shadow: 0 0 0 3px var(--white), 0 0 0 6px var(--ink), 6px 7px 0 6px var(--magenta);
+}
+
+.btn--ink:hover,
+.btn--ink:focus-visible {
+  color: var(--paper);
+  box-shadow: 0 0 0 3px var(--white), 0 0 0 6px var(--ink), 3px 3px 0 6px var(--magenta);
+}
+
+.btn--ink:active {
+  box-shadow: 0 0 0 3px var(--white), 0 0 0 6px var(--ink), 0 0 0 6px var(--magenta);
+}
+
+/* Secondary: flat, no offset ring, still 3px ink and still 44px+. */
+.btn-secondary {
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--white);
+  border: var(--border) solid var(--ink);
+  border-radius: 16px;
+  min-height: 52px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 120ms ease;
+}
+
+.btn-secondary:hover,
+.btn-secondary:focus-visible {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.btn-secondary--danger:hover,
+.btn-secondary--danger:focus-visible {
+  background: var(--red);
+  color: var(--paper);
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn-row form {
+  margin: 0;
+}
+
+/* --- messages ------------------------------------------------------------
+   Red is error only, lime is success only, yellow is warning only.         */
+
+.alert {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  border: var(--border) solid var(--ink);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--red);
+  color: var(--paper);
+}
+
+.alert--ok {
+  background: var(--lime);
+  color: var(--ink);
+}
+
+.alert--warn {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.alert--info {
+  background: var(--cyan);
+  color: var(--ink);
+}
+
+/* --- chips and status ---------------------------------------------------- */
+
+.chip {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  background: var(--white);
+  border: var(--border) solid var(--ink);
+  border-radius: 10px;
+  padding: 5px 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.chip--lime {
+  background: var(--lime);
+}
+.chip--magenta {
+  background: var(--magenta);
+}
+.chip--cyan {
+  background: var(--cyan);
+}
+.chip--yellow {
+  background: var(--yellow);
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* --- step indicator ------------------------------------------------------ */
+
+.steps {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.steps span {
+  height: 10px;
+  flex: 1;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--white);
+}
+
+.steps span.on {
+  background: var(--magenta);
+}
+
+/* --- object ---------------------------------------------------------------
+   One glossy 3D object per component, never a row of five.                 */
+
+.object {
+  width: 88px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+.object--sm {
+  width: 62px;
+}
+
+/* --- lists --------------------------------------------------------------- */
+
+.facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.facts li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: baseline;
+  border-bottom: 2px dashed rgba(17, 17, 17, 0.25);
+  padding-bottom: 8px;
+  font-size: 15px;
+}
+
+.facts li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.facts dt,
+.facts .k {
+  font-family: var(--mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.facts .v {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.scopes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.scopes li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.scopes li::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin-top: 4px;
+  background: var(--cyan);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+}
+
+.app-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.app-list > li {
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.uris {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* --- footer -------------------------------------------------------------- */
+
+.footer {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  text-align: center;
+  margin-top: 6px;
+}
+
+/* --- reduced motion ------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

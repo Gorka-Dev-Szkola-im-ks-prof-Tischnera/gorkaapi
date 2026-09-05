@@ -58,13 +58,21 @@ export const interactionRouter = (): Router => {
       }
 
       if (details.prompt.name === 'consent') {
+        // Whose consent this is comes from the interaction's own session, not
+        // from our login cookie: signing in through the interaction does not
+        // set one, so req.student is usually empty here.
+        const accountId = details.session?.accountId;
+        const consenting = accountId
+          ? await prisma.student.findUnique({ where: { id: accountId } })
+          : null;
+
         res.render('interaction', {
           title: 'Approve access',
           uid: details.uid,
           clientName,
           logoUrl: client?.logoUrl ?? null,
           scopes: describeScopes(String(details.params.scope ?? '')),
-          student: req.student ?? null,
+          student: consenting ?? req.student ?? null,
         });
         return;
       }

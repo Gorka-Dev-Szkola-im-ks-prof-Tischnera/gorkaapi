@@ -1,18 +1,51 @@
+<%# TODO(design): the consent screen is deliberately the quietest page here.  %>
+<%# Style guide, section 04: "Near-plain. One accent (the yellow highlight on %>
+<%# the app name), no spray, no stickers. This is the one screen every        %>
+<%# student sees and it is a security decision — the collage would undermine  %>
+<%# it." Keep it that way.                                                    %>
 <%- include('partials/head', { title: title }) %>
-<h1><%= clientName %> wants to use your GorkaAPI account</h1>
-<% if (logoUrl) { %><img src="<%= logoUrl %>" alt="" width="64" height="64" /><% } %>
-<% if (student) { %><p class="hint">Signed in as <%= student.displayName %> (<%= student.username %>).</p><% } %>
-<p>If you continue, this app will be able to:</p>
-<ul class="scopes">
-  <% scopes.forEach(function (scope) { %>
-    <li><%= scope.description %></li>
-  <% }); %>
-</ul>
-<p class="hint">Only approve apps you trust. You can be signed out again at any time.</p>
-<form class="inline" method="post" action="/interaction/<%= uid %>/confirm">
-  <button type="submit">Allow</button>
-</form>
-<form class="inline" method="post" action="/interaction/<%= uid %>/abort">
-  <button type="submit">Cancel</button>
-</form>
+
+<div class="card">
+  <div class="card__head card__head--paper">
+    <span class="dots"><span></span><span></span><span></span></span>
+    <span class="kicker">Zgoda &middot; consent</span>
+  </div>
+  <div class="card__body">
+    <% if (logoUrl) { %>
+      <img class="object object--sm" src="<%= logoUrl %>" alt="" width="62" height="62" />
+    <% } %>
+
+    <h2><span class="mark"><%= clientName %></span> wants to use your GorkaAPI account</h2>
+
+    <% if (student) { %>
+      <div class="chip-row">
+        <span class="chip"><%= student.displayName %></span>
+        <% if (student.class) { %><span class="chip"><%= student.class %></span><% } %>
+      </div>
+    <% } %>
+
+    <p>If you continue, this app will be able to:</p>
+
+    <ul class="scopes">
+      <% scopes.forEach(function (scope) { %>
+        <li><%= scope.description %></li>
+      <% }); %>
+    </ul>
+
+    <p class="hint">
+      It will never see your password. You can sign out of it at any time from your
+      GorkaAPI account.
+    </p>
+
+    <div class="btn-row">
+      <form method="post" action="/interaction/<%= uid %>/confirm">
+        <button class="btn" type="submit">Allow</button>
+      </form>
+      <form method="post" action="/interaction/<%= uid %>/abort">
+        <button class="btn-secondary btn-secondary--danger" type="submit">Cancel</button>
+      </form>
+    </div>
+  </div>
+</div>
+
 <%- include('partials/foot') %>

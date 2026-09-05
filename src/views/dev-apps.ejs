@@ -1,50 +1,87 @@
-<%- include('partials/head', { title: title }) %>
-<h1>Your apps</h1>
-<p class="hint"><a href="/account">Back to your account</a></p>
-
-<% if (error) { %><p class="error"><%= error %></p><% } %>
+<%- include('partials/head', { title: title, wide: true }) %>
 
 <% if (created) { %>
-  <h2>Copy your client secret now</h2>
-  <p class="hint">This is the only time it is shown. Only a hash of it is stored, so it cannot be looked up later.</p>
-  <ul>
-    <li>client_id: <code><%= created.clientId %></code></li>
-    <li>client_secret: <code><%= created.clientSecret %></code></li>
-  </ul>
+  <div class="card">
+    <div class="card__head card__head--lime">
+      <span class="dots"><span></span><span></span><span></span></span>
+      <span class="kicker">Skopiuj sekret &middot; copy your secret</span>
+    </div>
+    <div class="card__body">
+      <h2>Copy your client secret now</h2>
+      <p class="alert alert--warn">
+        This is the only time it is shown. Only a hash of it is stored, so it cannot be
+        looked up later — if you lose it, rotate.
+      </p>
+      <ul class="facts">
+        <li><span class="k">client_id</span><span class="v mono"><%= created.clientId %></span></li>
+        <li><span class="k">client_secret</span><span class="v mono"><%= created.clientSecret %></span></li>
+      </ul>
+    </div>
+  </div>
 <% } %>
 
-<h2>Register a new app</h2>
-<form method="post" action="/dev/apps">
-  <label for="name">App name</label>
-  <input id="name" name="name" type="text" maxlength="80" required />
+<div class="card">
+  <div class="card__head">
+    <span class="dots"><span></span><span></span><span></span></span>
+    <span class="kicker">Twoje apki &middot; your apps</span>
+  </div>
+  <div class="card__body">
+    <h1>Your apps</h1>
+    <p class="hint"><a href="/account">Back to your account</a></p>
 
-  <label for="logoUrl">Logo URL <span class="hint">(optional)</span></label>
-  <input id="logoUrl" name="logoUrl" type="url" inputmode="url" autocapitalize="none" spellcheck="false" />
+    <% if (error) { %><p class="alert"><%= error %></p><% } %>
 
-  <label for="redirectUris">Redirect URIs <span class="hint">(one per line, up to <%= maxRedirectUris %>)</span></label>
-  <textarea id="redirectUris" name="redirectUris" rows="4" required spellcheck="false"></textarea>
+    <h3>Register a new app</h3>
+    <form method="post" action="/dev/apps">
+      <div class="field">
+        <label for="name">App name</label>
+        <input id="name" name="name" type="text" maxlength="80" required />
+      </div>
 
-  <button type="submit">Register app</button>
-</form>
+      <div class="field">
+        <label for="logoUrl">Logo URL (optional)</label>
+        <input id="logoUrl" name="logoUrl" type="url" inputmode="url" autocapitalize="none" spellcheck="false" />
+      </div>
 
-<h2>Registered</h2>
-<% if (apps.length === 0) { %>
-  <p class="hint">You have not registered any apps yet.</p>
-<% } else { %>
-  <ul>
-    <% apps.forEach(function (app) { %>
-      <li>
-        <strong><%= app.name %></strong><br />
-        client_id: <code><%= app.clientId %></code><br />
-        redirect URIs:
-        <ul>
-          <% app.redirectUris.forEach(function (uri) { %><li><code><%= uri %></code></li><% }); %>
-        </ul>
-        <form class="inline" method="post" action="/dev/apps/<%= app.id %>/rotate-secret">
-          <button type="submit">Rotate secret</button>
-        </form>
-      </li>
-    <% }); %>
-  </ul>
-<% } %>
+      <div class="field">
+        <label for="redirectUris">Redirect URIs (one per line, up to <%= maxRedirectUris %>)</label>
+        <textarea id="redirectUris" name="redirectUris" rows="4" required spellcheck="false"></textarea>
+      </div>
+
+      <button class="btn" type="submit">Register app</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card__head card__head--cyan">
+    <span class="dots"><span></span><span></span><span></span></span>
+    <span class="kicker">Zarejestrowane &middot; registered</span>
+  </div>
+  <div class="card__body">
+    <% if (apps.length === 0) { %>
+      <p class="hint">You have not registered any apps yet.</p>
+    <% } else { %>
+      <ul class="app-list">
+        <% apps.forEach(function (app) { %>
+          <li>
+            <h3><%= app.name %></h3>
+            <p class="mono"><%= app.clientId %></p>
+            <ul class="uris">
+              <% app.redirectUris.forEach(function (uri) { %>
+                <li><code><%= uri %></code></li>
+              <% }); %>
+            </ul>
+            <div class="btn-row">
+              <form method="post" action="/dev/apps/<%= app.id %>/rotate-secret">
+                <button class="btn-secondary" type="submit">Rotate secret</button>
+              </form>
+            </div>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+  </div>
+</div>
+
 <%- include('partials/foot') %>

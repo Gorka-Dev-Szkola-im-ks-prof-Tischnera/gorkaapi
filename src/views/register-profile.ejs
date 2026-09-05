@@ -1,43 +1,68 @@
 <%- include('partials/head', { title: title }) %>
-<h1>Finish your account</h1>
-<p class="hint">Step 3 of 3.</p>
-<% if (error) { %><p class="error"><%= error %></p><% } %>
-<form method="post" action="/register/complete">
-  <label for="username">Username</label>
-  <input
-    id="username"
-    name="username"
-    type="text"
-    autocomplete="username"
-    autocapitalize="none"
-    spellcheck="false"
-    required
-    value="<%= values.username || '' %>"
-  />
 
-  <label for="displayName">Display name</label>
-  <input
-    id="displayName"
-    name="displayName"
-    type="text"
-    autocomplete="name"
-    required
-    value="<%= values.displayName || '' %>"
-  />
+<div class="card">
+  <div class="card__head card__head--lime">
+    <span class="dots"><span></span><span></span><span></span></span>
+    <span class="kicker">Kim jesteś? &middot; who are you?</span>
+  </div>
+  <div class="card__body">
+    <div class="steps"><span class="on"></span><span class="on"></span><span class="on"></span></div>
+    <p class="kicker">krok 3 z 3 &middot; to zobaczą apki</p>
+    <h1>Finish your account</h1>
 
-  <label for="class">Class <span class="hint">(optional, for example 3b)</span></label>
-  <input id="class" name="class" type="text" autocapitalize="none" value="<%= values.class || '' %>" />
+    <img class="object" src="/img/gorka_obj_09.png" alt="" width="150" height="132" />
 
-  <label for="password">Password</label>
-  <input
-    id="password"
-    name="password"
-    type="password"
-    autocomplete="new-password"
-    minlength="10"
-    required
-  />
+    <p>Your email is verified. This is what other students' apps will be able to see.</p>
 
-  <button type="submit">Create account</button>
-</form>
+    <% if (error) { %><p class="alert"><%= error %></p><% } %>
+
+    <form method="post" action="/register/complete">
+      <div class="field">
+        <label for="username">Username</label>
+        <input
+          id="username"
+          name="username"
+          type="text"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+          value="<%= values.username || '' %>"
+        />
+      </div>
+
+      <div class="field">
+        <label for="displayName">Display name</label>
+        <input
+          id="displayName"
+          name="displayName"
+          type="text"
+          autocomplete="name"
+          required
+          value="<%= values.displayName || '' %>"
+        />
+      </div>
+
+      <div class="field">
+        <label for="class">Class (optional, for example 3b)</label>
+        <input id="class" name="class" type="text" autocapitalize="none" value="<%= values.class || '' %>" />
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="new-password"
+          minlength="10"
+          required
+        />
+      </div>
+
+      <button class="btn" type="submit">Create account</button>
+    </form>
+  </div>
+</div>
+
 <%- include('partials/foot') %>

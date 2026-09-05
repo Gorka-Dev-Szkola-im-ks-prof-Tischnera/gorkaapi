@@ -3,8 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
     <title><%= title %> &middot; GorkaAPI</title>
     <link rel="stylesheet" href="/style.css" />
+    <link rel="icon" href="/img/gorka_logo_01.png" />
   </head>
   <body>
-    <main>
+    <header class="masthead<%= typeof wide !== 'undefined' && wide ? ' wide' : '' %>">
+      <a href="/"><img src="/img/gorka_logo_01.png" alt="GorkaAPI" width="340" height="125" /></a>
+    </header>
+    <main<%= typeof wide !== 'undefined' && wide ? ' class="wide"' : '' %>>

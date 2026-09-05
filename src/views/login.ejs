@@ -1,27 +1,46 @@
 <%- include('partials/head', { title: title }) %>
-<h1><%= title %></h1>
-<% if (error) { %><p class="error"><%= error %></p><% } %>
-<form method="post" action="<%= action %>">
-  <% if (returnTo) { %><input type="hidden" name="returnTo" value="<%= returnTo %>" /><% } %>
-  <label for="identifier">Username or school email</label>
-  <input
-    id="identifier"
-    name="identifier"
-    type="text"
-    autocomplete="username"
-    autocapitalize="none"
-    spellcheck="false"
-    required
-    value="<%= identifier %>"
-  />
 
-  <label for="password">Password</label>
-  <input id="password" name="password" type="password" autocomplete="current-password" required />
+<div class="card">
+  <div class="card__head">
+    <span class="dots"><span></span><span></span><span></span></span>
+    <span class="kicker"><%= title %></span>
+  </div>
+  <div class="card__body">
+    <p class="kicker">Zaloguj się &middot; sign in</p>
+    <h1><%= title %></h1>
 
-  <button type="submit">Sign in</button>
-</form>
-<p class="hint">
-  <a href="/forgot-password">Forgot your password?</a> &middot;
-  <a href="/register">Create an account</a>
-</p>
+    <% if (error) { %><p class="alert"><%= error %></p><% } %>
+
+    <form method="post" action="<%= action %>">
+      <% if (returnTo) { %><input type="hidden" name="returnTo" value="<%= returnTo %>" /><% } %>
+
+      <div class="field">
+        <label for="identifier">Username or school email</label>
+        <input
+          id="identifier"
+          name="identifier"
+          type="text"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+          value="<%= identifier %>"
+        />
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required />
+      </div>
+
+      <button class="btn btn--ink" type="submit">Sign in</button>
+    </form>
+
+    <p class="hint">
+      <a href="/forgot-password">Forgot your password?</a> &middot;
+      <a href="/register">Create an account</a>
+    </p>
+  </div>
+</div>
+
 <%- include('partials/foot') %>

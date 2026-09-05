@@ -9,6 +9,11 @@ import { endSession, requireStudentPage } from '../lib/session.js';
 export const accountRouter = (): Router => {
   const router = Router();
 
+  // The masthead logo points here from every page.
+  router.get('/', (req, res) => {
+    res.redirect(req.student ? '/account' : '/login');
+  });
+
   router.get(
     '/account',
     requireStudentPage(),
