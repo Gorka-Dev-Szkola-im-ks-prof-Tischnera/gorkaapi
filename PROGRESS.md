@@ -11,3 +11,14 @@ One line per completed stage, with what its gate actually proved.
   `docker compose up` half of the gate was proved against a local Postgres on
   port 5433 instead; the Dockerfile and docker-compose.yml are committed and are
   exercised for real in stage 6.
+- **Stage 2 - registration and email verification.** 27 tests pass, covering the
+  exact-domain allowlist (including `student@school.pl.attacker.pl`, which an
+  `endsWith` check would have accepted), the 10 minute code expiry to the
+  millisecond, burning the code on the fifth wrong attempt, and both rate limits
+  keyed independently on the normalised email and the caller IP. The flow was
+  then driven by hand against the running server with the console mail
+  transport: code issued, second send inside the minute refused with
+  `429 Retry-After: 41`, subdomain address rejected, wrong code answered with
+  "4 attempts left", correct code exchanged for a registration ticket, and the
+  account created with `emailVerified: true`. The six digit code appears in the
+  console mail body and in no pino line.

@@ -1,0 +1,14 @@
+<%- include('partials/head', { title: title }) %>
+<h1>Signed in as <%= student.displayName %></h1>
+<ul>
+  <li>Username: <%= student.username %></li>
+  <li>Email: <%= student.email %></li>
+  <li>Class: <%= student.class || 'not set' %></li>
+  <li>Role: <%= student.role %></li>
+  <li>Email verified: <%= student.emailVerifiedAt ? 'yes' : 'no' %></li>
+</ul>
+<p><a href="/dev/apps">Your apps</a></p>
+<form method="post" action="/logout">
+  <button type="submit">Sign out</button>
+</form>
+<%- include('partials/foot') %>

@@ -1,0 +1,173 @@
+import type { Student } from '@prisma/client';
+import { env } from '../config.js';
+import { prisma } from '../db.js';
+import {
+  CODE_TTL_MS,
+  MAX_ATTEMPTS,
+  generateCode,
+  hashCode,
+  isCodeShaped,
+  verifyCode,
+} from '../lib/codes.js';
+import { checkSchoolEmail } from '../lib/email.js';
+import { HttpError, badRequest, tooManyRequests } from '../lib/http.js';
+import { mailer, verificationEmail } from '../lib/mailer.js';
+import { checkPasswordStrength, hashPassword } from '../lib/password.js';
+import {
+  REGISTRATION_SEND_RULES,
+  VERIFY_RULES,
+  consumeRateLimit,
+  rateLimitMessage,
+} from '../lib/ratelimit.js';
+import { signToken, verifyToken } from '../lib/tokens.js';
+
+export const REGISTRATION_TICKET_TTL_MS = 30 * 60 * 1000;
+
+type Ticket = { email: string; purpose: 'register'; exp: number };
+
+const emailTakenError = (): HttpError =>
+  new HttpError(409, 'email_taken', 'That address already has an account. Sign in instead.');
+
+/** Resolves the caller's address, or throws the right 400 for a bad one. */
+export const resolveSchoolEmail = (input: string): string => {
+  const checked = checkSchoolEmail(input, env().ALLOWED_EMAIL_DOMAINS);
+  if (checked.ok) return checked.email;
+  if (checked.reason === 'domain_not_allowed') {
+    throw badRequest(
+      'domain_not_allowed',
+      `Only school addresses can register. Allowed domains: ${env().ALLOWED_EMAIL_DOMAINS.join(', ')}.`,
+    );
+  }
+  throw badRequest('invalid_email', 'That does not look like an email address.');
+};
+
+/** Step 1: POST /register/email. */
+export const sendVerificationCode = async (
+  input: { emailInput: string; ip: string },
+  now: number = Date.now(),
+): Promise<{ email: string; expiresAt: Date }> => {
+  const email = resolveSchoolEmail(input.emailInput);
+
+  const limit = await consumeRateLimit('register:send', [email, input.ip], REGISTRATION_SEND_RULES, now);
+  if (!limit.allowed) throw tooManyRequests(rateLimitMessage(limit.rule), limit.retryAfterSeconds);
+
+  const existing = await prisma.student.findUnique({ where: { email } });
+  if (existing) throw emailTakenError();
+
+  // Only the newest code may be used; asking again invalidates the old one.
+  await prisma.verificationCode.updateMany({
+    where: { email, consumedAt: null },
+    data: { consumedAt: new Date(now) },
+  });
+
+  const code = generateCode();
+  const expiresAt = new Date(now + CODE_TTL_MS);
+  await prisma.verificationCode.create({
+    data: { email, codeHash: await hashCode(code), expiresAt },
+  });
+
+  const body = verificationEmail(code);
+  await mailer().send({ to: email, ...body });
+
+  return { email, expiresAt };
+};
+
+export type VerifyResult = { email: string; registrationToken: string };
+
+/** Step 2: POST /register/verify. */
+export const checkVerificationCode = async (
+  input: { emailInput: string; code: string; ip: string },
+  now: number = Date.now(),
+): Promise<VerifyResult> => {
+  const email = resolveSchoolEmail(input.emailInput);
+
+  const limit = await consumeRateLimit('register:verify', [email, input.ip], VERIFY_RULES, now);
+  if (!limit.allowed) throw tooManyRequests(rateLimitMessage(limit.rule), limit.retryAfterSeconds);
+
+  if (!isCodeShaped(input.code)) {
+    throw badRequest('invalid_code', 'The code is six digits.');
+  }
+
+  const record = await prisma.verificationCode.findFirst({
+    where: { email, consumedAt: null },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  if (!record) {
+    throw badRequest('code_not_found', 'No active code for that address. Ask for a new one.');
+  }
+  if (record.expiresAt.getTime() <= now) {
+    throw badRequest('code_expired', 'That code has expired. Ask for a new one.');
+  }
+  if (record.attempts >= MAX_ATTEMPTS) {
+    await prisma.verificationCode.update({
+      where: { id: record.id },
+      data: { consumedAt: new Date(now) },
+    });
+    throw badRequest('code_burned', 'Too many wrong attempts. Ask for a new code.');
+  }
+
+  if (!(await verifyCode(record.codeHash, input.code))) {
+    const attempts = record.attempts + 1;
+    const burned = attempts >= MAX_ATTEMPTS;
+    await prisma.verificationCode.update({
+      where: { id: record.id },
+      data: { attempts, ...(burned ? { consumedAt: new Date(now) } : {}) },
+    });
+    if (burned) throw badRequest('code_burned', 'Too many wrong attempts. Ask for a new code.');
+    throw badRequest('invalid_code', `Wrong code. ${MAX_ATTEMPTS - attempts} attempts left.`);
+  }
+
+  await prisma.verificationCode.update({
+    where: { id: record.id },
+    data: { consumedAt: new Date(now) },
+  });
+
+  const ticket: Ticket = { email, purpose: 'register', exp: now + REGISTRATION_TICKET_TTL_MS };
+  return { email, registrationToken: signToken(ticket) };
+};
+
+export const readRegistrationTicket = (token: string, now: number = Date.now()): string => {
+  const payload = verifyToken<Ticket>(token, undefined, now);
+  if (!payload || payload.purpose !== 'register' || typeof payload.email !== 'string') {
+    throw badRequest('invalid_ticket', 'That registration session expired. Start again.');
+  }
+  return payload.email;
+};
+
+export type CompleteInput = {
+  registrationToken: string;
+  username: string;
+  password: string;
+  displayName: string;
+  studentClass?: string | undefined;
+};
+
+/** Step 3: POST /register/complete. */
+export const completeRegistration = async (
+  input: CompleteInput,
+  now: number = Date.now(),
+): Promise<Student> => {
+  const email = readRegistrationTicket(input.registrationToken, now);
+
+  const strength = checkPasswordStrength(input.password);
+  if (!strength.ok) throw badRequest('weak_password', strength.reason);
+
+  const username = input.username.trim().toLowerCase();
+
+  if (await prisma.student.findUnique({ where: { email } })) throw emailTakenError();
+  if (await prisma.student.findUnique({ where: { username } })) {
+    throw new HttpError(409, 'username_taken', 'That username is taken.');
+  }
+
+  return prisma.student.create({
+    data: {
+      email,
+      emailVerifiedAt: new Date(now),
+      username,
+      passwordHash: await hashPassword(input.password),
+      displayName: input.displayName.trim(),
+      class: input.studentClass?.trim().toLowerCase() || null,
+    },
+  });
+};

@@ -4,9 +4,12 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { env } from './config.js';
 import { allowedOrigins } from './lib/origins.js';
+import { loadSession } from './lib/session.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { requestLog } from './middleware/request-log.js';
+import { accountRouter } from './routes/account.js';
 import { healthRouter } from './routes/health.js';
+import { registerRouter } from './routes/register.js';
 
 const here = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
 
@@ -59,7 +62,11 @@ export const createApp = async (): Promise<Express> => {
   app.use(express.urlencoded({ extended: false, limit: '32kb' }));
   app.use(express.static(here('./public'), { maxAge: config.isProduction ? '1h' : 0 }));
 
+  app.use(loadSession());
+
   app.use(healthRouter());
+  app.use(registerRouter());
+  app.use(accountRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);

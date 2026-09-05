@@ -1,0 +1,26 @@
+<%- include('partials/head', { title: title }) %>
+<h1>Enter your code</h1>
+<p class="hint">Step 2 of 3. We sent a six digit code to <%= email %>. It is valid for 10 minutes.</p>
+<% if (error) { %><p class="error"><%= error %></p><% } %>
+<form method="post" action="/register/verify">
+  <input type="hidden" name="email" value="<%= email %>" />
+  <label for="code">Verification code</label>
+  <input
+    id="code"
+    name="code"
+    type="text"
+    inputmode="numeric"
+    pattern="[0-9]*"
+    maxlength="6"
+    autocomplete="one-time-code"
+    autocapitalize="none"
+    spellcheck="false"
+    required
+  />
+  <button type="submit">Verify</button>
+</form>
+<form method="post" action="/register/email">
+  <input type="hidden" name="email" value="<%= email %>" />
+  <button type="submit">Send a new code</button>
+</form>
+<%- include('partials/foot') %>

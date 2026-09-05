@@ -1,0 +1,334 @@
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { prisma } from '../src/db.js';
+import { CODE_TTL_MS, MAX_ATTEMPTS } from '../src/lib/codes.js';
+import { HttpError } from '../src/lib/http.js';
+import { HOUR, MINUTE } from '../src/lib/ratelimit.js';
+import {
+  checkVerificationCode,
+  completeRegistration,
+  sendVerificationCode,
+} from '../src/services/registration.js';
+import { resetDatabase } from './helpers/db.js';
+import { captureMail, codeFrom, restoreMail, type Outbox } from './helpers/mail.js';
+
+const EMAIL = 'jan.kowalski@school.pl';
+const IP = '203.0.113.10';
+
+let outbox: Outbox;
+
+/** Distinct clocks per test keep the fixed-window buckets from colliding. */
+let clock = Date.parse('2026-01-01T09:00:00.000Z');
+const tick = (): number => (clock += 7 * HOUR);
+
+const expectHttpError = async (
+  promise: Promise<unknown>,
+  code: string,
+  status?: number,
+): Promise<HttpError> => {
+  const err = await promise.then(
+    () => null,
+    (e: unknown) => e as HttpError,
+  );
+  expect(err, `expected ${code} but the call resolved`).toBeInstanceOf(HttpError);
+  expect(err?.code).toBe(code);
+  if (status) expect(err?.status).toBe(status);
+  return err as HttpError;
+};
+
+beforeEach(async () => {
+  await resetDatabase();
+  outbox = captureMail();
+});
+
+afterEach(() => restoreMail());
+
+afterAll(async () => {
+  await prisma.$disconnect();
+});
+
+describe('sending a verification code', () => {
+  it('emails a six digit code and stores only a hash of it', async () => {
+    const now = tick();
+    const result = await sendVerificationCode(
+      { emailInput: 'Jan.Kowalski+test@School.pl', ip: IP },
+      now,
+    );
+
+    expect(result.email).toBe(EMAIL);
+    expect(outbox).toHaveLength(1);
+    expect(outbox[0]?.to).toBe(EMAIL);
+
+    const code = codeFrom(outbox[0]!);
+    expect(code).toMatch(/^\d{6}$/);
+
+    const stored = await prisma.verificationCode.findFirstOrThrow({ where: { email: EMAIL } });
+    expect(stored.codeHash).not.toContain(code);
+    expect(stored.codeHash.startsWith('$argon2id$')).toBe(true);
+    expect(stored.expiresAt.getTime()).toBe(now + CODE_TTL_MS);
+  });
+
+  it('rejects the subdomain bypass before any code is generated', async () => {
+    await expectHttpError(
+      sendVerificationCode({ emailInput: 'student@school.pl.attacker.pl', ip: IP }, tick()),
+      'domain_not_allowed',
+      400,
+    );
+    expect(outbox).toHaveLength(0);
+    expect(await prisma.verificationCode.count()).toBe(0);
+  });
+
+  it('invalidates the previous code when a new one is asked for', async () => {
+    const now = tick();
+    await sendVerificationCode({ emailInput: EMAIL, ip: IP }, now);
+    const first = codeFrom(outbox[0]!);
+
+    // A minute later, so the per-minute send limit does not fire.
+    await sendVerificationCode({ emailInput: EMAIL, ip: IP }, now + MINUTE + 1000);
+
+    await expectHttpError(
+      checkVerificationCode({ emailInput: EMAIL, code: first, ip: IP }, now + MINUTE + 2000),
+      'invalid_code',
+    );
+  });
+});
+
+describe('code expiry', () => {
+  it('accepts the code inside the 10 minute window', async () => {
+    const now = tick();
+    await sendVerificationCode({ emailInput: EMAIL, ip: IP }, now);
+    const code = codeFrom(outbox[0]!);
+
+    const result = await checkVerificationCode(
+      { emailInput: EMAIL, code, ip: IP },
+      now + CODE_TTL_MS - 1000,
+    );
+    expect(result.email).toBe(EMAIL);
+    expect(result.registrationToken).toContain('.');
+  });
+
+  it('rejects the same code the millisecond it expires', async () => {
+    const now = tick();
+    await sendVerificationCode({ emailInput: EMAIL, ip: IP }, now);
+    const code = codeFrom(outbox[0]!);
+
+    await expectHttpError(
+      checkVerificationCode({ emailInput: EMAIL, code, ip: IP }, now + CODE_TTL_MS),
+      'code_expired',
+    );
+  });
+});
+
+describe('attempt burning', () => {
+  it('burns the code on the fifth wrong attempt and refuses the right one after', async () => {
+    const now = tick();
+    await sendVerificationCode({ emailInput: EMAIL, ip: IP }, now);
+    const code = codeFrom(outbox[0]!);
+    const wrong = code === '000000' ? '111111' : '000000';
+
+    for (let attempt = 1; attempt < MAX_ATTEMPTS; attempt += 1) {
+      const err = await expectHttpError(
+        checkVerificationCode({ emailInput: EMAIL, code: wrong, ip: IP }, now + attempt),
+        'invalid_code',
+      );
+      expect(err.message).toContain(`${MAX_ATTEMPTS - attempt} attempts left`);
+    }
+
+    await expectHttpError(
+      checkVerificationCode({ emailInput: EMAIL, code: wrong, ip: IP }, now + MAX_ATTEMPTS),
+      'code_burned',
+    );
+
+    const stored = await prisma.verificationCode.findFirstOrThrow({ where: { email: EMAIL } });
+    expect(stored.attempts).toBe(MAX_ATTEMPTS);
+    expect(stored.consumedAt).not.toBeNull();
+
+    // The correct code is worthless now: the record is gone from the pool.
+    await expectHttpError(
+      checkVerificationCode({ emailInput: EMAIL, code, ip: IP }, now + MAX_ATTEMPTS + 1),
+      'code_not_found',
+    );
+  });
+
+  it('refuses to reuse a code that already worked', async () => {
+    const now = tick();
+    await sendVerificationCode({ emailInput: EMAIL, ip: IP }, now);
+    const code = codeFrom(outbox[0]!);
+
+    await checkVerificationCode({ emailInput: EMAIL, code, ip: IP }, now + 1000);
+    await expectHttpError(
+      checkVerificationCode({ emailInput: EMAIL, code, ip: IP }, now + 2000),
+      'code_not_found',
+    );
+  });
+});
+
+describe('rate limits', () => {
+  it('allows one send per minute, keyed on the email', async () => {
+    const now = tick();
+    await sendVerificationCode({ emailInput: EMAIL, ip: IP }, now);
+
+    const err = await expectHttpError(
+      // Same minute window, different IP, so only the email key can reject it.
+      sendVerificationCode({ emailInput: EMAIL, ip: '198.51.100.7' }, now + 1000),
+      'too_many_requests',
+      429,
+    );
+    expect(err.message).toContain('per minute');
+  });
+
+  it('allows one send per minute, keyed on the IP', async () => {
+    const now = tick();
+    await sendVerificationCode({ emailInput: 'a.one@school.pl', ip: IP }, now);
+
+    await expectHttpError(
+      // Different email, same IP, same minute window.
+      sendVerificationCode({ emailInput: 'b.two@school.pl', ip: IP }, now + 1000),
+      'too_many_requests',
+      429,
+    );
+  });
+
+  it('allows five sends per hour and refuses the sixth', async () => {
+    const base = tick();
+    for (let i = 0; i < 5; i += 1) {
+      await sendVerificationCode({ emailInput: EMAIL, ip: IP }, base + i * MINUTE);
+    }
+
+    const err = await expectHttpError(
+      sendVerificationCode({ emailInput: EMAIL, ip: IP }, base + 5 * MINUTE),
+      'too_many_requests',
+      429,
+    );
+    expect(err.message).toContain('per hour');
+    expect(outbox).toHaveLength(5);
+  });
+
+  it('reports a Retry-After that lands inside the window', async () => {
+    const now = tick();
+    await sendVerificationCode({ emailInput: EMAIL, ip: IP }, now);
+
+    const err = await expectHttpError(
+      sendVerificationCode({ emailInput: EMAIL, ip: IP }, now + 1000),
+      'too_many_requests',
+    );
+    const retryAfter = (err.details as { retryAfterSeconds: number }).retryAfterSeconds;
+    expect(retryAfter).toBeGreaterThan(0);
+    expect(retryAfter).toBeLessThanOrEqual(60);
+  });
+
+  it('rate limits verification attempts as well as sends', async () => {
+    const now = tick();
+    await sendVerificationCode({ emailInput: EMAIL, ip: IP }, now);
+    const code = codeFrom(outbox[0]!);
+    const wrong = code === '000000' ? '111111' : '000000';
+
+    // The verify limit is 10 per minute, so the eleventh call is the one
+    // that must be refused outright.
+    for (let i = 0; i < 10; i += 1) {
+      await checkVerificationCode({ emailInput: EMAIL, code: wrong, ip: IP }, now + i).catch(
+        () => undefined,
+      );
+    }
+
+    await expectHttpError(
+      checkVerificationCode({ emailInput: EMAIL, code: wrong, ip: IP }, now + 11),
+      'too_many_requests',
+      429,
+    );
+  });
+});
+
+describe('completing registration', () => {
+  const register = async (now: number) => {
+    await sendVerificationCode({ emailInput: EMAIL, ip: IP }, now);
+    const code = codeFrom(outbox.at(-1)!);
+    return checkVerificationCode({ emailInput: EMAIL, code, ip: IP }, now + 1000);
+  };
+
+  it('creates a verified student and stores only a password hash', async () => {
+    const now = tick();
+    const { registrationToken } = await register(now);
+
+    const student = await completeRegistration(
+      {
+        registrationToken,
+        username: 'JanK',
+        password: 'correct horse battery',
+        displayName: 'Jan Kowalski',
+        studentClass: '3B',
+      },
+      now + 2000,
+    );
+
+    expect(student.email).toBe(EMAIL);
+    expect(student.username).toBe('jank');
+    expect(student.class).toBe('3b');
+    expect(student.role).toBe('STUDENT');
+    expect(student.emailVerifiedAt).not.toBeNull();
+    expect(student.passwordHash.startsWith('$argon2id$')).toBe(true);
+    expect(student.passwordHash).not.toContain('correct horse battery');
+  });
+
+  it('rejects a password that is too short or too common', async () => {
+    const now = tick();
+    const { registrationToken } = await register(now);
+
+    await expectHttpError(
+      completeRegistration(
+        { registrationToken, username: 'shorty', password: 'short', displayName: 'S' },
+        now + 2000,
+      ),
+      'weak_password',
+    );
+    await expectHttpError(
+      completeRegistration(
+        { registrationToken, username: 'commonly', password: 'password123', displayName: 'S' },
+        now + 2000,
+      ),
+      'weak_password',
+    );
+  });
+
+  it('rejects a forged registration ticket', async () => {
+    await expectHttpError(
+      completeRegistration(
+        {
+          registrationToken: 'eyJlbWFpbCI6ImFAc2Nob29sLnBsIn0.not-a-real-signature',
+          username: 'forger',
+          password: 'a long enough password',
+          displayName: 'Forger',
+        },
+        tick(),
+      ),
+      'invalid_ticket',
+    );
+  });
+
+  it('refuses a second account on the same address', async () => {
+    const now = tick();
+    const { registrationToken } = await register(now);
+    await completeRegistration(
+      {
+        registrationToken,
+        username: 'first',
+        password: 'a long enough password',
+        displayName: 'First',
+      },
+      now + 2000,
+    );
+
+    await expectHttpError(
+      completeRegistration(
+        {
+          registrationToken,
+          username: 'second',
+          password: 'a long enough password',
+          displayName: 'Second',
+        },
+        now + 3000,
+      ),
+      'email_taken',
+      409,
+    );
+  });
+});

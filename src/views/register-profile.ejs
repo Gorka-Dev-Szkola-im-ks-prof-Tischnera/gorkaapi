@@ -1,0 +1,43 @@
+<%- include('partials/head', { title: title }) %>
+<h1>Finish your account</h1>
+<p class="hint">Step 3 of 3.</p>
+<% if (error) { %><p class="error"><%= error %></p><% } %>
+<form method="post" action="/register/complete">
+  <label for="username">Username</label>
+  <input
+    id="username"
+    name="username"
+    type="text"
+    autocomplete="username"
+    autocapitalize="none"
+    spellcheck="false"
+    required
+    value="<%= values.username || '' %>"
+  />
+
+  <label for="displayName">Display name</label>
+  <input
+    id="displayName"
+    name="displayName"
+    type="text"
+    autocomplete="name"
+    required
+    value="<%= values.displayName || '' %>"
+  />
+
+  <label for="class">Class <span class="hint">(optional, for example 3b)</span></label>
+  <input id="class" name="class" type="text" autocapitalize="none" value="<%= values.class || '' %>" />
+
+  <label for="password">Password</label>
+  <input
+    id="password"
+    name="password"
+    type="password"
+    autocomplete="new-password"
+    minlength="10"
+    required
+  />
+
+  <button type="submit">Create account</button>
+</form>
+<%- include('partials/foot') %>

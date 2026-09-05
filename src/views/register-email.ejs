@@ -1,0 +1,21 @@
+<%- include('partials/head', { title: title }) %>
+<h1>Create your GorkaAPI account</h1>
+<p class="hint">Step 1 of 3. Use your school email address.</p>
+<% if (error) { %><p class="error"><%= error %></p><% } %>
+<form method="post" action="/register/email">
+  <label for="email">School email</label>
+  <input
+    id="email"
+    name="email"
+    type="email"
+    autocomplete="email"
+    inputmode="email"
+    autocapitalize="none"
+    spellcheck="false"
+    required
+    value="<%= email %>"
+  />
+  <button type="submit">Send me a code</button>
+</form>
+<p class="hint">Already have an account? <a href="/login">Sign in</a>.</p>
+<%- include('partials/foot') %>

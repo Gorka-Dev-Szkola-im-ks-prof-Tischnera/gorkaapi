@@ -33,7 +33,9 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
       if (retryAfter) res.setHeader('Retry-After', String(retryAfter));
     }
     if (err.status >= 500) log.error({ err }, 'request failed');
-    else log.warn({ code: err.code, status: err.status }, err.message);
+    // Named errorCode, not code: "code" is on the pino redact list because
+    // it is what a verification code arrives as.
+    else log.warn({ errorCode: err.code, status: err.status }, err.message);
     res.status(err.status).json({ error: err.code, message: err.message, ...(err.details ? { details: err.details } : {}) });
     return;
   }
