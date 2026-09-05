@@ -132,11 +132,6 @@ npx prisma migrate deploy && node dist/index.js
    `MAIL_FROM` to an address on a domain verified in Resend.
 6. Leave `PORT` alone: Railway injects it.
 
-> **The container image has never been built.** Docker is not installed on the
-> machine this was developed on, so `docker build` and `docker compose up` have
-> not been run even once. The build steps were verified by hand outside Docker
-> and the app runs correctly from `dist/`, but the Dockerfile itself is
-> unproven. Run `docker build -t gorkaapi .` locally before trusting a deploy.
 
 ## Repository layout
 

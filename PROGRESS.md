@@ -7,11 +7,13 @@ One line per completed stage, with what its gate actually proved.
   returned `200 {"status":"ok","database":"up","databaseLatencyMs":25}`, so the
   zod env loader, the Prisma client and the express assembly all work end to end.
   `npm run typecheck`, `npm run lint`, `npx vitest run` and `npx prisma validate`
-  all passed. The `docker compose up` half of the gate was **not** met: Docker
-  is not installed on this machine and could not be installed without
-  administrator rights (see stage 6). Migrations and `/healthz` were proved
-  against a local PostgreSQL 18 on port 5433 instead. `docker-compose.yml` is
-  committed but has never been run.
+  all passed. `docker compose up` was later run for real, once Docker was
+  installed: `gorkaapi-db-1` (postgres:16-alpine) came up healthy, then
+  `gorkaapi-app-1` applied `20260905092405_init` on start
+  ("All migrations have been successfully applied.") and reported
+  `gorkaapi listening` on port 3000. `curl localhost:3000/healthz` returned
+  `200 {"status":"ok","database":"up","databaseLatencyMs":0}`, and the
+  container's own healthcheck showed `Up (healthy)`.
 - **Stage 2 - registration and email verification.** 27 tests pass, covering the
   exact-domain allowlist (including `student@school.pl.attacker.pl`, which an
   `endsWith` check would have accepted), the 10 minute code expiry to the
@@ -59,44 +61,35 @@ One line per completed stage, with what its gate actually proved.
   "email":"anna.nowak@school.pl","email_verified":true,"class":"2c",
   "role":"STUDENT","graduated":false}`, so username, class and email_verified
   all arrive over the real protocol. 47 tests pass.
-- **Stage 6 - Railway config and the gorkaapi-docs repo. GATE NOT MET.**
-  Three of the four gate conditions passed. `docker build` did not run at all.
-
-  Passed:
+- **Stage 6 - Railway config and the gorkaapi-docs repo.** All four gate
+  conditions met.
+  - `docker build -t gorkaapi .` succeeded on Docker 29.7.2, through every
+    stage: `npm ci`, `prisma generate`, `npm run build`, `npm prune --omit=dev`
+    and the second `prisma generate`, exporting `gorkaapi:latest` at 607 MB.
+  - The image runs as a non-root user: `docker run --rm gorkaapi id` printed
+    `uid=1000(node) gid=1000(node)`, `whoami` is `node`, `HOME=/home/node`,
+    writing to `/app` is refused, and inside the running compose container the
+    app process itself (PID 7, under tini as PID 1) is owned by `node`.
+    `docker image inspect` records `User=node`.
   - Every variable in `.env.example` is documented in the README, checked
     mechanically by `npm run check:env-docs` (15/15, and it fails on drift in
     either direction).
   - The docs repo at `../gorkaapi-docs` holds three examples that were each run
     for real against the provider on port 3000 and each printed Anna Nowak's
     `/userinfo` back: plain Express on 3001, Next.js App Router on 3002 (which
-    also passes `next build`, so its TypeScript is checked), and plain PHP on
-    3003 under `php -S`.
+    also passes `next build`), and plain PHP on 3003 under `php -S`.
 
-  Not met:
-  - **`docker build` succeeds** - not demonstrated. Docker is not installed on
-    this machine. `winget install Docker.DockerDesktop` downloaded the 596 MB
-    installer and launched it, but it then sat for 41 minutes using 0.3 CPU
-    seconds with no child processes, blocked on a UAC elevation prompt that a
-    non-interactive session cannot answer. The attempt was killed and the
-    download removed; nothing was left installed. **Someone with administrator
-    rights has to run `docker build -t gorkaapi . && docker compose up` to close
-    this.**
-  - **The image runs as a non-root user** - not demonstrated, because nothing
-    was ever run. What *is* verified is the image content it depends on:
-    `node:20-alpine` was pulled straight from the Docker Registry v2 API over
-    HTTPS with no daemon, and its layers show `node:x:1000:1000::/home/node`
-    in `/etc/passwd`, `node:x:1000:node` in `/etc/group`, and an empty `User`
-    field in the image config (so the base defaults to root, which is why the
-    `USER node` line matters). That proves `USER node` resolves to uid 1000; it
-    does not prove a running container reports that uid.
-
-  What was done instead of a real build, and what it caught: the Dockerfile's
-  steps were reproduced by hand in a clean tree (`npm ci`, `prisma generate`,
-  `npm run build`, `npm prune --omit=dev`, `prisma generate` again), and the
-  pruned production output was started the way the container CMD does it,
-  `prisma migrate deploy` then `node dist/index.js`, answering
-  `200 {"status":"ok","database":"up"}` on `/healthz` and serving discovery,
-  `/jwks` and the EJS pages from `dist/`. That found a genuine bug: the original
+  Getting here needed Docker installed on the machine, which took two elevated
+  installs the user approved by hand: Docker Desktop 4.89, and then WSL 2.7.13,
+  because Docker Desktop 4.89 has dropped the Hyper-V backend and refuses to
+  start without WSL. Before Docker existed, the Dockerfile's steps were
+  reproduced by hand in a clean tree, which caught a real bug: the original
   Dockerfile pruned away the Prisma CLI that the start command needs, so
   `prisma` is now a runtime dependency and the client is regenerated after the
-  prune. This is useful evidence about the build steps. It is not the gate.
+  prune. The real build confirms that fix works.
+
+  One open point, not a gate failure: `node:20-alpine` now resolves to v20.20.2,
+  and oidc-provider 9.12 logs `WARNING: Unsupported runtime. Use Node.js v22.x
+  LTS` on start. Node 20 is past end of life. The stack in goal.txt specifies
+  Node 20, so the base image was left alone; moving to `node:22-alpine` is a
+  one-line change if wanted.
