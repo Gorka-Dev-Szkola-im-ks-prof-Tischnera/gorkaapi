@@ -1,0 +1,50 @@
+<%- include('partials/head', { title: title }) %>
+<h1>Your apps</h1>
+<p class="hint"><a href="/account">Back to your account</a></p>
+
+<% if (error) { %><p class="error"><%= error %></p><% } %>
+
+<% if (created) { %>
+  <h2>Copy your client secret now</h2>
+  <p class="hint">This is the only time it is shown. Only a hash of it is stored, so it cannot be looked up later.</p>
+  <ul>
+    <li>client_id: <code><%= created.clientId %></code></li>
+    <li>client_secret: <code><%= created.clientSecret %></code></li>
+  </ul>
+<% } %>
+
+<h2>Register a new app</h2>
+<form method="post" action="/dev/apps">
+  <label for="name">App name</label>
+  <input id="name" name="name" type="text" maxlength="80" required />
+
+  <label for="logoUrl">Logo URL <span class="hint">(optional)</span></label>
+  <input id="logoUrl" name="logoUrl" type="url" inputmode="url" autocapitalize="none" spellcheck="false" />
+
+  <label for="redirectUris">Redirect URIs <span class="hint">(one per line, up to <%= maxRedirectUris %>)</span></label>
+  <textarea id="redirectUris" name="redirectUris" rows="4" required spellcheck="false"></textarea>
+
+  <button type="submit">Register app</button>
+</form>
+
+<h2>Registered</h2>
+<% if (apps.length === 0) { %>
+  <p class="hint">You have not registered any apps yet.</p>
+<% } else { %>
+  <ul>
+    <% apps.forEach(function (app) { %>
+      <li>
+        <strong><%= app.name %></strong><br />
+        client_id: <code><%= app.clientId %></code><br />
+        redirect URIs:
+        <ul>
+          <% app.redirectUris.forEach(function (uri) { %><li><code><%= uri %></code></li><% }); %>
+        </ul>
+        <form class="inline" method="post" action="/dev/apps/<%= app.id %>/rotate-secret">
+          <button type="submit">Rotate secret</button>
+        </form>
+      </li>
+    <% }); %>
+  </ul>
+<% } %>
+<%- include('partials/foot') %>

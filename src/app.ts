@@ -10,6 +10,7 @@ import { requestLog } from './middleware/request-log.js';
 import { isOidcPath, oidcProvider } from './oidc/provider.js';
 import { accountRouter } from './routes/account.js';
 import { authRouter } from './routes/auth.js';
+import { devRouter } from './routes/dev.js';
 import { healthRouter } from './routes/health.js';
 import { interactionRouter } from './routes/interaction.js';
 import { registerRouter } from './routes/register.js';
@@ -80,6 +81,7 @@ export const createApp = async (): Promise<Express> => {
   app.use(registerRouter());
   app.use(authRouter());
   app.use(accountRouter());
+  app.use(devRouter());
   app.use(interactionRouter());
 
   app.use(notFoundHandler);

@@ -35,3 +35,14 @@ One line per completed stage, with what its gate actually proved.
   replay of the same code rejected as `invalid_grant`. Client secrets are
   verified through an overridden `compareClientSecret` so only the argon2 hash
   is ever stored.
+- **Stage 4 - developer app registration endpoints.** `POST /dev/apps` returned
+  `client_id app_e005154e41835d7e902b1ef8` with a `client_secret` and the notice
+  that it is shown once; the follow-up `GET /dev/apps` returned the same app
+  with no secret field at all, and the database row holds
+  `$argon2id$v=19$m=65536,t=3,p=4$...` with zero rows matching the plaintext.
+  On `/authorize`, the registered `http://localhost:3001/callback` reached the
+  interaction while `/callback2`, port 3002, `https://attacker.example/callback`
+  and the bare `/` all returned 400 `invalid_redirect_uri` with no Location
+  header, so an unregistered URI is never redirected to. 47 tests pass,
+  including ownership checks on edit and delete, and secret rotation
+  invalidating the previous secret.
