@@ -13,8 +13,7 @@
     <p class="kicker"><%= t('register.step', { n: 2 }) %> &middot; <%= t('register.code.kicker') %></p>
     <h1><%= t('register.code.title') %></h1>
 
-    <%# Everything below is escaped output. The email is user input and must  %>
-    <%# never reach the page through <%- .                                     %>
+    <%# The email is user input, so it is always escaped output, never raw. %>
     <p><%= t('register.code.sentTo', { email: email }) %></p>
 
     <p class="alert alert--info">
