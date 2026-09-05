@@ -859,13 +859,6 @@ input::placeholder {
   pointer-events: none;
 }
 
-.doodle--a {
-  top: 14px;
-  left: 12px;
-  width: clamp(60px, 8vw, 96px);
-  transform: rotate(-12deg);
-}
-
 .doodle--b {
   right: 18px;
   bottom: 26px;
