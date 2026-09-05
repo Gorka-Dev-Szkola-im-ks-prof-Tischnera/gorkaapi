@@ -66,9 +66,11 @@
 
       <img class="hero__mark" src="/img/gorka_obj_01.png" alt="" width="220" height="245" />
 
+      <%# Split per character so each letter can pop in and dance on hover.   %>
+      <%# Done here rather than in JS: script-src is 'none' and stays that way.%>
       <h1 class="hero__headline">
-        <span><%= t('landing.headline1') %></span>
-        <span class="hero__headline--accent"><%= t('landing.headline2') %></span>
+        <span class="line"><% [...t('landing.headline1')].forEach(function (ch) { %><span class="ltr"><%= ch === ' ' ? ' ' : ch %></span><% }); %></span>
+        <span class="line hero__headline--accent"><% [...t('landing.headline2')].forEach(function (ch) { %><span class="ltr"><%= ch === ' ' ? ' ' : ch %></span><% }); %></span>
       </h1>
 
       <p class="hero__lede"><%= t('landing.lede') %></p>

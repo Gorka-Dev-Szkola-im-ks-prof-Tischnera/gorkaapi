@@ -20,6 +20,9 @@ type Dict = Record<string, string>;
 const pl: Dict = {
   // chrome
   'brand.tagline': 'jeden login do wszystkich szkolnych apek',
+  'meta.description':
+    'Jedno konto do wszystkich aplikacji zbudowanych przez uczniów w szkole. Weryfikujesz się raz szkolnym mailem. Open source, bez reklam.',
+  'meta.imageAlt': 'GorkaAPI — jedno konto, cała szkoła',
   'footer.tag': 'open source · przez uczniów, dla uczniów',
   'lang.pl': 'polski',
   'lang.en': 'english',
@@ -202,6 +205,9 @@ const pl: Dict = {
 
 const en: Dict = {
   'brand.tagline': 'one login for every school app',
+  'meta.description':
+    'One account for every app built by students at the school. Verify once with your school email. Open source, no ads.',
+  'meta.imageAlt': 'GorkaAPI — one account, the whole school',
   'footer.tag': 'open source · by students, for students',
   'lang.pl': 'polski',
   'lang.en': 'english',

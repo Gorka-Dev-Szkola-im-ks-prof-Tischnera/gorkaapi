@@ -91,8 +91,12 @@ export const createApp = async (): Promise<Express> => {
   app.use(express.urlencoded({ extended: false, limit: '32kb' }));
   app.use(express.static(here('./public'), { maxAge: config.isProduction ? '1h' : 0 }));
 
-  app.use((_req, res, next) => {
+  app.use((req, res, next) => {
     res.locals.assetVersion = assetVersion;
+    // Absolute URLs for Open Graph: Discord and Messenger will not follow a
+    // relative og:image.
+    res.locals.origin = config.ISSUER_URL;
+    res.locals.canonicalUrl = `${config.ISSUER_URL}${req.path}`;
     next();
   });
 
