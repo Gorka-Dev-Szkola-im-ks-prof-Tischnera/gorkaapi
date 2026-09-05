@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { env } from '../config.js';
 import { MAX_ATTEMPTS } from '../lib/codes.js';
 import { clearCookie, readCookie, setCookie } from '../lib/cookies.js';
 import { HttpError, asyncHandler, badRequest, clientIp } from '../lib/http.js';
@@ -58,7 +59,12 @@ export const registerRouter = (): Router => {
   const router = Router();
 
   router.get('/register', (_req, res) => {
-    res.render('register-email', { title: 'Create your account', error: null, email: '' });
+    res.render('register-email', {
+      title: 'Create your account',
+      error: null,
+      email: '',
+      allowedDomains: env().ALLOWED_EMAIL_DOMAINS,
+    });
   });
 
   router.post(
@@ -81,14 +87,28 @@ export const registerRouter = (): Router => {
         });
       } catch (err) {
         if (!html) throw err;
-        renderStepError(res, 'register-email', { title: 'Create your account', email: body.email }, err);
+        renderStepError(
+          res,
+          'register-email',
+          {
+            title: 'Create your account',
+            email: body.email,
+            allowedDomains: env().ALLOWED_EMAIL_DOMAINS,
+          },
+          err,
+        );
       }
     }),
   );
 
   router.get('/register/code', (req, res) => {
     const email = typeof req.query.email === 'string' ? req.query.email : '';
-    res.render('register-code', { title: 'Enter your code', error: null, email });
+    res.render('register-code', {
+      title: 'Enter your code',
+      error: null,
+      email,
+      webmailUrl: env().SCHOOL_WEBMAIL_URL,
+    });
   });
 
   router.post(
@@ -113,7 +133,12 @@ export const registerRouter = (): Router => {
         res.status(200).json({ status: 'verified', email: result.email, registrationToken: result.registrationToken });
       } catch (err) {
         if (!html) throw err;
-        renderStepError(res, 'register-code', { title: 'Enter your code', email: body.email }, err);
+        renderStepError(
+          res,
+          'register-code',
+          { title: 'Enter your code', email: body.email, webmailUrl: env().SCHOOL_WEBMAIL_URL },
+          err,
+        );
       }
     }),
   );

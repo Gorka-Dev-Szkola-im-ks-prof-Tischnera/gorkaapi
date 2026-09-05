@@ -1,6 +1,18 @@
+<%# TODO(design): step 2 of 3. The "where do I find the code" block matters    %>
+<%# more than it looks: students do not check their school mailbox and will    %>
+<%# assume the mail never arrived. Keep the link to the school webmail         %>
+<%# prominent in the designed version. The URL comes from SCHOOL_WEBMAIL_URL.  %>
 <%- include('partials/head', { title: title }) %>
 <h1>Enter your code</h1>
-<p class="hint">Step 2 of 3. We sent a six digit code to <%= email %>. It is valid for 10 minutes.</p>
+<p class="hint">Step 2 of 3.</p>
+<p>We sent a six digit code to <strong><%= email %></strong>. It is valid for 10 minutes.</p>
+
+<p class="hint">
+  Do not look in your private mail. The code went to your <em>school</em>
+  mailbox. Open <a href="<%= webmailUrl %>" target="_blank" rel="noopener noreferrer"><%= webmailUrl %></a>,
+  sign in with the same school account, and copy the code from the message.
+</p>
+
 <% if (error) { %><p class="error"><%= error %></p><% } %>
 <form method="post" action="/register/verify">
   <input type="hidden" name="email" value="<%= email %>" />
@@ -19,6 +31,8 @@
   />
   <button type="submit">Verify</button>
 </form>
+
+<p class="hint">Nothing arrived? Check the junk folder first, then ask for a new code.</p>
 <form method="post" action="/register/email">
   <input type="hidden" name="email" value="<%= email %>" />
   <button type="submit">Send a new code</button>

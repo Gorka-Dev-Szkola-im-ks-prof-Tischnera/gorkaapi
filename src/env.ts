@@ -37,6 +37,7 @@ const schema = z.object({
     .enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'silent'])
     .default('info'),
   COOKIE_SECURE: z.union([booleanish, z.literal('')]).optional(),
+  SCHOOL_WEBMAIL_URL: z.string().url().default('https://outlook.office.com/'),
   EXTRA_CORS_ORIGINS: z
     .string()
     .optional()

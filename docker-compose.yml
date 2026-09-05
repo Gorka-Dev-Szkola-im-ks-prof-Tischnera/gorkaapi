@@ -26,9 +26,9 @@ services:
       DATABASE_URL: postgresql://postgres:postgres@db:5432/gorkaapi?schema=public
       ISSUER_URL: http://localhost:3000
       SESSION_SECRET: local-compose-secret-local-compose-secret-32
-      ALLOWED_EMAIL_DOMAINS: school.pl
+      ALLOWED_EMAIL_DOMAINS: lo2rabka.nowotarski.edu.pl
       MAIL_TRANSPORT: console
-      MAIL_FROM: GorkaAPI <noreply@school.pl>
+      MAIL_FROM: GorkaAPI <noreply@lo2rabka.nowotarski.edu.pl>
       TRUST_PROXY: '0'
       LOG_LEVEL: info
       # Plain HTTP locally, so Secure cookies would never be sent back.

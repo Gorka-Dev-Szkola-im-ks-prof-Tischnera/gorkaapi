@@ -68,3 +68,45 @@ describe('normaliseEmail', () => {
     expect(normaliseEmail('+alias@school.pl')).toBeNull();
   });
 });
+
+// The school's real domain is itself a subdomain of nowotarski.edu.pl, which
+// makes a sloppy suffix check unusually dangerous here: it would hand an
+// account to anyone at the parent domain, or at any lookalike below it.
+describe('the real school domain', () => {
+  const SCHOOL = ['lo2rabka.nowotarski.edu.pl'];
+
+  it('accepts a real school address', () => {
+    expect(checkSchoolEmail('jan.kowalski@lo2rabka.nowotarski.edu.pl', SCHOOL)).toEqual({
+      ok: true,
+      email: 'jan.kowalski@lo2rabka.nowotarski.edu.pl',
+      domain: 'lo2rabka.nowotarski.edu.pl',
+    });
+  });
+
+  it('keeps dots in the local part, because this is not gmail', () => {
+    // Microsoft 365 treats jan.kowalski and jankowalski as different mailboxes.
+    expect(normaliseEmail('Jan.Kowalski@LO2Rabka.Nowotarski.Edu.PL')).toBe(
+      'jan.kowalski@lo2rabka.nowotarski.edu.pl',
+    );
+  });
+
+  it('still strips a plus alias, so one mailbox cannot become many accounts', () => {
+    expect(normaliseEmail('jan.kowalski+alt@lo2rabka.nowotarski.edu.pl')).toBe(
+      'jan.kowalski@lo2rabka.nowotarski.edu.pl',
+    );
+  });
+
+  it('rejects the parent domain and every lookalike', () => {
+    for (const email of [
+      'someone@nowotarski.edu.pl',
+      'someone@edu.pl',
+      'someone@lo2rabka.nowotarski.edu.pl.attacker.pl',
+      'someone@x.lo2rabka.nowotarski.edu.pl',
+      'someone@lo2rabka-nowotarski.edu.pl',
+      'someone@lo2rabka.nowotarski.edu.pl.',
+      'someone@notlo2rabka.nowotarski.edu.pl',
+    ]) {
+      expect(checkSchoolEmail(email, SCHOOL).ok, email).toBe(false);
+    }
+  });
+});

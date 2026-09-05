@@ -1,6 +1,15 @@
+<%# TODO(design): step 1 of 3. The hint below tells students which address     %>
+<%# works. Keep the domain coming from allowedDomains, never hardcode it: it   %>
+<%# is read from ALLOWED_EMAIL_DOMAINS and is the only thing standing between  %>
+<%# the school and anyone on the internet registering an account.              %>
 <%- include('partials/head', { title: title }) %>
 <h1>Create your GorkaAPI account</h1>
-<p class="hint">Step 1 of 3. Use your school email address.</p>
+<p class="hint">Step 1 of 3.</p>
+<p>
+  Use your school email address. It has to end in
+  <% allowedDomains.forEach(function (domain, i) { %><code>@<%= domain %></code><%= i < allowedDomains.length - 1 ? ' or ' : '' %><% }); %>.
+  No other address will work, and nothing is sent anywhere else.
+</p>
 <% if (error) { %><p class="error"><%= error %></p><% } %>
 <form method="post" action="/register/email">
   <label for="email">School email</label>
