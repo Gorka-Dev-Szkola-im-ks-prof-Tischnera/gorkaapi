@@ -14,7 +14,7 @@
     <h1><%= t('register.code.title') %></h1>
 
     <%# The email is user input, so it is always escaped output, never raw. %>
-    <p><%= t('register.code.sentTo', { email: email }) %></p>
+    <p><%= t('register.code.sentTo', { email: emailMasked }) %></p>
 
     <p class="alert alert--info">
       <%= t('register.code.mailbox') %>

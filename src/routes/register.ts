@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { env } from '../config.js';
+import { maskEmail } from '../lib/email.js';
 import { errorText } from '../lib/error-text.js';
 import { MAX_ATTEMPTS } from '../lib/codes.js';
 import { clearCookie, readCookie, setCookie } from '../lib/cookies.js';
@@ -107,6 +108,7 @@ export const registerRouter = (): Router => {
     res.render('register-code', {
       error: null,
       email,
+      emailMasked: maskEmail(email),
       webmailUrl: env().SCHOOL_WEBMAIL_URL,
     });
   });
@@ -137,7 +139,11 @@ export const registerRouter = (): Router => {
           req,
           res,
           'register-code',
-          { email: body.email, webmailUrl: env().SCHOOL_WEBMAIL_URL },
+          {
+            email: body.email,
+            emailMasked: maskEmail(body.email),
+            webmailUrl: env().SCHOOL_WEBMAIL_URL,
+          },
           err,
         );
       }

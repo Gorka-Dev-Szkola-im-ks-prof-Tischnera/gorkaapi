@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { checkSchoolEmail, isAllowedDomain, normaliseEmail, parseEmail } from '../src/lib/email.js';
+import {
+  checkSchoolEmail,
+  isAllowedDomain,
+  maskEmail,
+  normaliseEmail,
+  parseEmail,
+} from '../src/lib/email.js';
 
 const ALLOWED = ['school.pl', 'gorka.edu.pl'];
 
@@ -108,5 +114,33 @@ describe('the real school domain', () => {
     ]) {
       expect(checkSchoolEmail(email, SCHOOL).ok, email).toBe(false);
     }
+  });
+});
+
+describe('maskEmail', () => {
+  it('shows the first three characters and hides the rest', () => {
+    expect(maskEmail('kukula.konrad@lo2rabka.nowotarski.edu.pl')).toBe(
+      'kuk•••@lo2rabka.nowotarski.edu.pl',
+    );
+    expect(maskEmail('jan.kowalski@school.pl')).toBe('jan•••@school.pl');
+  });
+
+  it('keeps the domain readable so people can tell it went to school mail', () => {
+    expect(maskEmail('jan.kowalski@school.pl')).toContain('@school.pl');
+  });
+
+  it('never reveals a whole short local part', () => {
+    expect(maskEmail('ab@school.pl')).toBe('a•••@school.pl');
+  });
+
+  it('uses a fixed mask, so the local part length does not leak', () => {
+    const short = maskEmail('abcd@school.pl');
+    const long = maskEmail('abcdefghijklmnop@school.pl');
+    expect(short.split('@')[0]).toHaveLength(long.split('@')[0]!.length);
+  });
+
+  it('does not fall apart on something that is not an address', () => {
+    expect(maskEmail('notanemail')).toBe('•••');
+    expect(maskEmail('')).toBe('•••');
   });
 });

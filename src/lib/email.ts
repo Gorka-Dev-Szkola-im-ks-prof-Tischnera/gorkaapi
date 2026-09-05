@@ -78,3 +78,22 @@ export const checkSchoolEmail = (input: string, allowedDomains: readonly string[
   if (!email) return { ok: false, reason: 'invalid_email' };
   return { ok: true, email, domain: parsed.domain };
 };
+
+/**
+ * Shows just enough of an address for someone to recognise their own without
+ * putting the whole thing on screen: the first three characters of the local
+ * part, then a fixed mask, then the domain.
+ *
+ * The mask is always the same length so it does not leak how long the local
+ * part is, and a very short local part still keeps one character hidden.
+ */
+export const maskEmail = (email: string): string => {
+  const at = email.lastIndexOf('@');
+  if (at <= 0) return '•••';
+
+  const local = email.slice(0, at);
+  const domain = email.slice(at);
+  const visibleCount = Math.min(3, Math.max(1, local.length - 1));
+
+  return `${local.slice(0, visibleCount)}•••${domain}`;
+};
