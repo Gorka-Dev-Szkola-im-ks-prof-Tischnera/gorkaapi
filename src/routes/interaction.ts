@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.js';
+import { errorText } from '../lib/error-text.js';
 import { asyncHandler, clientIp } from '../lib/http.js';
 import { describeScopes } from '../oidc/scopes.js';
 import { oidcProvider } from '../oidc/provider.js';
@@ -48,7 +49,7 @@ export const interactionRouter = (): Router => {
           return;
         }
         res.render('login', {
-          title: `Sign in to ${clientName}`,
+          appName: clientName,
           error: null,
           identifier: '',
           returnTo: '',
@@ -67,7 +68,6 @@ export const interactionRouter = (): Router => {
           : null;
 
         res.render('interaction', {
-          title: 'Approve access',
           uid: details.uid,
           clientName,
           logoUrl: client?.logoUrl ?? null,
@@ -78,7 +78,7 @@ export const interactionRouter = (): Router => {
       }
 
       res.status(400).render('error', {
-        title: 'Cannot continue',
+        title: req.t('error.cannotContinue'),
         message: `Unsupported interaction: ${details.prompt.name}`,
       });
     }),
@@ -92,7 +92,7 @@ export const interactionRouter = (): Router => {
 
       const rerender = (message: string): void => {
         res.status(401).render('login', {
-          title: 'Sign in',
+          appName: null,
           error: message,
           identifier: typeof req.body?.identifier === 'string' ? req.body.identifier : '',
           returnTo: '',
@@ -101,7 +101,7 @@ export const interactionRouter = (): Router => {
       };
 
       if (!body.success) {
-        rerender('Fill in both fields.');
+        rerender(req.t('error.fillBoth'));
         return;
       }
 
@@ -119,7 +119,7 @@ export const interactionRouter = (): Router => {
           { mergeWithLastSubmission: false },
         );
       } catch (err) {
-        rerender((err as Error).message);
+        rerender(errorText(req.t, err));
       }
     }),
   );
@@ -130,7 +130,10 @@ export const interactionRouter = (): Router => {
       const details = await provider.interactionDetails(req, res);
       const accountId = details.session?.accountId;
       if (!accountId) {
-        res.status(400).render('error', { title: 'Cannot continue', message: 'Sign in again.' });
+        res.status(400).render('error', {
+          title: req.t('error.cannotContinue'),
+          message: req.t('error.signInAgain'),
+        });
         return;
       }
 

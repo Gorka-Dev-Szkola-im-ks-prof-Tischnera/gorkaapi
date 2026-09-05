@@ -1,29 +1,29 @@
 <%# TODO(design): step 1 of 3. The allowed domain comes from                  %>
 <%# ALLOWED_EMAIL_DOMAINS, never hardcode it here — it is the only thing      %>
 <%# standing between the school and anyone on the internet.                   %>
-<%- include('partials/head', { title: title }) %>
+<%- include('partials/head', { title: t('register.email.title') }) %>
+
+<%
+  const domainList = allowedDomains.map((d) => '@' + d).join(', ');
+%>
 
 <div class="card">
   <div class="card__head card__head--cyan">
     <span class="dots"><span></span><span></span><span></span></span>
-    <span class="kicker">Nowe konto &middot; new account</span>
+    <span class="kicker"><%= t('register.headKicker') %></span>
   </div>
   <div class="card__body">
     <div class="steps"><span class="on"></span><span></span><span></span></div>
-    <p class="kicker">krok 1 z 3 &middot; szkolny e-mail</p>
-    <h1>Your school email</h1>
+    <p class="kicker"><%= t('register.step', { n: 1 }) %> &middot; <%= t('register.email.kicker') %></p>
+    <h1><%= t('register.email.title') %></h1>
 
-    <p>
-      It has to end in
-      <% allowedDomains.forEach(function (domain, i) { %><code>@<%= domain %></code><%= i < allowedDomains.length - 1 ? ' or ' : '' %><% }); %>.
-      No other address works, and nothing is sent anywhere else.
-    </p>
+    <p><%= t('register.email.help', { domains: domainList }) %></p>
 
     <% if (error) { %><p class="alert"><%= error %></p><% } %>
 
     <form method="post" action="/register/email">
       <div class="field">
-        <label for="email">School email</label>
+        <label for="email"><%= t('register.email.label') %></label>
         <input
           id="email"
           name="email"
@@ -36,10 +36,10 @@
           value="<%= email %>"
         />
       </div>
-      <button class="btn" type="submit">Send me a code</button>
+      <button class="btn" type="submit"><%= t('register.email.submit') %></button>
     </form>
 
-    <p class="hint">Already have an account? <a href="/login">Sign in</a>.</p>
+    <p class="hint"><%= t('register.email.have') %> <a href="/login"><%= t('login.submit') %></a>.</p>
   </div>
 </div>
 

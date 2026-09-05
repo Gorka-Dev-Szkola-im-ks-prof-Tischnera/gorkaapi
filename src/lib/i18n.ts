@@ -1,0 +1,411 @@
+/**
+ * Two languages, Polish first. The students are Polish and the design is
+ * written in Polish, so `pl` is the default and `en` is the fallback for
+ * anything a translator has not reached yet.
+ *
+ * HTML is localised. The JSON API is not: it answers developers, and the
+ * integration docs are written in English.
+ */
+
+export const LANGUAGES = ['pl', 'en'] as const;
+export type Lang = (typeof LANGUAGES)[number];
+export const DEFAULT_LANG: Lang = 'pl';
+export const LANG_COOKIE = 'gorka_lang';
+
+export const isLang = (value: unknown): value is Lang =>
+  typeof value === 'string' && (LANGUAGES as readonly string[]).includes(value);
+
+type Dict = Record<string, string>;
+
+const pl: Dict = {
+  // chrome
+  'brand.tagline': 'jeden login do wszystkich szkolnych apek',
+  'footer.tag': 'open source · przez uczniów, dla uczniów',
+  'lang.pl': 'polski',
+  'lang.en': 'english',
+  'lang.switchTo': 'English',
+  'nav.how': 'Jak działa',
+  'nav.dev': 'Dla devów',
+  'nav.signin': 'Zaloguj',
+  'common.back': 'Wróć',
+  'common.backToSignIn': 'Wróć do logowania',
+
+  // landing
+  'landing.title': 'GorkaAPI — jedno konto, cała szkoła',
+  'landing.badge': 'Jedno logowanie do wszystkich uczniowskich apek',
+  'landing.headline1': 'Jedno konto.',
+  'landing.headline2': 'Cała szkoła.',
+  'landing.lede':
+    'Weryfikujesz się raz szkolnym mailem. Potem wchodzisz do każdej apki zbudowanej przez uczniów jednym kliknięciem. Open source, bez reklam, prowadzone przez uczniów.',
+  'landing.ctaPrimary': 'Zaloguj się',
+  'landing.ctaSecondary': 'Podłącz swoją apkę',
+  'landing.meta': 'open source · prowadzone przez uczniów, dla uczniów',
+  'landing.marquee1': 'jedno konto',
+  'landing.marquee2': 'cała szkoła',
+  'landing.marquee3': 'open source',
+  'landing.marquee4': 'zero reklam',
+  'landing.marquee5': 'imię + klasa',
+  'landing.marquee6': '30 dni sesji',
+
+  'landing.step1.kicker': '01 · weryfikacja',
+  'landing.step1.title': 'Szkolny mail, jeden raz',
+  'landing.step1.body': 'Kod z maila potwierdza, że jesteś uczniem. Tyle.',
+  'landing.step2.kicker': '02 · zgoda',
+  'landing.step2.title': 'Ty decydujesz, co widzi apka',
+  'landing.step2.body': 'Sam wybierasz zakres. Nigdy hasło.',
+  'landing.step3.kicker': '03 · gotowe',
+  'landing.step3.title': 'Jeden przycisk w każdej apce',
+  'landing.step3.body': 'Cofniesz dostęp kiedy chcesz.',
+
+  'landing.dev.kicker': 'dla developerów',
+  'landing.dev.title': 'Budujesz apkę dla szkoły?',
+  'landing.dev.body':
+    'Wklej przycisk, dostań nazwę i klasę zalogowanego ucznia. Bez własnej bazy haseł, bez formularza rejestracji, bez spamu.',
+  'landing.dev.chip1': 'OAuth 2.0 · OIDC',
+  'landing.dev.chip2': 'PKCE wymagane',
+  'landing.dev.chip3': 'darmowe',
+  'landing.dev.cta': 'Zarejestruj apkę',
+  'landing.dev.snippetLabel': 'discovery',
+
+  // login
+  'login.title': 'Zaloguj się',
+  'login.titleTo': 'Zaloguj się do {app}',
+  'login.kicker': 'zaloguj się szkolnym kontem',
+  'login.identifier': 'Nazwa użytkownika lub szkolny e-mail',
+  'login.password': 'Hasło',
+  'login.submit': 'Zaloguj się',
+  'login.forgot': 'Nie pamiętasz hasła?',
+  'login.create': 'Załóż konto',
+
+  // register
+  'register.headKicker': 'nowe konto',
+  'register.step': 'krok {n} z 3',
+  'register.email.kicker': 'szkolny e-mail',
+  'register.email.title': 'Twój szkolny e-mail',
+  'register.email.help':
+    'Musi kończyć się na {domains}. Żaden inny adres nie zadziała i nic nie wysyłamy nigdzie indziej.',
+  'register.email.label': 'Szkolny e-mail',
+  'register.email.submit': 'Wyślij mi kod',
+  'register.email.have': 'Masz już konto?',
+
+  'register.code.headKicker': 'sprawdź maila',
+  'register.code.kicker': 'kod weryfikacyjny',
+  'register.code.title': 'Wpisz kod',
+  'register.code.sentTo': 'Wysłaliśmy sześciocyfrowy kod na {email}. Jest ważny 10 minut.',
+  'register.code.mailbox':
+    'Nie szukaj w prywatnej skrzynce. Kod poszedł na Twoją szkolną skrzynkę. Zaloguj się tym samym szkolnym kontem na:',
+  'register.code.label': 'Kod weryfikacyjny',
+  'register.code.submit': 'Zweryfikuj',
+  'register.code.nothing': 'Nic nie przyszło? Sprawdź spam, a potem poproś o nowy kod.',
+  'register.code.resend': 'Wyślij nowy kod',
+
+  'register.profile.headKicker': 'kim jesteś?',
+  'register.profile.kicker': 'to zobaczą apki',
+  'register.profile.title': 'Dokończ konto',
+  'register.profile.body': 'Twój e-mail jest zweryfikowany. To zobaczą apki innych uczniów.',
+  'register.profile.username': 'Nazwa użytkownika',
+  'register.profile.displayName': 'Wyświetlana nazwa',
+  'register.profile.class': 'Klasa (opcjonalnie, np. 3b)',
+  'register.profile.password': 'Hasło',
+  'register.profile.submit': 'Załóż konto',
+
+  // consent
+  'consent.headKicker': 'zgoda',
+  'consent.title': '{app} chce użyć Twojego konta GorkaAPI',
+  'consent.titleSuffix': 'chce użyć Twojego konta GorkaAPI',
+  'consent.willBeAble': 'Jeśli przejdziesz dalej, ta aplikacja będzie mogła:',
+  'consent.neverPassword':
+    'Nigdy nie zobaczy Twojego hasła. Dostęp cofniesz w każdej chwili w ustawieniach konta GorkaAPI.',
+  'consent.allow': 'Zezwól',
+  'consent.cancel': 'Anuluj',
+
+  // scopes
+  'scope.openid': 'Rozpoznać, że to Ty — po anonimowym numerze konta',
+  'scope.profile': 'Zobaczyć Twoją nazwę użytkownika i wyświetlaną nazwę',
+  'scope.email': 'Zobaczyć Twój szkolny e-mail i to, czy jest zweryfikowany',
+  'scope.class': 'Zobaczyć Twoją klasę, rolę w szkole i czy jesteś absolwentem',
+  'scope.offline_access': 'Pozostać zalogowaną apką bez pytania Cię za każdym razem',
+
+  // account
+  'account.headKicker': 'twoje konto',
+  'account.kicker': 'zalogowano',
+  'account.email': 'e-mail',
+  'account.username': 'nazwa użytkownika',
+  'account.class': 'klasa',
+  'account.role': 'rola',
+  'account.notSet': 'nie ustawiono',
+  'account.verified': 'e-mail zweryfikowany',
+  'account.unverified': 'e-mail niezweryfikowany',
+  'account.apps': 'Twoje apki',
+  'account.signout': 'Wyloguj się',
+
+  // developer panel
+  'dev.headKicker': 'twoje apki',
+  'dev.title': 'Twoje apki',
+  'dev.back': 'Wróć do konta',
+  'dev.newTitle': 'Zarejestruj nową apkę',
+  'dev.name': 'Nazwa apki',
+  'dev.logo': 'URL logo (opcjonalnie)',
+  'dev.redirectUris': 'Redirect URI (jeden na linię, maks. {max})',
+  'dev.submit': 'Zarejestruj apkę',
+  'dev.registeredKicker': 'zarejestrowane',
+  'dev.none': 'Nie masz jeszcze żadnych apek.',
+  'dev.rotate': 'Wymień sekret',
+  'dev.secretKicker': 'skopiuj sekret',
+  'dev.secretTitle': 'Skopiuj teraz swój client secret',
+  'dev.secretWarn':
+    'To jedyny raz, kiedy go pokazujemy. Trzymamy tylko jego hash, więc nie da się go później odczytać — jeśli go zgubisz, wymień na nowy.',
+
+  // forgot / reset
+  'forgot.headKicker': 'reset hasła',
+  'forgot.kicker': 'nie pamiętasz hasła?',
+  'forgot.title': 'Zresetuj hasło',
+  'forgot.email': 'Szkolny e-mail',
+  'forgot.submit': 'Wyślij mi link',
+  'forgot.sentTitle': 'Sprawdź maila',
+  'forgot.sentBody':
+    'Jeśli ten adres należy do konta, link do resetu już leci. Jest ważny 30 minut.',
+  'reset.headKicker': 'nowe hasło',
+  'reset.title': 'Wybierz nowe hasło',
+  'reset.help': 'Minimum 10 znaków. Wybierz takie, którego nigdzie indziej nie używasz.',
+  'reset.password': 'Nowe hasło',
+  'reset.submit': 'Ustaw nowe hasło',
+
+  // errors
+  'error.headKicker': 'błąd',
+  'error.title': 'Coś nie zadziałało',
+  'error.generic': 'Przepraszamy, to nie zadziałało. Spróbuj za chwilę.',
+  'error.notFoundTitle': 'Nie ma takiej strony',
+  'error.notFound': 'Ta strona nie istnieje.',
+  'error.expiredTitle': 'To żądanie wygasło',
+  'error.expired':
+    'To żądanie logowania nie jest już ważne. Mogło zostać już dokończone albo wisiało zbyt długo. Zacznij od nowa z aplikacji, do której się logowałeś.',
+  'error.cannotContinue': 'Nie można kontynuować',
+  'error.signInAgain': 'Zaloguj się jeszcze raz.',
+  'error.domain_not_allowed': 'Rejestrować mogą się tylko adresy szkolne. Dozwolone domeny: {domains}.',
+  'error.invalid_email': 'To nie wygląda na adres e-mail.',
+  'error.email_taken': 'Ten adres ma już konto. Zaloguj się.',
+  'error.username_taken': 'Ta nazwa użytkownika jest zajęta.',
+  'error.invalid_code': 'Zły kod. Zostały {left} próby.',
+  'error.code_expired': 'Ten kod wygasł. Poproś o nowy.',
+  'error.code_burned': 'Za dużo błędnych prób. Poproś o nowy kod.',
+  'error.code_not_found': 'Brak aktywnego kodu dla tego adresu. Poproś o nowy.',
+  'error.invalid_ticket': 'Ta sesja rejestracji wygasła. Zacznij od nowa.',
+  'error.missing_ticket': 'Najpierw zweryfikuj swój adres e-mail.',
+  'error.weak_password': 'Hasło musi mieć co najmniej 10 znaków.',
+  'error.common_password': 'To hasło jest zbyt popularne, wybierz inne.',
+  'error.too_many_requests': 'Za dużo żądań. Spróbuj ponownie za chwilę.',
+  'error.unauthorized': 'Najpierw się zaloguj.',
+  'error.badCredentials': 'Zła nazwa użytkownika lub hasło.',
+  'error.fillBoth': 'Wypełnij oba pola.',
+};
+
+const en: Dict = {
+  'brand.tagline': 'one login for every school app',
+  'footer.tag': 'open source · by students, for students',
+  'lang.pl': 'polski',
+  'lang.en': 'english',
+  'lang.switchTo': 'Polski',
+  'nav.how': 'How it works',
+  'nav.dev': 'For devs',
+  'nav.signin': 'Sign in',
+  'common.back': 'Back',
+  'common.backToSignIn': 'Back to sign in',
+
+  'landing.title': 'GorkaAPI — one account, the whole school',
+  'landing.badge': 'One login for every student-built app',
+  'landing.headline1': 'One account.',
+  'landing.headline2': 'Whole school.',
+  'landing.lede':
+    'Verify once with your school email. After that you get into every app built by students at the school with one click. Open source, no ads, run by students.',
+  'landing.ctaPrimary': 'Sign in',
+  'landing.ctaSecondary': 'Connect your app',
+  'landing.meta': 'open source · run by students, for students',
+  'landing.marquee1': 'one account',
+  'landing.marquee2': 'whole school',
+  'landing.marquee3': 'open source',
+  'landing.marquee4': 'no ads',
+  'landing.marquee5': 'name + class',
+  'landing.marquee6': '30 day sessions',
+
+  'landing.step1.kicker': '01 · verification',
+  'landing.step1.title': 'School email, once',
+  'landing.step1.body': 'A code in your inbox proves you are a student. That is it.',
+  'landing.step2.kicker': '02 · consent',
+  'landing.step2.title': 'You decide what the app sees',
+  'landing.step2.body': 'You pick the scope. Never your password.',
+  'landing.step3.kicker': '03 · done',
+  'landing.step3.title': 'One button in every app',
+  'landing.step3.body': 'Revoke access whenever you want.',
+
+  'landing.dev.kicker': 'for developers',
+  'landing.dev.title': 'Building an app for school?',
+  'landing.dev.body':
+    'Drop in a button, get the signed-in student’s name and class. No password database of your own, no signup form, no spam.',
+  'landing.dev.chip1': 'OAuth 2.0 · OIDC',
+  'landing.dev.chip2': 'PKCE required',
+  'landing.dev.chip3': 'free',
+  'landing.dev.cta': 'Register an app',
+  'landing.dev.snippetLabel': 'discovery',
+
+  'login.title': 'Sign in',
+  'login.titleTo': 'Sign in to {app}',
+  'login.kicker': 'sign in with your school account',
+  'login.identifier': 'Username or school email',
+  'login.password': 'Password',
+  'login.submit': 'Sign in',
+  'login.forgot': 'Forgot your password?',
+  'login.create': 'Create an account',
+
+  'register.headKicker': 'new account',
+  'register.step': 'step {n} of 3',
+  'register.email.kicker': 'school email',
+  'register.email.title': 'Your school email',
+  'register.email.help':
+    'It has to end in {domains}. No other address works, and nothing is sent anywhere else.',
+  'register.email.label': 'School email',
+  'register.email.submit': 'Send me a code',
+  'register.email.have': 'Already have an account?',
+
+  'register.code.headKicker': 'check your mail',
+  'register.code.kicker': 'verification code',
+  'register.code.title': 'Enter your code',
+  'register.code.sentTo': 'We sent a six digit code to {email}. It is valid for 10 minutes.',
+  'register.code.mailbox':
+    'Do not look in your private mail. The code went to your school mailbox. Sign in with the same school account at:',
+  'register.code.label': 'Verification code',
+  'register.code.submit': 'Verify',
+  'register.code.nothing': 'Nothing arrived? Check the junk folder, then ask for a new code.',
+  'register.code.resend': 'Send a new code',
+
+  'register.profile.headKicker': 'who are you?',
+  'register.profile.kicker': 'this is what apps see',
+  'register.profile.title': 'Finish your account',
+  'register.profile.body': 'Your email is verified. This is what other students’ apps will see.',
+  'register.profile.username': 'Username',
+  'register.profile.displayName': 'Display name',
+  'register.profile.class': 'Class (optional, for example 3b)',
+  'register.profile.password': 'Password',
+  'register.profile.submit': 'Create account',
+
+  'consent.headKicker': 'consent',
+  'consent.title': '{app} wants to use your GorkaAPI account',
+  'consent.titleSuffix': 'wants to use your GorkaAPI account',
+  'consent.willBeAble': 'If you continue, this app will be able to:',
+  'consent.neverPassword':
+    'It will never see your password. You can revoke access at any time from your GorkaAPI account.',
+  'consent.allow': 'Allow',
+  'consent.cancel': 'Cancel',
+
+  'scope.openid': 'Know that this is you, using an anonymous account number',
+  'scope.profile': 'See your username and display name',
+  'scope.email': 'See your school email address and whether it is verified',
+  'scope.class': 'See your class, your role at school and whether you have graduated',
+  'scope.offline_access': 'Stay signed in without asking you every time',
+
+  'account.headKicker': 'your account',
+  'account.kicker': 'signed in',
+  'account.email': 'email',
+  'account.username': 'username',
+  'account.class': 'class',
+  'account.role': 'role',
+  'account.notSet': 'not set',
+  'account.verified': 'email verified',
+  'account.unverified': 'email not verified',
+  'account.apps': 'Your apps',
+  'account.signout': 'Sign out',
+
+  'dev.headKicker': 'your apps',
+  'dev.title': 'Your apps',
+  'dev.back': 'Back to your account',
+  'dev.newTitle': 'Register a new app',
+  'dev.name': 'App name',
+  'dev.logo': 'Logo URL (optional)',
+  'dev.redirectUris': 'Redirect URIs (one per line, up to {max})',
+  'dev.submit': 'Register app',
+  'dev.registeredKicker': 'registered',
+  'dev.none': 'You have not registered any apps yet.',
+  'dev.rotate': 'Rotate secret',
+  'dev.secretKicker': 'copy your secret',
+  'dev.secretTitle': 'Copy your client secret now',
+  'dev.secretWarn':
+    'This is the only time it is shown. Only a hash of it is stored, so it cannot be looked up later — if you lose it, rotate.',
+
+  'forgot.headKicker': 'password reset',
+  'forgot.kicker': 'forgot your password?',
+  'forgot.title': 'Reset your password',
+  'forgot.email': 'School email',
+  'forgot.submit': 'Send me a reset link',
+  'forgot.sentTitle': 'Check your mail',
+  'forgot.sentBody':
+    'If that address belongs to an account, a reset link is on its way. It is valid for 30 minutes.',
+  'reset.headKicker': 'new password',
+  'reset.title': 'Choose a new password',
+  'reset.help': 'At least 10 characters. Pick something you have not used elsewhere.',
+  'reset.password': 'New password',
+  'reset.submit': 'Set new password',
+
+  'error.headKicker': 'error',
+  'error.title': 'Something went wrong',
+  'error.generic': 'Sorry, that did not work. Try again in a moment.',
+  'error.notFoundTitle': 'Not found',
+  'error.notFound': 'This page does not exist.',
+  'error.expiredTitle': 'This request expired',
+  'error.expired':
+    'That sign-in request is no longer valid. It may have been completed already, or left open too long. Start again from the app you were signing in to.',
+  'error.cannotContinue': 'Cannot continue',
+  'error.signInAgain': 'Sign in again.',
+  'error.domain_not_allowed': 'Only school addresses can register. Allowed domains: {domains}.',
+  'error.invalid_email': 'That does not look like an email address.',
+  'error.email_taken': 'That address already has an account. Sign in instead.',
+  'error.username_taken': 'That username is taken.',
+  'error.invalid_code': 'Wrong code. {left} attempts left.',
+  'error.code_expired': 'That code has expired. Ask for a new one.',
+  'error.code_burned': 'Too many wrong attempts. Ask for a new code.',
+  'error.code_not_found': 'No active code for that address. Ask for a new one.',
+  'error.invalid_ticket': 'That registration session expired. Start again.',
+  'error.missing_ticket': 'Verify your email address first.',
+  'error.weak_password': 'Password must be at least 10 characters.',
+  'error.common_password': 'That password is too common, pick another one.',
+  'error.too_many_requests': 'Too many requests. Try again shortly.',
+  'error.unauthorized': 'Sign in first.',
+  'error.badCredentials': 'Wrong username or password.',
+  'error.fillBoth': 'Fill in both fields.',
+};
+
+const DICTS: Record<Lang, Dict> = { pl, en };
+
+/** `{name}` placeholders are replaced from params. Unknown keys return the key. */
+export const translate = (
+  lang: Lang,
+  key: string,
+  params?: Record<string, string | number>,
+): string => {
+  const raw = DICTS[lang][key] ?? DICTS.en[key] ?? key;
+  if (!params) return raw;
+  return raw.replace(/\{(\w+)\}/g, (match, name: string) =>
+    name in params ? String(params[name]) : match,
+  );
+};
+
+export type Translator = (key: string, params?: Record<string, string | number>) => string;
+
+/** Parses an Accept-Language header for the first language we actually have. */
+export const fromAcceptLanguage = (header: string | undefined): Lang | null => {
+  if (!header) return null;
+  const tags = header
+    .split(',')
+    .map((part) => {
+      const [tag = '', ...rest] = part.trim().split(';');
+      const q = rest.find((item) => item.trim().startsWith('q='));
+      return { tag: tag.trim().toLowerCase(), q: q ? Number(q.split('=')[1]) : 1 };
+    })
+    .filter((entry) => entry.tag)
+    .sort((a, b) => b.q - a.q);
+
+  for (const { tag } of tags) {
+    const base = tag.split('-')[0];
+    if (isLang(base)) return base;
+  }
+  return null;
+};

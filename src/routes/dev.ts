@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { errorText } from '../lib/error-text.js';
 import { asyncHandler, unauthorized } from '../lib/http.js';
 import { wantsHtml } from '../lib/negotiate.js';
 import { requireStudent } from '../lib/session.js';
@@ -58,7 +59,6 @@ export const devRouter = (): Router => {
       const apps = await listApps(req.student!);
       if (wantsHtml(req)) {
         res.render('dev-apps', {
-          title: 'Your apps',
           apps,
           error: null,
           created: null,
@@ -80,9 +80,8 @@ export const devRouter = (): Router => {
       if (!body.success) {
         if (!html) throw body.error;
         res.status(400).render('dev-apps', {
-          title: 'Your apps',
           apps: await listApps(req.student!),
-          error: body.error.issues[0]?.message ?? 'Check the form',
+          error: body.error.issues[0]?.message ?? req.t('error.generic'),
           created: null,
           maxRedirectUris: MAX_REDIRECT_URIS,
         });
@@ -99,7 +98,6 @@ export const devRouter = (): Router => {
 
         if (html) {
           res.status(201).render('dev-apps', {
-            title: 'Your apps',
             apps: await listApps(req.student!),
             error: null,
             created: { ...app, clientSecret },
@@ -115,9 +113,8 @@ export const devRouter = (): Router => {
       } catch (err) {
         if (!html) throw err;
         res.status(400).render('dev-apps', {
-          title: 'Your apps',
           apps: await listApps(req.student!),
-          error: (err as Error).message,
+          error: errorText(req.t, err),
           created: null,
           maxRedirectUris: MAX_REDIRECT_URIS,
         });
@@ -159,7 +156,6 @@ export const devRouter = (): Router => {
 
       if (wantsHtml(req)) {
         res.status(200).render('dev-apps', {
-          title: 'Your apps',
           apps: await listApps(req.student!),
           error: null,
           created: { ...app, clientSecret },

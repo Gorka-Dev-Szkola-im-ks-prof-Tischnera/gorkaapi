@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError } from 'zod';
+import { errorText } from '../lib/error-text.js';
 import { HttpError } from '../lib/http.js';
 import { wantsHtml } from '../lib/negotiate.js';
 import { logger } from '../logger.js';
@@ -18,7 +19,10 @@ const EXPIRED = new Set(['SessionNotFound', 'InvalidRequest']);
 
 export const notFoundHandler: RequestHandler = (req, res) => {
   if (req.accepts('html') && !req.path.startsWith('/dev/') && !req.path.startsWith('/register/')) {
-    res.status(404).render('error', { title: 'Not found', message: 'This page does not exist.' });
+    res.status(404).render('error', {
+      title: req.t('error.notFoundTitle'),
+      message: req.t('error.notFound'),
+    });
     return;
   }
   res.status(404).json({ error: 'not_found', message: 'Not found' });
@@ -49,7 +53,22 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     // Named errorCode, not code: "code" is on the pino redact list because
     // it is what a verification code arrives as.
     else log.warn({ errorCode: err.code, status: err.status }, err.message);
-    res.status(err.status).json({ error: err.code, message: err.message, ...(err.details ? { details: err.details } : {}) });
+
+    // A browser gets the styled error page in its own language; a JSON caller
+    // keeps the stable English message and the machine-readable code.
+    if (wantsHtml(req)) {
+      res.status(err.status).render('error', {
+        title: req.t('error.cannotContinue'),
+        message: errorText(req.t, err),
+      });
+      return;
+    }
+
+    res.status(err.status).json({
+      error: err.code,
+      message: err.message,
+      ...(err.details ? { details: err.details } : {}),
+    });
     return;
   }
 
@@ -63,11 +82,10 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     log.warn({ errorCode: provider.error, status, name: provider.name }, provider.error_description ?? provider.error);
 
     if (wantsHtml(req)) {
+      const expired = EXPIRED.has(provider.name ?? '');
       res.status(status).render('error', {
-        title: EXPIRED.has(provider.name ?? '') ? 'This request expired' : 'Cannot continue',
-        message: EXPIRED.has(provider.name ?? '')
-          ? 'That sign-in request is no longer valid. It may have been completed already, or left open too long. Start again from the app you were signing in to.'
-          : (provider.error_description ?? provider.error),
+        title: req.t(expired ? 'error.expiredTitle' : 'error.cannotContinue'),
+        message: expired ? req.t('error.expired') : (provider.error_description ?? provider.error),
       });
       return;
     }
@@ -78,8 +96,8 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   log.error({ err }, 'unhandled error');
   if (wantsHtml(req)) {
     res.status(500).render('error', {
-      title: 'Something went wrong',
-      message: 'Sorry, that did not work. Try again in a moment.',
+      title: req.t('error.title'),
+      message: req.t('error.generic'),
     });
     return;
   }

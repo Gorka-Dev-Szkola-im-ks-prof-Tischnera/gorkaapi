@@ -280,12 +280,14 @@ describe('completing registration', () => {
       ),
       'weak_password',
     );
+    // A too-short password and a too-common one carry different codes, so the
+    // student gets a message that says which problem they actually have.
     await expectHttpError(
       completeRegistration(
         { registrationToken, username: 'commonly', password: 'password123', displayName: 'S' },
         now + 2000,
       ),
-      'weak_password',
+      'common_password',
     );
   });
 

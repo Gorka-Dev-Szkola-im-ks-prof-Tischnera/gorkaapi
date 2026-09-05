@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { env } from '../config.js';
+import { errorText } from '../lib/error-text.js';
 import { MAX_ATTEMPTS } from '../lib/codes.js';
 import { clearCookie, readCookie, setCookie } from '../lib/cookies.js';
 import { HttpError, asyncHandler, badRequest, clientIp } from '../lib/http.js';
@@ -46,13 +47,14 @@ const completeBody = z.object({
 
 /** Renders the step page again with the message, instead of a bare JSON error. */
 const renderStepError = (
+  req: import('express').Request,
   res: import('express').Response,
   view: string,
   locals: Record<string, unknown>,
   err: unknown,
 ): void => {
   const status = err instanceof HttpError ? err.status : 400;
-  res.status(status).render(view, { error: (err as Error).message, ...locals });
+  res.status(status).render(view, { error: errorText(req.t, err), ...locals });
 };
 
 export const registerRouter = (): Router => {
@@ -60,7 +62,6 @@ export const registerRouter = (): Router => {
 
   router.get('/register', (_req, res) => {
     res.render('register-email', {
-      title: 'Create your account',
       error: null,
       email: '',
       allowedDomains: env().ALLOWED_EMAIL_DOMAINS,
@@ -88,11 +89,11 @@ export const registerRouter = (): Router => {
       } catch (err) {
         if (!html) throw err;
         renderStepError(
+          req,
           res,
           'register-email',
           {
-            title: 'Create your account',
-            email: body.email,
+                  email: body.email,
             allowedDomains: env().ALLOWED_EMAIL_DOMAINS,
           },
           err,
@@ -104,7 +105,6 @@ export const registerRouter = (): Router => {
   router.get('/register/code', (req, res) => {
     const email = typeof req.query.email === 'string' ? req.query.email : '';
     res.render('register-code', {
-      title: 'Enter your code',
       error: null,
       email,
       webmailUrl: env().SCHOOL_WEBMAIL_URL,
@@ -134,9 +134,10 @@ export const registerRouter = (): Router => {
       } catch (err) {
         if (!html) throw err;
         renderStepError(
+          req,
           res,
           'register-code',
-          { title: 'Enter your code', email: body.email, webmailUrl: env().SCHOOL_WEBMAIL_URL },
+          { email: body.email, webmailUrl: env().SCHOOL_WEBMAIL_URL },
           err,
         );
       }
@@ -148,7 +149,7 @@ export const registerRouter = (): Router => {
       res.redirect(303, '/register');
       return;
     }
-    res.render('register-profile', { title: 'Finish your account', error: null, values: {} });
+    res.render('register-profile', { error: null, values: {} });
   });
 
   router.post(
@@ -188,11 +189,11 @@ export const registerRouter = (): Router => {
       } catch (err) {
         if (!html) throw err;
         renderStepError(
+          req,
           res,
           'register-profile',
           {
-            title: 'Finish your account',
-            values: { username: body.username, displayName: body.displayName, class: body.class ?? '' },
+                  values: { username: body.username, displayName: body.displayName, class: body.class ?? '' },
           },
           err,
         );

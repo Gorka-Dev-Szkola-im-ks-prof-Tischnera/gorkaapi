@@ -33,9 +33,11 @@ export const resolveSchoolEmail = (input: string): string => {
   const checked = checkSchoolEmail(input, env().ALLOWED_EMAIL_DOMAINS);
   if (checked.ok) return checked.email;
   if (checked.reason === 'domain_not_allowed') {
+    const domains = env().ALLOWED_EMAIL_DOMAINS.join(', ');
     throw badRequest(
       'domain_not_allowed',
-      `Only school addresses can register. Allowed domains: ${env().ALLOWED_EMAIL_DOMAINS.join(', ')}.`,
+      `Only school addresses can register. Allowed domains: ${domains}.`,
+      { domains },
     );
   }
   throw badRequest('invalid_email', 'That does not look like an email address.');
@@ -115,7 +117,9 @@ export const checkVerificationCode = async (
       data: { attempts, ...(burned ? { consumedAt: new Date(now) } : {}) },
     });
     if (burned) throw badRequest('code_burned', 'Too many wrong attempts. Ask for a new code.');
-    throw badRequest('invalid_code', `Wrong code. ${MAX_ATTEMPTS - attempts} attempts left.`);
+    throw badRequest('invalid_code', `Wrong code. ${MAX_ATTEMPTS - attempts} attempts left.`, {
+      left: MAX_ATTEMPTS - attempts,
+    });
   }
 
   await prisma.verificationCode.update({
@@ -151,7 +155,7 @@ export const completeRegistration = async (
   const email = readRegistrationTicket(input.registrationToken, now);
 
   const strength = checkPasswordStrength(input.password);
-  if (!strength.ok) throw badRequest('weak_password', strength.reason);
+  if (!strength.ok) throw badRequest(strength.code, strength.reason);
 
   const username = input.username.trim().toLowerCase();
 

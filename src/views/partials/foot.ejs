@@ -1,4 +1,10 @@
     </main>
-    <p class="footer">open source &middot; by students, for students</p>
+    <p class="footer">
+      <%= t('footer.tag') %>
+      &middot;
+      <a class="footer__lang" href="<%= switchLangUrl %>" hreflang="<%= otherLang %>" rel="alternate"
+        ><%= t('lang.switchTo') %></a
+      >
+    </p>
   </body>
 </html>

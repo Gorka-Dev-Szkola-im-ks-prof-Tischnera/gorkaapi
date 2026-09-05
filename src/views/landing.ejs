@@ -1,0 +1,144 @@
+<%# TODO(design): the front page is the one place the guide says loud is fine. %>
+<%# Spray sits in the corners and body copy sits on an opaque paper patch, so  %>
+<%# nothing anyone has to read is ever on top of a gradient.                   %>
+<%- include('partials/head', { title: t('landing.title'), shell: 'landing' }) %>
+
+<header class="topbar">
+  <a class="topbar__logo" href="/">
+    <img src="/img/gorka_logo_01.png" alt="GorkaAPI" width="340" height="125" />
+  </a>
+  <nav class="topbar__nav">
+    <a class="navlink" href="#how"><%= t('nav.how') %></a>
+    <a class="navlink navlink--lime" href="#dev"><%= t('nav.dev') %></a>
+    <% if (student) { %>
+      <a class="navlink navlink--ink" href="/account"><%= t('account.headKicker') %></a>
+    <% } else { %>
+      <a class="navlink navlink--ink" href="/login"><%= t('nav.signin') %></a>
+    <% } %>
+  </nav>
+</header>
+
+<section class="hero">
+  <img class="hero__doodle hero__doodle--star" src="/img/gorka_doodle_05.jpeg" alt="" width="220" height="123" />
+  <img class="hero__doodle hero__doodle--arrow" src="/img/gorka_doodle_02.jpeg" alt="" width="220" height="123" />
+
+  <div class="window">
+    <div class="window__chrome">
+      <span class="dots"><span></span><span></span><span></span></span>
+      <span class="window__url"><%= issuerHost %></span>
+    </div>
+
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee__track">
+        <% for (let pass = 0; pass < 2; pass += 1) { %>
+          <% [1, 2, 3, 4, 5, 6].forEach(function (n) { %>
+            <span class="marquee__item"><%= t('landing.marquee' + n) %> <span class="marquee__star">&#10022;</span></span>
+          <% }); %>
+        <% } %>
+      </div>
+    </div>
+
+    <div class="hero__stage">
+      <span class="spray spray--tr" aria-hidden="true"></span>
+      <span class="spray spray--bl" aria-hidden="true"></span>
+      <span class="spray spray--mid" aria-hidden="true"></span>
+
+      <p class="sticker"><%= t('landing.badge') %></p>
+
+      <img class="hero__mark" src="/img/gorka_logo_01.png" alt="" width="340" height="125" />
+
+      <h1 class="hero__headline">
+        <span><%= t('landing.headline1') %></span>
+        <span class="hero__headline--accent"><%= t('landing.headline2') %></span>
+      </h1>
+
+      <p class="hero__lede"><%= t('landing.lede') %></p>
+
+      <div class="hero__cta">
+        <a class="btn btn--ink" href="/register"><%= t('landing.ctaPrimary') %></a>
+        <a class="btn" href="#dev"><%= t('landing.ctaSecondary') %></a>
+      </div>
+
+      <p class="hero__meta"><%= t('landing.meta') %></p>
+    </div>
+  </div>
+</section>
+
+<section class="how" id="how">
+  <article class="how__card how__card--a">
+    <div class="card__head card__head--cyan">
+      <span class="dots"><span></span><span></span><span></span></span>
+      <span class="kicker"><%= t('landing.step1.kicker') %></span>
+    </div>
+    <div class="how__body">
+      <img class="how__object" src="/img/gorka_obj_04.png" alt="" width="180" height="100" />
+      <div>
+        <h2><%= t('landing.step1.title') %></h2>
+        <p class="hint"><%= t('landing.step1.body') %></p>
+      </div>
+    </div>
+  </article>
+
+  <article class="how__card how__card--b">
+    <div class="card__head card__head--purple">
+      <span class="dots"><span></span><span></span><span></span></span>
+      <span class="kicker"><%= t('landing.step2.kicker') %></span>
+    </div>
+    <div class="how__body">
+      <div>
+        <h2><%= t('landing.step2.title') %></h2>
+        <p class="hint"><%= t('landing.step2.body') %></p>
+      </div>
+    </div>
+  </article>
+
+  <article class="how__card how__card--c">
+    <div class="card__head card__head--lime">
+      <span class="dots"><span></span><span></span><span></span></span>
+      <span class="kicker"><%= t('landing.step3.kicker') %></span>
+    </div>
+    <div class="how__body">
+      <img class="how__object" src="/img/gorka_obj_09.png" alt="" width="150" height="132" />
+      <div>
+        <h2><%= t('landing.step3.title') %></h2>
+        <p class="hint"><%= t('landing.step3.body') %></p>
+      </div>
+    </div>
+  </article>
+</section>
+
+<section class="dev card" id="dev">
+  <div class="card__head card__head--yellow">
+    <span class="dots"><span></span><span></span><span></span></span>
+    <span class="kicker"><%= t('landing.dev.kicker') %></span>
+  </div>
+  <div class="dev__grid">
+    <div class="dev__copy">
+      <h2 class="dev__title"><%= t('landing.dev.title') %></h2>
+      <p><%= t('landing.dev.body') %></p>
+      <div class="chip-row">
+        <span class="chip"><%= t('landing.dev.chip1') %></span>
+        <span class="chip"><%= t('landing.dev.chip2') %></span>
+        <span class="chip chip--magenta"><%= t('landing.dev.chip3') %></span>
+      </div>
+      <a class="btn-secondary" href="/dev/apps"><%= t('landing.dev.cta') %></a>
+    </div>
+
+    <%# The real integration, not a marketing snippet. Every endpoint is read %>
+    <%# from discovery, which is what the docs tell students to do.           %>
+    <div class="dev__code">
+      <p class="dev__codelabel"><%= t('landing.dev.snippetLabel') %></p>
+      <pre><code>GET https://<%= issuerHost %>/.well-known/openid-configuration
+
+authorization_endpoint  &rarr; /authorize
+token_endpoint          &rarr; /token
+userinfo_endpoint       &rarr; /userinfo
+
+response_type=code
+code_challenge_method=S256   <span class="dev__req">(required)</span>
+scope=openid profile email class</code></pre>
+    </div>
+  </div>
+</section>
+
+<%- include('partials/foot') %>

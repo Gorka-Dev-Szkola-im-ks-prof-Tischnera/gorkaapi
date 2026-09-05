@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { env } from '../config.js';
 import { asyncHandler } from '../lib/http.js';
 import { endSession, requireStudentPage } from '../lib/session.js';
 
@@ -9,16 +10,23 @@ import { endSession, requireStudentPage } from '../lib/session.js';
 export const accountRouter = (): Router => {
   const router = Router();
 
-  // The masthead logo points here from every page.
+  // The front page. Signed-in students still see it, but the nav points at
+  // their account instead of the sign-in page.
   router.get('/', (req, res) => {
-    res.redirect(req.student ? '/account' : '/login');
+    let issuerHost = env().ISSUER_URL;
+    try {
+      issuerHost = new URL(env().ISSUER_URL).host;
+    } catch {
+      /* keep the raw value */
+    }
+    res.render('landing', { student: req.student ?? null, issuerHost });
   });
 
   router.get(
     '/account',
     requireStudentPage(),
     asyncHandler((req, res) => {
-      res.render('account', { title: 'Your account', student: req.student });
+      res.render('account', { student: req.student });
     }),
   );
 

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express, { type Express } from 'express';
@@ -6,6 +8,7 @@ import { env } from './config.js';
 import { allowedOrigins } from './lib/origins.js';
 import { loadSession } from './lib/session.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
+import { i18n } from './middleware/i18n.js';
 import { requestLog } from './middleware/request-log.js';
 import { isOidcPath, oidcProvider } from './oidc/provider.js';
 import { accountRouter } from './routes/account.js';
@@ -16,6 +19,19 @@ import { interactionRouter } from './routes/interaction.js';
 import { registerRouter } from './routes/register.js';
 
 const here = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
+
+/**
+ * Static assets are cached for an hour in production, so the stylesheet URL
+ * has to change when the stylesheet does. Without this a deploy leaves every
+ * student on the previous design until their cache expires.
+ */
+const assetVersion = ((): string => {
+  try {
+    return createHash('sha256').update(readFileSync(here('./public/style.css'))).digest('hex').slice(0, 10);
+  } catch {
+    return 'dev';
+  }
+})();
 
 export const createApp = async (): Promise<Express> => {
   const config = env();
@@ -75,6 +91,13 @@ export const createApp = async (): Promise<Express> => {
   app.use(express.urlencoded({ extended: false, limit: '32kb' }));
   app.use(express.static(here('./public'), { maxAge: config.isProduction ? '1h' : 0 }));
 
+  app.use((_req, res, next) => {
+    res.locals.assetVersion = assetVersion;
+    next();
+  });
+
+  // Language first: everything rendered below needs t().
+  app.use(i18n());
   app.use(loadSession());
 
   app.use(healthRouter());

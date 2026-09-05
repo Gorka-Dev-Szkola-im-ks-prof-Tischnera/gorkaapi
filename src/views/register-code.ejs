@@ -1,24 +1,25 @@
 <%# TODO(design): step 2 of 3. The "where do I find the code" block matters    %>
 <%# more than it looks — students do not check their school mailbox and will  %>
 <%# assume the mail never arrived. Keep the webmail link prominent.           %>
-<%- include('partials/head', { title: title }) %>
+<%- include('partials/head', { title: t('register.code.title') }) %>
 
 <div class="card">
   <div class="card__head card__head--cyan">
     <span class="dots"><span></span><span></span><span></span></span>
-    <span class="kicker">Sprawdź maila &middot; check your mail</span>
+    <span class="kicker"><%= t('register.code.headKicker') %></span>
   </div>
   <div class="card__body">
     <div class="steps"><span class="on"></span><span class="on"></span><span></span></div>
-    <p class="kicker">krok 2 z 3 &middot; kod weryfikacyjny</p>
-    <h1>Enter your code</h1>
+    <p class="kicker"><%= t('register.step', { n: 2 }) %> &middot; <%= t('register.code.kicker') %></p>
+    <h1><%= t('register.code.title') %></h1>
 
-    <p>We sent a six digit code to <strong><%= email %></strong>. It is valid for 10 minutes.</p>
+    <%# Everything below is escaped output. The email is user input and must  %>
+    <%# never reach the page through <%- .                                     %>
+    <p><%= t('register.code.sentTo', { email: email }) %></p>
 
     <p class="alert alert--info">
-      Do not look in your private mail. The code went to your <strong>school</strong> mailbox —
-      open <a href="<%= webmailUrl %>" target="_blank" rel="noopener noreferrer"><%= webmailUrl %></a>
-      and sign in with the same school account.
+      <%= t('register.code.mailbox') %>
+      <a href="<%= webmailUrl %>" target="_blank" rel="noopener noreferrer"><%= webmailUrl %></a>
     </p>
 
     <% if (error) { %><p class="alert"><%= error %></p><% } %>
@@ -26,7 +27,7 @@
     <form method="post" action="/register/verify">
       <input type="hidden" name="email" value="<%= email %>" />
       <div class="field">
-        <label for="code">Verification code</label>
+        <label for="code"><%= t('register.code.label') %></label>
         <input
           class="code-input"
           id="code"
@@ -41,13 +42,13 @@
           required
         />
       </div>
-      <button class="btn" type="submit">Verify</button>
+      <button class="btn" type="submit"><%= t('register.code.submit') %></button>
     </form>
 
-    <p class="hint">Nothing arrived? Check the junk folder first, then ask for a new code.</p>
+    <p class="hint"><%= t('register.code.nothing') %></p>
     <form method="post" action="/register/email">
       <input type="hidden" name="email" value="<%= email %>" />
-      <button class="btn-secondary" type="submit">Send a new code</button>
+      <button class="btn-secondary" type="submit"><%= t('register.code.resend') %></button>
     </form>
   </div>
 </div>

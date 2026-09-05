@@ -1,66 +1,45 @@
-<%- include('partials/head', { title: title }) %>
+<%- include('partials/head', { title: t('register.profile.title') }) %>
 
 <div class="card">
   <div class="card__head card__head--lime">
     <span class="dots"><span></span><span></span><span></span></span>
-    <span class="kicker">Kim jesteś? &middot; who are you?</span>
+    <span class="kicker"><%= t('register.profile.headKicker') %></span>
   </div>
   <div class="card__body">
     <div class="steps"><span class="on"></span><span class="on"></span><span class="on"></span></div>
-    <p class="kicker">krok 3 z 3 &middot; to zobaczą apki</p>
-    <h1>Finish your account</h1>
+    <p class="kicker"><%= t('register.step', { n: 3 }) %> &middot; <%= t('register.profile.kicker') %></p>
+    <h1><%= t('register.profile.title') %></h1>
 
     <img class="object" src="/img/gorka_obj_09.png" alt="" width="150" height="132" />
 
-    <p>Your email is verified. This is what other students' apps will be able to see.</p>
+    <p><%= t('register.profile.body') %></p>
 
     <% if (error) { %><p class="alert"><%= error %></p><% } %>
 
     <form method="post" action="/register/complete">
       <div class="field">
-        <label for="username">Username</label>
-        <input
-          id="username"
-          name="username"
-          type="text"
-          autocomplete="username"
-          autocapitalize="none"
-          spellcheck="false"
-          required
-          value="<%= values.username || '' %>"
-        />
+        <label for="username"><%= t('register.profile.username') %></label>
+        <input id="username" name="username" type="text" autocomplete="username"
+               autocapitalize="none" spellcheck="false" required value="<%= values.username || '' %>" />
       </div>
 
       <div class="field">
-        <label for="displayName">Display name</label>
-        <input
-          id="displayName"
-          name="displayName"
-          type="text"
-          autocomplete="name"
-          required
-          value="<%= values.displayName || '' %>"
-        />
+        <label for="displayName"><%= t('register.profile.displayName') %></label>
+        <input id="displayName" name="displayName" type="text" autocomplete="name" required
+               value="<%= values.displayName || '' %>" />
       </div>
 
       <div class="field">
-        <label for="class">Class (optional, for example 3b)</label>
+        <label for="class"><%= t('register.profile.class') %></label>
         <input id="class" name="class" type="text" autocapitalize="none" value="<%= values.class || '' %>" />
       </div>
 
       <div class="field">
-        <label for="password">Password</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autocomplete="new-password"
-          minlength="10"
-          required
-        />
+        <label for="password"><%= t('register.profile.password') %></label>
+        <input id="password" name="password" type="password" autocomplete="new-password" minlength="10" required />
       </div>
 
-      <button class="btn" type="submit">Create account</button>
+      <button class="btn" type="submit"><%= t('register.profile.submit') %></button>
     </form>
   </div>
 </div>

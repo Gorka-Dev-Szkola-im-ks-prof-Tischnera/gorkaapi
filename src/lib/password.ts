@@ -42,20 +42,38 @@ const COMMON_PASSWORDS = new Set(
   ].map((value) => value.toLowerCase()),
 );
 
-export type PasswordCheck = { ok: true } | { ok: false; reason: string };
+export type PasswordCheck =
+  | { ok: true }
+  | { ok: false; code: 'weak_password' | 'common_password'; reason: string };
 
 export const checkPasswordStrength = (password: string): PasswordCheck => {
   if (password.length < MIN_PASSWORD_LENGTH) {
-    return { ok: false, reason: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` };
+    return {
+      ok: false,
+      code: 'weak_password',
+      reason: `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
+    };
   }
   if (password.length > MAX_PASSWORD_LENGTH) {
-    return { ok: false, reason: `Password must be at most ${MAX_PASSWORD_LENGTH} characters` };
+    return {
+      ok: false,
+      code: 'weak_password',
+      reason: `Password must be at most ${MAX_PASSWORD_LENGTH} characters`,
+    };
   }
   if (COMMON_PASSWORDS.has(password.toLowerCase())) {
-    return { ok: false, reason: 'That password is too common, pick another one' };
+    return {
+      ok: false,
+      code: 'common_password',
+      reason: 'That password is too common, pick another one',
+    };
   }
   if (/^(.)\1+$/.test(password)) {
-    return { ok: false, reason: 'That password is too common, pick another one' };
+    return {
+      ok: false,
+      code: 'common_password',
+      reason: 'That password is too common, pick another one',
+    };
   }
   return { ok: true };
 };

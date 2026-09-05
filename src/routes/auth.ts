@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { errorText } from '../lib/error-text.js';
 import { asyncHandler, clientIp } from '../lib/http.js';
 import { wantsHtml } from '../lib/negotiate.js';
 import { MIN_PASSWORD_LENGTH } from '../lib/password.js';
@@ -28,7 +29,7 @@ export const authRouter = (): Router => {
 
   router.get('/login', (req, res) => {
     const returnTo = safeReturnTo(typeof req.query.returnTo === 'string' ? req.query.returnTo : undefined);
-    res.render('login', { title: 'Sign in', error: null, identifier: '', returnTo, action: '/login' });
+    res.render('login', { error: null, identifier: '', returnTo, action: '/login', appName: null });
   });
 
   router.post(
@@ -55,8 +56,8 @@ export const authRouter = (): Router => {
       } catch (err) {
         if (!html) throw err;
         res.status(401).render('login', {
-          title: 'Sign in',
-          error: (err as Error).message,
+          appName: null,
+          error: errorText(req.t, err),
           identifier: body.identifier,
           returnTo,
           action: '/login',
@@ -66,7 +67,7 @@ export const authRouter = (): Router => {
   );
 
   router.get('/forgot-password', (_req, res) => {
-    res.render('forgot-password', { title: 'Reset your password', error: null, sent: false });
+    res.render('forgot-password', { error: null, sent: false });
   });
 
   router.post(
@@ -77,7 +78,7 @@ export const authRouter = (): Router => {
       req.log.info('password reset requested');
 
       if (wantsHtml(req)) {
-        res.render('forgot-password', { title: 'Reset your password', error: null, sent: true });
+        res.render('forgot-password', { error: null, sent: true });
         return;
       }
       // Deliberately the same answer whether or not the address is known.
@@ -87,7 +88,7 @@ export const authRouter = (): Router => {
 
   router.get('/reset-password', (req, res) => {
     const token = typeof req.query.token === 'string' ? req.query.token : '';
-    res.render('reset-password', { title: 'Choose a new password', error: null, token });
+    res.render('reset-password', { error: null, token });
   });
 
   router.post(
@@ -100,8 +101,7 @@ export const authRouter = (): Router => {
       if (!parsed.success) {
         if (!html) throw parsed.error;
         res.status(400).render('reset-password', {
-          title: 'Choose a new password',
-          error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
+          error: req.t('error.weak_password'),
           token,
         });
         return;
@@ -120,8 +120,7 @@ export const authRouter = (): Router => {
       } catch (err) {
         if (!html) throw err;
         res.status(400).render('reset-password', {
-          title: 'Choose a new password',
-          error: (err as Error).message,
+          error: errorText(req.t, err),
           token,
         });
       }

@@ -89,7 +89,7 @@ export const completePasswordReset = async (
   now: number = Date.now(),
 ): Promise<Student> => {
   const strength = checkPasswordStrength(input.password);
-  if (!strength.ok) throw badRequest('weak_password', strength.reason);
+  if (!strength.ok) throw badRequest(strength.code, strength.reason);
 
   const provided = Buffer.from(hashToken(input.token), 'hex');
   const record = await prisma.passwordReset.findUnique({

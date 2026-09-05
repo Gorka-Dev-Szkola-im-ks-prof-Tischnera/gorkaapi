@@ -1,17 +1,14 @@
-<%- include('partials/head', { title: title, wide: true }) %>
+<%- include('partials/head', { title: t('dev.title'), wide: true }) %>
 
 <% if (created) { %>
   <div class="card">
     <div class="card__head card__head--lime">
       <span class="dots"><span></span><span></span><span></span></span>
-      <span class="kicker">Skopiuj sekret &middot; copy your secret</span>
+      <span class="kicker"><%= t('dev.secretKicker') %></span>
     </div>
     <div class="card__body">
-      <h2>Copy your client secret now</h2>
-      <p class="alert alert--warn">
-        This is the only time it is shown. Only a hash of it is stored, so it cannot be
-        looked up later — if you lose it, rotate.
-      </p>
+      <h2><%= t('dev.secretTitle') %></h2>
+      <p class="alert alert--warn"><%= t('dev.secretWarn') %></p>
       <ul class="facts">
         <li><span class="k">client_id</span><span class="v mono"><%= created.clientId %></span></li>
         <li><span class="k">client_secret</span><span class="v mono"><%= created.clientSecret %></span></li>
@@ -23,32 +20,32 @@
 <div class="card">
   <div class="card__head">
     <span class="dots"><span></span><span></span><span></span></span>
-    <span class="kicker">Twoje apki &middot; your apps</span>
+    <span class="kicker"><%= t('dev.headKicker') %></span>
   </div>
   <div class="card__body">
-    <h1>Your apps</h1>
-    <p class="hint"><a href="/account">Back to your account</a></p>
+    <h1><%= t('dev.title') %></h1>
+    <p class="hint"><a href="/account"><%= t('dev.back') %></a></p>
 
     <% if (error) { %><p class="alert"><%= error %></p><% } %>
 
-    <h3>Register a new app</h3>
+    <h3><%= t('dev.newTitle') %></h3>
     <form method="post" action="/dev/apps">
       <div class="field">
-        <label for="name">App name</label>
+        <label for="name"><%= t('dev.name') %></label>
         <input id="name" name="name" type="text" maxlength="80" required />
       </div>
 
       <div class="field">
-        <label for="logoUrl">Logo URL (optional)</label>
+        <label for="logoUrl"><%= t('dev.logo') %></label>
         <input id="logoUrl" name="logoUrl" type="url" inputmode="url" autocapitalize="none" spellcheck="false" />
       </div>
 
       <div class="field">
-        <label for="redirectUris">Redirect URIs (one per line, up to <%= maxRedirectUris %>)</label>
+        <label for="redirectUris"><%= t('dev.redirectUris', { max: maxRedirectUris }) %></label>
         <textarea id="redirectUris" name="redirectUris" rows="4" required spellcheck="false"></textarea>
       </div>
 
-      <button class="btn" type="submit">Register app</button>
+      <button class="btn" type="submit"><%= t('dev.submit') %></button>
     </form>
   </div>
 </div>
@@ -56,11 +53,11 @@
 <div class="card">
   <div class="card__head card__head--cyan">
     <span class="dots"><span></span><span></span><span></span></span>
-    <span class="kicker">Zarejestrowane &middot; registered</span>
+    <span class="kicker"><%= t('dev.registeredKicker') %></span>
   </div>
   <div class="card__body">
     <% if (apps.length === 0) { %>
-      <p class="hint">You have not registered any apps yet.</p>
+      <p class="hint"><%= t('dev.none') %></p>
     <% } else { %>
       <ul class="app-list">
         <% apps.forEach(function (app) { %>
@@ -74,7 +71,7 @@
             </ul>
             <div class="btn-row">
               <form method="post" action="/dev/apps/<%= app.id %>/rotate-secret">
-                <button class="btn-secondary" type="submit">Rotate secret</button>
+                <button class="btn-secondary" type="submit"><%= t('dev.rotate') %></button>
               </form>
             </div>
           </li>
