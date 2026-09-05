@@ -1,0 +1,180 @@
+Build the backend for GorkaAPI, an OAuth2 / OpenID Connect identity
+provider for a single Polish high school. Students verify once with their
+school email, then log into apps built by other students at the school with
+one button, exactly like "Sign in with Google" works.
+
+This task is backend only. Do not build a real frontend. Server-rendered
+pages get the absolute minimum CSS needed to be usable, because a designed
+UI will be dropped in later. Do not install Tailwind or any CSS framework.
+
+## Stack
+
+- TypeScript, Node 20, ESM
+- Express 5
+- node-oidc-provider for the OIDC layer, do not hand-roll OAuth
+- Prisma + PostgreSQL
+- argon2 for password hashing
+- zod for all input validation
+- EJS for the handful of server-rendered pages
+- Resend for transactional email in production, console transport in dev
+- Vitest for tests
+
+## Repositories
+
+Create two repos under the GitHub account ReimaginedPixel. Both PRIVATE
+for now. Ask me to confirm the exact GitHub username before creating
+anything.
+
+1. gorkaapi          - the backend, views, and the example client app
+2. gorkaapi-docs     - integration docs for other students, private now,
+                       intended to go public later, so write it as if it
+                       were already public
+
+## Git rules
+
+Configure the local repo to commit as my GitHub account, not as Claude.
+Do NOT add a "Generated with Claude Code" footer.
+Do NOT add a Co-Authored-By: Claude trailer.
+Commit messages: conventional commits, short, plain, no emoji.
+Never commit .env. Provide .env.example with every variable documented.
+
+## Data model
+
+Student
+  id, email (school email, unique, lowercase), emailVerifiedAt,
+  username (unique), passwordHash, displayName, class (e.g. "3b"),
+  role (STUDENT | TEACHER | ADMIN), graduatedAt, recoveryEmail,
+  createdAt, updatedAt
+
+VerificationCode
+  id, email, codeHash, expiresAt, attempts, consumedAt, createdAt
+
+OAuthClient
+  id, clientId, clientSecretHash, name, logoUrl, redirectUris (string[]),
+  ownerStudentId, isFirstParty, createdAt
+
+Plus whatever node-oidc-provider needs for its adapter. Write a Prisma
+adapter for it, do not use the in-memory adapter.
+
+## Email verification flow
+
+1. POST /register/email with a school email address.
+2. Validate the domain by exact match on the part after "@" against an
+   ALLOWED_EMAIL_DOMAINS env var (comma separated). Never use endsWith,
+   it is bypassable with attacker.pl subdomains.
+3. Normalise the email: lowercase, strip +aliases, strip dots only if the
+   domain is Gmail. Store the normalised form.
+4. Generate a 6 digit code. Store only a hash of it. 10 minute expiry,
+   single use, max 5 attempts, then the code is burned.
+5. Rate limit: 1 send per minute and 5 per hour, keyed on both the
+   normalised email and the IP.
+6. POST /register/verify with email + code.
+7. On success, POST /register/complete sets username, password and
+   display name.
+
+## OIDC surface
+
+Standard endpoints via node-oidc-provider:
+  /.well-known/openid-configuration
+  /authorize
+  /token
+  /userinfo
+  /jwks
+  /session/end
+
+- Authorization code flow with PKCE required. Reject any client that
+  omits code_challenge.
+- Refresh tokens enabled.
+- redirect_uri matched exactly against the registered whitelist. No
+  wildcards, no prefix matching.
+- Scopes: openid, profile, email, class
+- Claims:
+    profile -> username, displayName
+    email   -> email, email_verified
+    class   -> class, role, graduated
+- Sign with RS256. Generate the JWKS at setup into a file, load it from
+  an env var in production. Write a script to generate it.
+
+## Server rendered pages (minimal CSS, plain HTML)
+
+- GET  /login
+- GET  /register            (three steps: email, code, profile)
+- GET  /interaction/:uid    (the consent screen, shows client name and the
+                             list of requested scopes in plain language)
+- GET  /forgot-password and reset flow
+
+Every page: unstyled semantic HTML, one small shared stylesheet with maybe
+30 lines. Correct labels, autocomplete attributes, and inputmode="numeric"
+on the code field so the real design can be dropped straight on top.
+
+## Developer endpoints
+
+Authenticated as a logged-in student:
+  POST   /dev/apps          register an app, returns client_id and a
+                            client_secret shown exactly once
+  GET    /dev/apps          list my apps
+  PATCH  /dev/apps/:id      edit name, logo, redirect URIs
+  DELETE /dev/apps/:id
+  POST   /dev/apps/:id/rotate-secret
+
+Store only a hash of the client secret.
+
+## Example client app
+
+In /examples/test-client, a tiny separate Express app on port 3001 that
+does the complete flow against the local provider: login button, redirect
+to /authorize, callback, code exchange, then print the userinfo response
+on the page. Roughly 100 lines, near zero CSS. This is the proof the
+provider works and the reference every other student will copy.
+
+## Security requirements
+
+- helmet, CORS locked to registered client origins
+- Session cookies: httpOnly, secure, sameSite=lax, rolling
+- Rate limit /login, /token and all register endpoints
+- Passwords: argon2id, minimum 10 characters, checked against a small
+  common-password list
+- Constant-time comparison on codes and secrets
+- Structured logging with pino, never log codes, tokens or passwords
+- Trust proxy configured correctly for Railway
+
+## Railway readiness
+
+- Dockerfile, multi-stage, non-root user
+- prisma migrate deploy runs on start, not build
+- GET /healthz returning 200 with a DB ping
+- Listen on process.env.PORT
+- railway.json or railway.toml committed
+- README section listing every required env var
+
+## Tests
+
+Vitest covering: domain allowlist rejection including the subdomain
+bypass case, code expiry and attempt burning, rate limits, exact
+redirect_uri matching, PKCE enforcement, and one full end-to-end
+authorization code exchange.
+
+## gorkaapi-docs repo
+
+Written in English, for other students, assuming they know some JS but
+have never touched OAuth:
+- A copy-paste snippet at the very top before any explanation
+- Full walkthrough of registering an app in the dev panel
+- Working examples: Next.js (App Router), plain Express, and PHP
+- Scope and claim reference table
+- Common errors and what causes them
+- Note that the API is not public yet
+
+## How to work
+
+Work in this order and stop for my review after each step:
+1. Repo scaffolding, Prisma schema, env handling, healthz
+2. Registration and email verification, with tests
+3. node-oidc-provider wired up with the Prisma adapter and interaction
+   pages
+4. Developer app registration endpoints
+5. The example client app, proving the full round trip end to end
+6. Railway config and the docs repo
+
+Do not skip ahead. Do not write the frontend. Ask before adding any
+dependency that is not listed above.

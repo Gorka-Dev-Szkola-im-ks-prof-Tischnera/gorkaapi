@@ -1,0 +1,94 @@
+# GorkaAPI
+
+OAuth 2.0 / OpenID Connect identity provider for one Polish high school.
+Students verify once with their school email address, then sign in to apps
+built by other students at the school with a single button.
+
+Backend only. The server-rendered pages carry the minimum CSS needed to be
+usable; a designed UI will be dropped on top later.
+
+## Stack
+
+TypeScript (ESM, Node 20) - Express 5 - node-oidc-provider - Prisma +
+PostgreSQL - argon2id - zod - EJS - Resend - pino - Vitest.
+
+## Quick start
+
+```bash
+npm install
+cp .env.example .env          # then edit DATABASE_URL and SESSION_SECRET
+npm run jwks:generate         # writes ./jwks.json, git-ignored
+npx prisma migrate dev
+npm run dev
+curl localhost:3000/healthz
+```
+
+With Docker instead:
+
+```bash
+export JWKS="$(npm run --silent jwks:generate -- --stdout)"
+docker compose up --build
+curl localhost:3000/healthz
+```
+
+## Scripts
+
+| Script                  | What it does                                        |
+| ----------------------- | --------------------------------------------------- |
+| `npm run dev`           | Watch mode on `src/index.ts`                         |
+| `npm run build`         | `tsc` to `dist/` plus the EJS views and stylesheet    |
+| `npm start`             | Run the compiled server                               |
+| `npm run typecheck`     | `tsc --noEmit`                                        |
+| `npm run lint`          | ESLint over the whole repo                            |
+| `npm test`              | Vitest, needs the test database to exist              |
+| `npm run jwks:generate` | Write `jwks.json`; `-- --stdout` prints it instead    |
+| `npm run migrate:deploy`| Apply migrations, what the container runs on start    |
+
+## Environment variables
+
+Every variable also appears in `.env.example`. `.env` itself is never
+committed.
+
+| Variable                | Required            | Default              | Meaning |
+| ----------------------- | ------------------- | -------------------- | ------- |
+| `NODE_ENV`              | no                  | `development`        | `development`, `test` or `production`. Drives cookie and mail-transport defaults. |
+| `PORT`                  | no                  | `3000`               | HTTP listen port. Railway injects this. |
+| `DATABASE_URL`          | yes                 | -                    | Postgres connection string for Prisma. |
+| `ISSUER_URL`            | yes                 | -                    | Public base URL, no trailing slash. Becomes the OIDC `issuer` and the base of every discovery URL, so it must match the origin clients actually reach. |
+| `SESSION_SECRET`        | yes                 | -                    | 32+ characters. Signs the login session cookie and seeds the oidc-provider cookie keys. |
+| `ALLOWED_EMAIL_DOMAINS` | yes                 | -                    | Comma separated domains allowed to register, matched by exact equality on the part after `@`. |
+| `JWKS`                  | in production       | empty                | RS256 signing keys as a one-line JSON array. Produced by `npm run jwks:generate -- --stdout`. |
+| `JWKS_PATH`             | no                  | `./jwks.json`        | File the keys are read from when `JWKS` is empty. Development only. |
+| `MAIL_TRANSPORT`        | no                  | `console` off prod   | `console` logs the email, `resend` sends it. |
+| `RESEND_API_KEY`        | when transport=resend| empty               | Resend API key. Startup fails without it when the transport is `resend`. |
+| `MAIL_FROM`             | no                  | `GorkaAPI <noreply@localhost>` | From address on verification and reset email. |
+| `TRUST_PROXY`           | no                  | `0`                  | Express `trust proxy`. `1` on Railway, `0` with no proxy in front. Wrong values break IP rate limiting. |
+| `LOG_LEVEL`             | no                  | `info`               | pino level: `trace` to `fatal`, or `silent`. |
+| `COOKIE_SECURE`         | no                  | true in production   | Forces `Secure` on cookies. Set `false` only to run production mode over plain HTTP locally. |
+| `EXTRA_CORS_ORIGINS`    | no                  | empty                | Extra allowed CORS origins on top of registered client redirect URI origins. |
+
+## Health
+
+`GET /healthz` returns `200 {"status":"ok","database":"up",...}` when the
+database answers, and `503` when it does not. Railway is configured to use it
+as the deploy health check.
+
+## Repository layout
+
+```
+prisma/          schema and migrations
+scripts/         jwks generation, build helpers
+src/
+  app.ts         express assembly: helmet, cors, logging, routes
+  config.ts      dotenv loading and the memoised env
+  env.ts         zod schema for the environment
+  db.ts          prisma client and the health ping
+  lib/           domain helpers with no express in them
+  middleware/    request logging, error shaping
+  routes/        http surface
+  oidc/          node-oidc-provider setup and the Prisma adapter
+  views/         EJS pages
+  public/        the one small stylesheet
+examples/test-client/   the reference client app on port 3001
+tests/           vitest suites
+```

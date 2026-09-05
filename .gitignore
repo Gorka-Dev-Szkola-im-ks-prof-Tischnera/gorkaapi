@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.test
+.env.local
+.env.*.local
+*.log
+jwks.json
+.DS_Store

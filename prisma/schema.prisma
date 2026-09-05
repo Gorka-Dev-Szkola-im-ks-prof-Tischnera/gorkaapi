@@ -1,0 +1,116 @@
+// GorkaAPI - OAuth2 / OpenID Connect identity provider for one high school.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  TEACHER
+  ADMIN
+}
+
+model Student {
+  id              String    @id @default(uuid())
+  email           String    @unique
+  emailVerifiedAt DateTime?
+  username        String    @unique
+  passwordHash    String
+  displayName     String
+  class           String?
+  role            Role      @default(STUDENT)
+  graduatedAt     DateTime?
+  recoveryEmail   String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  ownedClients OAuthClient[]
+  resets       PasswordReset[]
+
+  @@map("students")
+}
+
+model VerificationCode {
+  id         String    @id @default(uuid())
+  email      String
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([email, createdAt])
+  @@map("verification_codes")
+}
+
+model PasswordReset {
+  id         String    @id @default(uuid())
+  studentId  String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@map("password_resets")
+}
+
+model OAuthClient {
+  id               String   @id @default(uuid())
+  clientId         String   @unique
+  clientSecretHash String
+  name             String
+  logoUrl          String?
+  redirectUris     String[]
+  ownerStudentId   String?
+  isFirstParty     Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  owner Student? @relation(fields: [ownerStudentId], references: [id], onDelete: SetNull)
+
+  @@index([ownerStudentId])
+  @@map("oauth_clients")
+}
+
+/// Generic store backing the node-oidc-provider Prisma adapter.
+/// One row per oidc-provider model instance (AuthorizationCode, Grant, Session, ...).
+model OidcPayload {
+  id         String    @id @default(uuid())
+  type       String
+  payloadId  String
+  payload    Json
+  grantId    String?
+  userCode   String?
+  uid        String?
+  expiresAt  DateTime?
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@unique([type, payloadId])
+  @@index([grantId])
+  @@index([userCode])
+  @@index([uid])
+  @@index([expiresAt])
+  @@map("oidc_payloads")
+}
+
+/// Fixed-window counters for the rate limiter, so limits survive a restart
+/// and work across Railway replicas.
+model RateLimitHit {
+  id         String   @id @default(uuid())
+  bucketKey  String
+  windowEnds DateTime
+  count      Int      @default(0)
+
+  @@unique([bucketKey, windowEnds])
+  @@index([windowEnds])
+  @@map("rate_limit_hits")
+}

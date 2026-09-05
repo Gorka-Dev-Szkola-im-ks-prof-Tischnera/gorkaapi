@@ -1,0 +1,68 @@
+import { fileURLToPath } from 'node:url';
+import cors from 'cors';
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import { env } from './config.js';
+import { allowedOrigins } from './lib/origins.js';
+import { errorHandler, notFoundHandler } from './middleware/errors.js';
+import { requestLog } from './middleware/request-log.js';
+import { healthRouter } from './routes/health.js';
+
+const here = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
+
+export const createApp = async (): Promise<Express> => {
+  const config = env();
+  const app = express();
+
+  // Railway terminates TLS one hop in front of the app; without this the
+  // rate limiter would see the proxy IP for every caller.
+  app.set('trust proxy', config.trustProxy);
+  app.set('view engine', 'ejs');
+  app.set('views', here('./views'));
+  app.disable('x-powered-by');
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'none'"],
+          styleSrc: ["'self'"],
+          imgSrc: ["'self'", 'https:', 'data:'],
+          formAction: ["'self'"],
+          frameAncestors: ["'none'"],
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"],
+        },
+      },
+      // Client apps live on other origins and load nothing from us.
+      crossOriginResourcePolicy: { policy: 'same-site' },
+      referrerPolicy: { policy: 'no-referrer' },
+    }),
+  );
+
+  app.use(
+    cors({
+      credentials: false,
+      origin: (origin, callback) => {
+        // Same-origin and server-to-server calls send no Origin header.
+        if (!origin) return callback(null, true);
+        allowedOrigins(config.EXTRA_CORS_ORIGINS)
+          .then((origins) => callback(null, origins.has(origin)))
+          .catch((err) => callback(err as Error));
+      },
+    }),
+  );
+
+  app.use(requestLog());
+  app.use(express.json({ limit: '32kb' }));
+  app.use(express.urlencoded({ extended: false, limit: '32kb' }));
+  app.use(express.static(here('./public'), { maxAge: config.isProduction ? '1h' : 0 }));
+
+  app.use(healthRouter());
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+};
