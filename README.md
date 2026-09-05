@@ -65,6 +65,7 @@ the `/userinfo` response printed on the page.
 | `npm run example:client`| The reference client app on port 3001                 |
 | `npm run jwks:generate` | Write `jwks.json`; `-- --stdout` prints it instead    |
 | `npm run migrate:deploy`| Apply migrations, what the container runs on start    |
+| `npm run check:env-docs`| Fail if `.env.example` and this README have drifted   |
 
 ## Environment variables
 
@@ -94,6 +95,42 @@ committed.
 `GET /healthz` returns `200 {"status":"ok","database":"up",...}` when the
 database answers, and `503` when it does not. Railway is configured to use it
 as the deploy health check.
+
+## Deploying to Railway
+
+`railway.json` builds from the `Dockerfile` and health-checks `/healthz`.
+The image is multi-stage: the build stage compiles TypeScript and generates the
+Prisma client, the runtime stage carries only production dependencies and runs
+as the unprivileged `node` user that `node:20-alpine` already provides.
+
+Migrations run on **start**, not on build, because the database is not reachable
+from the builder:
+
+```
+npx prisma migrate deploy && node dist/index.js
+```
+
+### What you have to do in the Railway dashboard by hand
+
+1. Add a **PostgreSQL** plugin and reference its connection string as
+   `DATABASE_URL` (`${{Postgres.DATABASE_URL}}`).
+2. Generate signing keys locally and paste the single line into the `JWKS`
+   variable:
+
+   ```bash
+   npm run jwks:generate -- --stdout
+   ```
+
+   Keep a copy somewhere safe. Losing it invalidates every id token ever issued.
+3. Set `ISSUER_URL` to the public URL Railway gives the service, with no
+   trailing slash. It must match exactly what clients reach, or every discovery
+   URL will point somewhere wrong.
+4. Set `TRUST_PROXY=1`. Railway terminates TLS one hop in front of the app, and
+   without this every caller looks like the proxy to the rate limiter.
+5. Set `SESSION_SECRET` to 32+ random bytes, `ALLOWED_EMAIL_DOMAINS` to the
+   school's domains, `MAIL_TRANSPORT=resend` and `RESEND_API_KEY`, and
+   `MAIL_FROM` to an address on a domain verified in Resend.
+6. Leave `PORT` alone: Railway injects it.
 
 ## Repository layout
 

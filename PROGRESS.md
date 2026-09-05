@@ -58,3 +58,22 @@ One line per completed stage, with what its gate actually proved.
   "email":"anna.nowak@school.pl","email_verified":true,"class":"2c",
   "role":"STUDENT","graduated":false}`, so username, class and email_verified
   all arrive over the real protocol. 47 tests pass.
+- **Stage 6 - Railway config and the gorkaapi-docs repo.** Every variable in
+  `.env.example` is documented in the README, checked mechanically by
+  `npm run check:env-docs` (15/15, and it fails on drift in either direction).
+  The docs repo at `../gorkaapi-docs` holds three examples that were each run
+  for real against the provider on port 3000, and each printed Anna Nowak's
+  `/userinfo` back: plain Express on 3001, Next.js App Router on 3002 (which
+  also passes `next build`, so its TypeScript is checked), and plain PHP on
+  3003 under `php -S`. `docker build` could not be executed: Docker is not
+  installed on this machine and installing it needs administrator rights. The
+  Dockerfile's build was instead reproduced step by step in a clean tree
+  (`npm ci`, `prisma generate`, `npm run build`, `npm prune --omit=dev`,
+  `prisma generate` again), and the pruned production output was started exactly
+  as the container CMD does it: `prisma migrate deploy` then `node dist/index.js`,
+  answering `200 {"status":"ok","database":"up"}` on `/healthz` and serving
+  discovery, `/jwks` and the EJS pages from `dist/`. That run also caught a real
+  bug: the original Dockerfile pruned the Prisma CLI that the start command
+  needs, so `prisma` is now a runtime dependency and the client is regenerated
+  after the prune. The image runs as the unprivileged `node` user via
+  `USER node`, which is asserted in the Dockerfile but not demonstrated running.
