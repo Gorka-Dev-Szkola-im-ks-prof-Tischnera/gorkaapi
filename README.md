@@ -31,6 +31,27 @@ docker compose up --build
 curl localhost:3000/healthz
 ```
 
+## Trying the whole thing end to end
+
+With the provider running on port 3000:
+
+```bash
+# 1. Register a student. The console mail transport prints the code to the log.
+curl -X POST localhost:3000/register/email -H 'Content-Type: application/json'   -d '{"email":"anna.nowak@school.pl"}'
+curl -X POST localhost:3000/register/verify -H 'Content-Type: application/json'   -d '{"email":"anna.nowak@school.pl","code":"<from the log>"}'
+curl -c jar.txt -X POST localhost:3000/register/complete -H 'Content-Type: application/json'   -d '{"registrationToken":"<from verify>","username":"annan","displayName":"Anna Nowak","class":"2c","password":"a long enough password"}'
+
+# 2. Register an app. The client_secret is shown once.
+curl -b jar.txt -X POST localhost:3000/dev/apps   -H 'Content-Type: application/json' -H 'Accept: application/json'   -d '{"name":"Test client","redirectUris":["http://localhost:3001/callback"]}'
+
+# 3. Start the reference client and open http://localhost:3001
+CLIENT_ID=app_... CLIENT_SECRET=... npm run example:client
+```
+
+Pressing "Sign in with GorkaAPI" runs the real flow: `/authorize`, the login and
+consent pages, the redirect back with a code, the token exchange, and finally
+the `/userinfo` response printed on the page.
+
 ## Scripts
 
 | Script                  | What it does                                        |
@@ -41,6 +62,7 @@ curl localhost:3000/healthz
 | `npm run typecheck`     | `tsc --noEmit`                                        |
 | `npm run lint`          | ESLint over the whole repo                            |
 | `npm test`              | Vitest, needs the test database to exist              |
+| `npm run example:client`| The reference client app on port 3001                 |
 | `npm run jwks:generate` | Write `jwks.json`; `-- --stdout` prints it instead    |
 | `npm run migrate:deploy`| Apply migrations, what the container runs on start    |
 

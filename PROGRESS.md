@@ -46,3 +46,15 @@ One line per completed stage, with what its gate actually proved.
   header, so an unregistered URI is never redirected to. 47 tests pass,
   including ownership checks on edit and delete, and secret rotation
   invalidating the previous secret.
+- **Stage 5 - the example client app, and the round trip that matters.** With
+  the provider on 3000 and `examples/test-client/server.mjs` on 3001: a student
+  was registered through `/register/email`, `/register/verify` and
+  `/register/complete` using the code the console mail transport printed, an app
+  was registered through `POST /dev/apps`, and pressing "Sign in with GorkaAPI"
+  drove `/authorize` -> login page -> `/authorize/:uid` -> consent page listing
+  the four scopes in plain language -> `/authorize/:uid` -> the client's
+  `/callback` -> `POST /token` (200) -> `GET /userinfo` (200). The client
+  printed `{"sub":"033b6fe3-...","username":"annan","displayName":"Anna Nowak",
+  "email":"anna.nowak@school.pl","email_verified":true,"class":"2c",
+  "role":"STUDENT","graduated":false}`, so username, class and email_verified
+  all arrive over the real protocol. 47 tests pass.

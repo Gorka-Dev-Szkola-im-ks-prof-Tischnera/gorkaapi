@@ -1,0 +1,13 @@
+{
+  "name": "gorkaapi-test-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Reference client for GorkaAPI: the full authorization code flow with PKCE in one file.",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "express": "^5.0.1"
+  }
+}
