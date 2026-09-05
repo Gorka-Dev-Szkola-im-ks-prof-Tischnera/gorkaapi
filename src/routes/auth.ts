@@ -1,0 +1,132 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { asyncHandler, clientIp } from '../lib/http.js';
+import { wantsHtml } from '../lib/negotiate.js';
+import { MIN_PASSWORD_LENGTH } from '../lib/password.js';
+import { startSession } from '../lib/session.js';
+import { authenticate, completePasswordReset, requestPasswordReset } from '../services/auth.js';
+
+const loginBody = z.object({
+  identifier: z.string().trim().min(1, 'Username or email is required'),
+  password: z.string().min(1, 'Password is required'),
+  returnTo: z.string().optional(),
+});
+
+const forgotBody = z.object({ email: z.string().trim().min(1, 'Email is required') });
+
+const resetBody = z.object({
+  token: z.string().min(1, 'Reset token is required'),
+  password: z.string().min(MIN_PASSWORD_LENGTH),
+});
+
+/** Only same-origin paths, so ?returnTo= cannot bounce anyone off-site. */
+const safeReturnTo = (value: string | undefined): string =>
+  value && value.startsWith('/') && !value.startsWith('//') ? value : '/account';
+
+export const authRouter = (): Router => {
+  const router = Router();
+
+  router.get('/login', (req, res) => {
+    const returnTo = safeReturnTo(typeof req.query.returnTo === 'string' ? req.query.returnTo : undefined);
+    res.render('login', { title: 'Sign in', error: null, identifier: '', returnTo, action: '/login' });
+  });
+
+  router.post(
+    '/login',
+    asyncHandler(async (req, res) => {
+      const body = loginBody.parse(req.body);
+      const html = wantsHtml(req);
+      const returnTo = safeReturnTo(body.returnTo);
+
+      try {
+        const student = await authenticate({
+          identifier: body.identifier,
+          password: body.password,
+          ip: clientIp(req),
+        });
+        req.log.info({ studentId: student.id }, 'student signed in');
+        startSession(res, student.id);
+
+        if (html) {
+          res.redirect(303, returnTo);
+          return;
+        }
+        res.status(200).json({ id: student.id, username: student.username });
+      } catch (err) {
+        if (!html) throw err;
+        res.status(401).render('login', {
+          title: 'Sign in',
+          error: (err as Error).message,
+          identifier: body.identifier,
+          returnTo,
+          action: '/login',
+        });
+      }
+    }),
+  );
+
+  router.get('/forgot-password', (_req, res) => {
+    res.render('forgot-password', { title: 'Reset your password', error: null, sent: false });
+  });
+
+  router.post(
+    '/forgot-password',
+    asyncHandler(async (req, res) => {
+      const body = forgotBody.parse(req.body);
+      await requestPasswordReset({ emailInput: body.email, ip: clientIp(req) });
+      req.log.info('password reset requested');
+
+      if (wantsHtml(req)) {
+        res.render('forgot-password', { title: 'Reset your password', error: null, sent: true });
+        return;
+      }
+      // Deliberately the same answer whether or not the address is known.
+      res.status(202).json({ status: 'sent' });
+    }),
+  );
+
+  router.get('/reset-password', (req, res) => {
+    const token = typeof req.query.token === 'string' ? req.query.token : '';
+    res.render('reset-password', { title: 'Choose a new password', error: null, token });
+  });
+
+  router.post(
+    '/reset-password',
+    asyncHandler(async (req, res) => {
+      const parsed = resetBody.safeParse(req.body);
+      const html = wantsHtml(req);
+      const token = typeof req.body?.token === 'string' ? req.body.token : '';
+
+      if (!parsed.success) {
+        if (!html) throw parsed.error;
+        res.status(400).render('reset-password', {
+          title: 'Choose a new password',
+          error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
+          token,
+        });
+        return;
+      }
+
+      try {
+        const student = await completePasswordReset(parsed.data);
+        req.log.info({ studentId: student.id }, 'password reset completed');
+        startSession(res, student.id);
+
+        if (html) {
+          res.redirect(303, '/account');
+          return;
+        }
+        res.status(200).json({ status: 'reset' });
+      } catch (err) {
+        if (!html) throw err;
+        res.status(400).render('reset-password', {
+          title: 'Choose a new password',
+          error: (err as Error).message,
+          token,
+        });
+      }
+    }),
+  );
+
+  return router;
+};

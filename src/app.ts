@@ -7,8 +7,11 @@ import { allowedOrigins } from './lib/origins.js';
 import { loadSession } from './lib/session.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { requestLog } from './middleware/request-log.js';
+import { isOidcPath, oidcProvider } from './oidc/provider.js';
 import { accountRouter } from './routes/account.js';
+import { authRouter } from './routes/auth.js';
 import { healthRouter } from './routes/health.js';
+import { interactionRouter } from './routes/interaction.js';
 import { registerRouter } from './routes/register.js';
 
 const here = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
@@ -58,6 +61,15 @@ export const createApp = async (): Promise<Express> => {
   );
 
   app.use(requestLog());
+  // oidc-provider is a Koa app of its own: it must see the untouched URL, so it
+  // is handed only the paths it owns rather than mounted on a prefix, and it
+  // must run before the body parsers so it can read its own request bodies.
+  const oidcCallback = oidcProvider().callback();
+  app.use((req, res, next) => {
+    if (!isOidcPath(req.path)) return next();
+    oidcCallback(req, res);
+  });
+
   app.use(express.json({ limit: '32kb' }));
   app.use(express.urlencoded({ extended: false, limit: '32kb' }));
   app.use(express.static(here('./public'), { maxAge: config.isProduction ? '1h' : 0 }));
@@ -66,7 +78,9 @@ export const createApp = async (): Promise<Express> => {
 
   app.use(healthRouter());
   app.use(registerRouter());
+  app.use(authRouter());
   app.use(accountRouter());
+  app.use(interactionRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { loadEnv, type Env } from './env.js';
+import { loadEnv, loadJwks, type Env } from './env.js';
 
 /**
  * Loads a dotenv file into process.env before the schema runs. Uses the
@@ -23,3 +23,6 @@ export const env = (): Env => {
 export const resetEnvCache = (): void => {
   cached = null;
 };
+
+/** The RS256 signing keys, read from JWKS or the file JWKS_PATH points at. */
+export const loadJwksFromEnv = (): unknown[] => loadJwks(env());

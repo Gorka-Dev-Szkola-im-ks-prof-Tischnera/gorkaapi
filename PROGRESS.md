@@ -22,3 +22,16 @@ One line per completed stage, with what its gate actually proved.
   "4 attempts left", correct code exchanged for a registration ticket, and the
   account created with `emailVerified: true`. The six digit code appears in the
   console mail body and in no pino line.
+- **Stage 3 - node-oidc-provider on a Prisma adapter, with interaction pages.**
+  `/.well-known/openid-configuration` returns valid JSON naming
+  `/authorize`, `/token`, `/userinfo` and `/jwks`, advertising only `S256`,
+  only `code`, and RS256 id tokens. `/jwks` serves the generated key with the
+  public half alone: no `d`, `p`, `q`, `dp`, `dq` or `qi`. `/authorize` without
+  a `code_challenge` is refused with
+  `error=invalid_request&error_description=Authorization+Server+policy+requires+PKCE`,
+  and `code_challenge_method=plain` is refused too. 38 tests pass, including
+  exact `redirect_uri` matching against six near-miss variants and one complete
+  authorization code exchange: login, consent, code, token, userinfo, then a
+  replay of the same code rejected as `invalid_grant`. Client secrets are
+  verified through an overridden `compareClientSecret` so only the argon2 hash
+  is ever stored.

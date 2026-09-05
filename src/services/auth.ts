@@ -1,0 +1,122 @@
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import type { Student } from '@prisma/client';
+import { env } from '../config.js';
+import { prisma } from '../db.js';
+import { normaliseEmail } from '../lib/email.js';
+import { HttpError, badRequest, tooManyRequests, unauthorized } from '../lib/http.js';
+import { mailer, passwordResetEmail } from '../lib/mailer.js';
+import { checkPasswordStrength, hashPassword, verifyPassword } from '../lib/password.js';
+import {
+  LOGIN_RULES,
+  REGISTRATION_SEND_RULES,
+  consumeRateLimit,
+  rateLimitMessage,
+} from '../lib/ratelimit.js';
+
+export const RESET_TTL_MS = 30 * 60 * 1000;
+
+/**
+ * Verifying a throwaway hash when the account does not exist keeps the reply
+ * time flat, so a stopwatch cannot tell a real username from a made-up one.
+ */
+const DUMMY_HASH =
+  '$argon2id$v=19$m=19456,t=2,p=1$c29tZXNhbHRzb21lc2FsdA$Zt9k1lJvVQPFYFvBBIhO0Zn1IjJc1FVQBd8FUGF4H0Q';
+
+/** Sign in by username or by school email address. */
+export const authenticate = async (
+  input: { identifier: string; password: string; ip: string },
+  now: number = Date.now(),
+): Promise<Student> => {
+  const identifier = input.identifier.trim().toLowerCase();
+
+  const limit = await consumeRateLimit('login', [identifier, input.ip], LOGIN_RULES, now);
+  if (!limit.allowed) throw tooManyRequests(rateLimitMessage(limit.rule), limit.retryAfterSeconds);
+
+  const email = identifier.includes('@') ? normaliseEmail(identifier) : null;
+  const student = await prisma.student.findFirst({
+    where: email ? { email } : { username: identifier },
+  });
+
+  const ok = await verifyPassword(student?.passwordHash ?? DUMMY_HASH, input.password);
+  if (!student || !ok) throw unauthorized('Wrong username or password.');
+  if (!student.emailVerifiedAt) {
+    throw new HttpError(403, 'email_not_verified', 'Verify your school email address first.');
+  }
+
+  return student;
+};
+
+const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
+
+/**
+ * Always reports success. Telling a caller whether an address is registered
+ * would turn this endpoint into an account directory for the whole school.
+ */
+export const requestPasswordReset = async (
+  input: { emailInput: string; ip: string },
+  now: number = Date.now(),
+): Promise<void> => {
+  const email = normaliseEmail(input.emailInput);
+
+  const limit = await consumeRateLimit(
+    'password:reset',
+    [email ?? input.emailInput.toLowerCase(), input.ip],
+    REGISTRATION_SEND_RULES,
+    now,
+  );
+  if (!limit.allowed) throw tooManyRequests(rateLimitMessage(limit.rule), limit.retryAfterSeconds);
+  if (!email) return;
+
+  const student = await prisma.student.findUnique({ where: { email } });
+  if (!student) return;
+
+  const token = randomBytes(32).toString('base64url');
+  await prisma.passwordReset.create({
+    data: {
+      studentId: student.id,
+      tokenHash: hashToken(token),
+      expiresAt: new Date(now + RESET_TTL_MS),
+    },
+  });
+
+  const url = `${env().ISSUER_URL}/reset-password?token=${encodeURIComponent(token)}`;
+  await mailer().send({ to: student.email, ...passwordResetEmail(url) });
+};
+
+/** Consumes the reset token and sets the new password. */
+export const completePasswordReset = async (
+  input: { token: string; password: string },
+  now: number = Date.now(),
+): Promise<Student> => {
+  const strength = checkPasswordStrength(input.password);
+  if (!strength.ok) throw badRequest('weak_password', strength.reason);
+
+  const provided = Buffer.from(hashToken(input.token), 'hex');
+  const record = await prisma.passwordReset.findUnique({
+    where: { tokenHash: hashToken(input.token) },
+  });
+
+  // Compare again in constant time so the lookup is not the only check.
+  const matches =
+    record !== null &&
+    provided.length === Buffer.from(record.tokenHash, 'hex').length &&
+    timingSafeEqual(provided, Buffer.from(record.tokenHash, 'hex'));
+
+  if (!record || !matches || record.consumedAt || record.expiresAt.getTime() <= now) {
+    throw badRequest('invalid_reset_token', 'That reset link is no longer valid. Ask for a new one.');
+  }
+
+  const passwordHash = await hashPassword(input.password);
+  const [, student] = await prisma.$transaction([
+    prisma.passwordReset.update({
+      where: { id: record.id },
+      data: { consumedAt: new Date(now) },
+    }),
+    prisma.student.update({
+      where: { id: record.studentId },
+      data: { passwordHash },
+    }),
+  ]);
+
+  return student;
+};

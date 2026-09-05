@@ -1,0 +1,18 @@
+<%- include('partials/head', { title: title }) %>
+<h1><%= clientName %> wants to use your GorkaAPI account</h1>
+<% if (logoUrl) { %><img src="<%= logoUrl %>" alt="" width="64" height="64" /><% } %>
+<% if (student) { %><p class="hint">Signed in as <%= student.displayName %> (<%= student.username %>).</p><% } %>
+<p>If you continue, this app will be able to:</p>
+<ul class="scopes">
+  <% scopes.forEach(function (scope) { %>
+    <li><%= scope.description %></li>
+  <% }); %>
+</ul>
+<p class="hint">Only approve apps you trust. You can be signed out again at any time.</p>
+<form class="inline" method="post" action="/interaction/<%= uid %>/confirm">
+  <button type="submit">Allow</button>
+</form>
+<form class="inline" method="post" action="/interaction/<%= uid %>/abort">
+  <button type="submit">Cancel</button>
+</form>
+<%- include('partials/foot') %>
