@@ -84,7 +84,7 @@ committed.
 | `JWKS_PATH`             | no                  | `./jwks.json`        | File the keys are read from when `JWKS` is empty. Development only. |
 | `MAIL_TRANSPORT`        | no                  | `console` off prod   | `console` logs the email, `resend` sends it. |
 | `RESEND_API_KEY`        | when transport=resend| empty               | Resend API key. Startup fails without it when the transport is `resend`. |
-| `MAIL_FROM`             | no                  | `GorkaAPI <noreply@localhost>` | From address on verification and reset email. |
+| `MAIL_FROM`             | no                  | `GorkaAPI <noreply@localhost>` | From address on verification and reset email. Must be on a domain **you** own and have verified in Resend, never the school's domain. See "Sending real email". |
 | `TRUST_PROXY`           | no                  | `0`                  | Express `trust proxy`. `1` on Railway, `0` with no proxy in front. Wrong values break IP rate limiting. |
 | `LOG_LEVEL`             | no                  | `info`               | pino level: `trace` to `fatal`, or `silent`. |
 | `COOKIE_SECURE`         | no                  | true in production   | Forces `Secure` on cookies. Set `false` only to run production mode over plain HTTP locally. |
@@ -96,6 +96,51 @@ committed.
 `GET /healthz` returns `200 {"status":"ok","database":"up",...}` when the
 database answers, and `503` when it does not. Railway is configured to use it
 as the deploy health check.
+
+## Sending real email
+
+Two different domains are involved, and confusing them is the easy mistake:
+
+| | Domain | Who controls it | What it is for |
+| --- | --- | --- | --- |
+| **From** | `gorkaapi.pl` | you | `MAIL_FROM`, verified in Resend |
+| **To** | `lo2rabka.nowotarski.edu.pl` | the school | `ALLOWED_EMAIL_DOMAINS`, who may register |
+
+You do **not** need any access to the school's DNS or its Microsoft 365 tenant.
+You are sending mail *to* addresses there, which needs no permission, exactly
+like any other message. What you need is a domain of your own to send *from*.
+
+Setup, once:
+
+1. Register a domain you control. `gorkaapi.pl` is not registered yet at the
+   time of writing, so it is available; any domain works.
+2. Create a Resend account and add that domain under **Domains**.
+3. Add the SPF, DKIM and DMARC records Resend gives you to **your** domain's
+   DNS. This is the step that proves you own it.
+4. Set the environment:
+
+   ```
+   MAIL_TRANSPORT=resend
+   RESEND_API_KEY=re_...
+   MAIL_FROM=GorkaAPI <noreply@gorkaapi.pl>
+   ```
+
+Until step 3 is done, Resend will only let you send to your own address, and
+`MAIL_TRANSPORT=console` remains the way to develop.
+
+### Will it reach the students?
+
+They read mail in Microsoft 365, which is strict with domains it has not seen
+before. Nothing here is unusual for transactional mail, but expect to check:
+
+- SPF, DKIM and DMARC all passing. Resend's dashboard shows this.
+- The first few messages may land in **Junk**. The "enter your code" page
+  already tells students to look there.
+- Volume is tiny, one message per registration, which is the easiest case for
+  a new sending domain.
+
+If mail is blocked outright rather than junked, a teacher with tenant access
+can allowlist the domain, but try proper DNS authentication first.
 
 ## Deploying to Railway
 

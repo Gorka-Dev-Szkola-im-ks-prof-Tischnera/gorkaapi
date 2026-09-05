@@ -28,7 +28,7 @@ services:
       SESSION_SECRET: local-compose-secret-local-compose-secret-32
       ALLOWED_EMAIL_DOMAINS: lo2rabka.nowotarski.edu.pl
       MAIL_TRANSPORT: console
-      MAIL_FROM: GorkaAPI <noreply@lo2rabka.nowotarski.edu.pl>
+      MAIL_FROM: GorkaAPI <noreply@gorkaapi.pl>
       TRUST_PROXY: '0'
       LOG_LEVEL: info
       # Plain HTTP locally, so Secure cookies would never be sent back.

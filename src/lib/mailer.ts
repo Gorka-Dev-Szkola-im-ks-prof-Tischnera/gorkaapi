@@ -37,7 +37,21 @@ const consoleMailer: Mailer = {
 };
 
 const resendMailer = (): Mailer => {
-  const client = new Resend(env().RESEND_API_KEY);
+  const config = env();
+
+  // You send *as* a domain you own and have verified in Resend, *to* the
+  // school's addresses. Setting MAIL_FROM to a school domain looks natural and
+  // is always wrong: Resend will refuse to send as a domain you cannot prove
+  // you control.
+  const fromDomain = config.MAIL_FROM.split('@').pop()?.replace(/>$/, '').trim().toLowerCase();
+  if (fromDomain && config.ALLOWED_EMAIL_DOMAINS.includes(fromDomain)) {
+    logger.warn(
+      { fromDomain },
+      'MAIL_FROM is on a domain students receive at, not one you send from. Resend will reject this unless you have verified that domain.',
+    );
+  }
+
+  const client = new Resend(config.RESEND_API_KEY);
   return {
     name: 'resend',
     async send(mail) {
