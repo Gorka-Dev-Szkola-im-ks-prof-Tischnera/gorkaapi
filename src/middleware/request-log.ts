@@ -26,7 +26,15 @@ export const requestLog = (): RequestHandler => (req, res, next) => {
     // addresses: TRUST_PROXY has to match this or the IP rate limit keys on
     // the proxy instead of the student, and one shared address would lock the
     // whole school out after five signups.
-    const forwardedHops = (req.get('x-forwarded-for') ?? '').split(',').filter(Boolean).length;
+    const forwarded = (req.get('x-forwarded-for') ?? '')
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean);
+
+    // True when express resolved the caller to the left-most forwarded address,
+    // which is the student rather than a proxy. If this is ever false in
+    // production, TRUST_PROXY does not match the real topology.
+    const ipIsClient = forwarded.length === 0 || req.ip === forwarded[0];
 
     req.log.info(
       {
@@ -34,7 +42,8 @@ export const requestLog = (): RequestHandler => (req, res, next) => {
         path: req.path,
         status: res.statusCode,
         durationMs: Math.round(durationMs * 100) / 100,
-        forwardedHops,
+        forwardedHops: forwarded.length,
+        ipIsClient,
       },
       'request',
     );
