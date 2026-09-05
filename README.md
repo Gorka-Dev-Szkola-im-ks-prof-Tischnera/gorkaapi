@@ -156,6 +156,19 @@ from the builder:
 npx prisma migrate deploy && node dist/index.js
 ```
 
+### Deployed
+
+Live at **https://gorkaapi-production.up.railway.app** — Railway project
+`gorkaAPI`, service `gorkaapi`, with a Postgres plugin. Deploy an update with:
+
+```bash
+railway up --service gorkaapi
+```
+
+The production signing keys were generated at deploy time and are held only in
+the `JWKS` variable on Railway and in the git-ignored `jwks.production.json`.
+Losing both invalidates every id token ever issued.
+
 ### What you have to do in the Railway dashboard by hand
 
 1. Add a **PostgreSQL** plugin and reference its connection string as

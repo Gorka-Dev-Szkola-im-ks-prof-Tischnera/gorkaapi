@@ -93,3 +93,35 @@ One line per completed stage, with what its gate actually proved.
   LTS` on start. Node 20 is past end of life. The stack in goal.txt specifies
   Node 20, so the base image was left alone; moving to `node:22-alpine` is a
   one-line change if wanted.
+
+## After the six stages
+
+- **Design system applied.** The house style guide (nine locked colours, Overload
+  for display, Archivo for text, DM Mono for kickers, 3px ink borders with a hard
+  offset shadow, 44px minimum controls) is implemented in one hand-written
+  stylesheet, no framework. The consent screen is deliberately the quietest page
+  in the app, as the guide demands: paper header, one yellow accent on the app
+  name, no spray and no stickers, because it is a security decision.
+- **Landing page.** Front page at `/` with the window chrome, marquee, sticker
+  slab, Overload headline, spray in the corners and the how-it-works and
+  developer panels. The developer snippet shows the real discovery document, not
+  a marketing SDK that does not exist.
+- **Polish by default, English available.** `?lang=en` switches and is remembered
+  in a cookie; `Accept-Language` is honoured after that; the footer carries the
+  switch. HTML is localised, the JSON API stays English for developers.
+- **Deployed to Railway.** Project `gorkaAPI`, service `gorkaapi` plus a Postgres
+  plugin. The Dockerfile built, `prisma migrate deploy` applied `init` on start,
+  and `/healthz` answers `200 {"status":"ok","database":"up"}` at
+  https://gorkaapi-production.up.railway.app — with fresh production JWKS and
+  session secret, never the development ones.
+
+Bugs found while doing the above, each fixed:
+- `SessionNotFound` from oidc-provider returned a 500 "Something went wrong".
+  A double-clicked Allow, or a stale `/interaction` URL, now returns 400 and a
+  page that explains the request expired.
+- The consent screen read `req.student`, which is empty when the student signed
+  in through the interaction itself, so it never showed who was consenting. It
+  now reads the interaction's own session.
+- Static assets are cached for an hour in production but the stylesheet URL was
+  not versioned, so a deploy would have left every student on the previous
+  design until their cache expired. The URL now carries a hash of the file.
