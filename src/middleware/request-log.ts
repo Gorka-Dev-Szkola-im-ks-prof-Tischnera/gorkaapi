@@ -22,12 +22,19 @@ export const requestLog = (): RequestHandler => (req, res, next) => {
   const startedAt = process.hrtime.bigint();
   res.on('finish', () => {
     const durationMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
+    // How many proxies actually sit in front of us. The count, never the
+    // addresses: TRUST_PROXY has to match this or the IP rate limit keys on
+    // the proxy instead of the student, and one shared address would lock the
+    // whole school out after five signups.
+    const forwardedHops = (req.get('x-forwarded-for') ?? '').split(',').filter(Boolean).length;
+
     req.log.info(
       {
         method: req.method,
         path: req.path,
         status: res.statusCode,
         durationMs: Math.round(durationMs * 100) / 100,
+        forwardedHops,
       },
       'request',
     );

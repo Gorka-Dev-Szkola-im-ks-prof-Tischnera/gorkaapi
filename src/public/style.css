@@ -816,25 +816,60 @@ input::placeholder {
   position: relative;
 }
 
-/* Layer 6: ballpoint doodles, always on top, knocked out with multiply. */
-.hero__doodle {
+/*
+ * Layer 4: glossy 3D objects. One per spot, floating clear of the window so
+ * they read as stickers on top of the page rather than page furniture.
+ */
+.float {
   position: absolute;
   z-index: 3;
-  width: clamp(90px, 12vw, 150px);
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(4px 4px 0 var(--ink));
+}
+
+.float--star {
+  top: -42px;
+  left: -22px;
+  width: clamp(64px, 9vw, 104px);
+  transform: rotate(-14deg);
+}
+
+.float--smiley {
+  right: -18px;
+  bottom: -34px;
+  width: clamp(70px, 10vw, 120px);
+  transform: rotate(10deg);
+}
+
+.float--bolt {
+  top: 38%;
+  right: -24px;
+  width: clamp(48px, 6vw, 72px);
+  transform: rotate(18deg);
+  filter: drop-shadow(3px 3px 0 var(--ink));
+}
+
+/* Layer 6: ballpoint doodles, inside the stage, knocked out with multiply. */
+.doodle {
+  position: absolute;
+  z-index: 1;
   height: auto;
   mix-blend-mode: multiply;
   pointer-events: none;
 }
 
-.hero__doodle--star {
-  top: -38px;
-  left: -14px;
+.doodle--a {
+  top: 14px;
+  left: 12px;
+  width: clamp(60px, 8vw, 96px);
   transform: rotate(-12deg);
 }
 
-.hero__doodle--arrow {
-  right: -18px;
-  bottom: -34px;
+.doodle--b {
+  right: 18px;
+  bottom: 26px;
+  width: clamp(70px, 9vw, 110px);
   transform: rotate(150deg);
 }
 
@@ -1169,5 +1204,93 @@ input::placeholder {
 @media (prefers-reduced-motion: reduce) {
   .marquee__track {
     animation: none;
+  }
+}
+
+/* --- small marks inside other components --------------------------------- */
+
+/* The G mark riding in the sign-in pill and the primary CTA. */
+.navlink__mark,
+.btn__mark {
+  height: auto;
+  object-fit: contain;
+  filter: none;
+}
+
+.navlink__mark {
+  width: 20px;
+  margin-right: 8px;
+}
+
+.btn__mark {
+  width: 30px;
+}
+
+/* The padlock in the fake URL bar. */
+.window__lock {
+  width: 14px;
+  height: auto;
+  object-fit: contain;
+  flex: 0 0 14px;
+}
+
+.window__url {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.window__url span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The puzzle piece on the sticker slab. */
+.sticker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.sticker__icon {
+  width: 46px;
+  height: auto;
+  object-fit: contain;
+  flex: 0 0 46px;
+  margin: -8px 0;
+}
+
+/* The key hanging off the developer panel. */
+.dev__key {
+  position: absolute;
+  top: -14px;
+  right: 18px;
+  z-index: 2;
+  width: clamp(64px, 8vw, 96px);
+  height: auto;
+  transform: rotate(-20deg);
+  filter: drop-shadow(3px 3px 0 var(--ink));
+  pointer-events: none;
+}
+
+.dev {
+  position: relative;
+  overflow: visible;
+}
+
+/* The card clips its children, which would cut the key in half. */
+.dev.card {
+  overflow: visible;
+}
+
+.dev .card__head {
+  border-radius: 15px 15px 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float {
+    transform: none;
   }
 }

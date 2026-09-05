@@ -1,6 +1,7 @@
 <%# TODO(design): the front page is the one place the guide says loud is fine. %>
 <%# Spray sits in the corners and body copy sits on an opaque paper patch, so  %>
-<%# nothing anyone has to read is ever on top of a gradient.                   %>
+<%# nothing anyone has to read is ever on top of a gradient. The 3D objects    %>
+<%# float outside the window; the ballpoint doodles stay inside it.            %>
 <%- include('partials/head', { title: t('landing.title'), shell: 'landing' }) %>
 
 <header class="topbar">
@@ -11,21 +12,32 @@
     <a class="navlink" href="#how"><%= t('nav.how') %></a>
     <a class="navlink navlink--lime" href="#dev"><%= t('nav.dev') %></a>
     <% if (student) { %>
-      <a class="navlink navlink--ink" href="/account"><%= t('account.headKicker') %></a>
+      <a class="navlink navlink--ink" href="/account">
+        <img class="navlink__mark" src="/img/gorka_obj_01.png" alt="" width="220" height="245" />
+        <%= t('account.headKicker') %>
+      </a>
     <% } else { %>
-      <a class="navlink navlink--ink" href="/login"><%= t('nav.signin') %></a>
+      <a class="navlink navlink--ink" href="/login">
+        <img class="navlink__mark" src="/img/gorka_obj_01.png" alt="" width="220" height="245" />
+        <%= t('nav.signin') %>
+      </a>
     <% } %>
   </nav>
 </header>
 
 <section class="hero">
-  <img class="hero__doodle hero__doodle--star" src="/img/gorka_doodle_05.jpeg" alt="" width="220" height="123" />
-  <img class="hero__doodle hero__doodle--arrow" src="/img/gorka_doodle_02.jpeg" alt="" width="220" height="123" />
+  <%# Layer 4: glossy 3D objects, floating clear of the window frame. %>
+  <img class="float float--star" src="/img/gorka_obj_36.png" alt="" width="240" height="226" />
+  <img class="float float--smiley" src="/img/gorka_obj_43.png" alt="" width="250" height="257" />
+  <img class="float float--bolt" src="/img/gorka_obj_35.png" alt="" width="150" height="211" />
 
   <div class="window">
     <div class="window__chrome">
       <span class="dots"><span></span><span></span><span></span></span>
-      <span class="window__url"><%= issuerHost %></span>
+      <span class="window__url">
+        <img class="window__lock" src="/img/gorka_obj_03.png" alt="" width="48" height="46" />
+        <span><%= issuerHost %></span>
+      </span>
     </div>
 
     <div class="marquee" aria-hidden="true">
@@ -43,9 +55,16 @@
       <span class="spray spray--bl" aria-hidden="true"></span>
       <span class="spray spray--mid" aria-hidden="true"></span>
 
-      <p class="sticker"><%= t('landing.badge') %></p>
+      <%# Layer 6: ballpoint doodles, knocked out with multiply. %>
+      <img class="doodle doodle--a" src="/img/gorka_doodle_05.jpeg" alt="" width="220" height="123" />
+      <img class="doodle doodle--b" src="/img/gorka_doodle_02.jpeg" alt="" width="220" height="123" />
 
-      <img class="hero__mark" src="/img/gorka_logo_01.png" alt="" width="340" height="125" />
+      <p class="sticker">
+        <img class="sticker__icon" src="/img/gorka_obj_34.png" alt="" width="100" height="62" />
+        <span><%= t('landing.badge') %></span>
+      </p>
+
+      <img class="hero__mark" src="/img/gorka_obj_01.png" alt="" width="220" height="245" />
 
       <h1 class="hero__headline">
         <span><%= t('landing.headline1') %></span>
@@ -55,7 +74,10 @@
       <p class="hero__lede"><%= t('landing.lede') %></p>
 
       <div class="hero__cta">
-        <a class="btn btn--ink" href="/register"><%= t('landing.ctaPrimary') %></a>
+        <a class="btn btn--ink" href="/register">
+          <img class="btn__mark" src="/img/gorka_obj_01.png" alt="" width="220" height="245" />
+          <%= t('landing.ctaPrimary') %>
+        </a>
         <a class="btn" href="#dev"><%= t('landing.ctaSecondary') %></a>
       </div>
 
@@ -71,7 +93,7 @@
       <span class="kicker"><%= t('landing.step1.kicker') %></span>
     </div>
     <div class="how__body">
-      <img class="how__object" src="/img/gorka_obj_04.png" alt="" width="180" height="100" />
+      <img class="how__object" src="/img/gorka_obj_07.png" alt="" width="140" height="133" loading="lazy" decoding="async" />
       <div>
         <h2><%= t('landing.step1.title') %></h2>
         <p class="hint"><%= t('landing.step1.body') %></p>
@@ -85,6 +107,7 @@
       <span class="kicker"><%= t('landing.step2.kicker') %></span>
     </div>
     <div class="how__body">
+      <img class="how__object" src="/img/gorka_obj_12.png" alt="" width="140" height="113" loading="lazy" decoding="async" />
       <div>
         <h2><%= t('landing.step2.title') %></h2>
         <p class="hint"><%= t('landing.step2.body') %></p>
@@ -98,7 +121,7 @@
       <span class="kicker"><%= t('landing.step3.kicker') %></span>
     </div>
     <div class="how__body">
-      <img class="how__object" src="/img/gorka_obj_09.png" alt="" width="150" height="132" />
+      <img class="how__object" src="/img/gorka_obj_09.png" alt="" width="140" height="124" loading="lazy" decoding="async" />
       <div>
         <h2><%= t('landing.step3.title') %></h2>
         <p class="hint"><%= t('landing.step3.body') %></p>
@@ -108,6 +131,9 @@
 </section>
 
 <section class="dev card" id="dev">
+  <%# The missing piece at the bottom: the key floating off the panel corner. %>
+  <img class="dev__key" src="/img/gorka_obj_04.png" alt="" width="200" height="111" loading="lazy" decoding="async" />
+
   <div class="card__head card__head--yellow">
     <span class="dots"><span></span><span></span><span></span></span>
     <span class="kicker"><%= t('landing.dev.kicker') %></span>
