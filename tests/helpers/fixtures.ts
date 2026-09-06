@@ -21,7 +21,12 @@ export const createStudent = async (
   });
 
 export const createClient = async (
-  overrides: { clientId?: string; redirectUris?: string[]; name?: string } = {},
+  overrides: {
+    clientId?: string;
+    redirectUris?: string[];
+    name?: string;
+    isFirstParty?: boolean;
+  } = {},
 ): Promise<{ client: OAuthClient; secret: string }> => {
   const secret = randomBytes(32).toString('base64url');
   const client = await prisma.oAuthClient.create({
@@ -30,6 +35,7 @@ export const createClient = async (
       clientSecretHash: await argon2.hash(secret, { type: argon2.argon2id }),
       name: overrides.name ?? 'Test Client',
       redirectUris: overrides.redirectUris ?? ['http://localhost:3001/callback'],
+      isFirstParty: overrides.isFirstParty ?? false,
     },
   });
   return { client, secret };

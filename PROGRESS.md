@@ -115,6 +115,33 @@ One line per completed stage, with what its gate actually proved.
   https://gorkaapi-production.up.railway.app — with fresh production JWKS and
   session secret, never the development ones.
 
+- **First-party apps skip the consent screen.** A client row with `isFirstParty`
+  reaches oidc-provider as the extra client metadata property `is_first_party`,
+  and `loadExistingGrant` builds the grant itself rather than prompting. The
+  login page is untouched, so the student still proves who they are; only the
+  approval click goes away, and only for apps we ship ourselves. The auto-grant
+  adds the same scopes and claims the Allow button would have, so `/userinfo`
+  answers identically on both paths: the test signs in as a first-party client,
+  keeps every page the browser stops on between the login POST and the redirect
+  back to the client (there are none), and then asserts the whole `sub`,
+  `username`, `displayName`, `email`, `email_verified`, `class`, `role`,
+  `graduated` response. A second test holds a normal client on the consent
+  screen, and flipping `extraClientMetadata.properties` back to `[]` makes the
+  first test fail on the consent page it then sees, so it is testing the real
+  thing. 90 tests pass. `scripts/seed-test-client.ts` now takes
+  `<client_id> <name> <redirect_uri> [more redirect uris...]` and validates each
+  URI with the same `validateRedirectUri` the developer panel uses.
+
+  Three things about the library were read out of `node_modules/oidc-provider`
+  rather than assumed: extra client metadata is not added to
+  `RECOGNIZED_METADATA`, which is the list `models/client.js` camelCases, so the
+  property really does stay `is_first_party` on the client instance; the grant
+  must be saved before it is returned, because `actions/authorization/load_grant.js`
+  records `grant.jti` on the session and the authorization code is stamped with
+  it; and the consent prompt compares against `requestParamOIDCScopes`, so that
+  is the set the auto-grant grants, intersected with the client's own scope
+  allow list.
+
 Bugs found while doing the above, each fixed:
 - `SessionNotFound` from oidc-provider returned a 500 "Something went wrong".
   A double-clicked Allow, or a stale `/interaction` URL, now returns 400 and a

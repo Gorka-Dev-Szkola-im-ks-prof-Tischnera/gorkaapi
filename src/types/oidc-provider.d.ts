@@ -56,6 +56,12 @@ declare module 'oidc-provider' {
     scope?: string;
     compareClientSecret(actual: string): Promise<boolean> | boolean;
     grantTypeAllowed?(grantType: string): boolean;
+    /**
+     * Declared through `extraClientMetadata`. oidc-provider camelCases only the
+     * metadata names it recognises, so an extra property keeps the snake_case
+     * spelling the adapter gave it.
+     */
+    is_first_party?: boolean;
   }
 
   export interface PromptDetail {
@@ -105,6 +111,40 @@ declare module 'oidc-provider' {
     find(clientId: string): Promise<ClientInstance | undefined>;
   }
 
+  export interface SessionInstance {
+    accountId?: string;
+    /** Reader form only. The one-argument call returns the stored grant id. */
+    grantIdFor(clientId: string): string | undefined;
+  }
+
+  /**
+   * What `loadExistingGrant` is handed. It is the koa context, but everything
+   * the hook needs hangs off `ctx.oidc`, the provider's own request context.
+   */
+  export interface GrantContext {
+    oidc: {
+      provider: Provider;
+      client: ClientInstance;
+      session?: SessionInstance;
+      params: Record<string, unknown>;
+      result?: InteractionResult;
+      /** Requested scopes, already narrowed to the ones the provider supports. */
+      requestParamOIDCScopes: Set<string>;
+      /** Claims named in the `claims` request parameter, empty when there is none. */
+      requestParamClaims: Set<string>;
+    };
+  }
+
+  export interface ExtraClientMetadata {
+    properties?: string[];
+    validator?(
+      ctx: unknown,
+      key: string,
+      value: unknown,
+      metadata: Record<string, unknown>,
+    ): void;
+  }
+
   export interface Configuration {
     adapter?: AdapterFactory;
     clients?: ClientMetadata[];
@@ -122,7 +162,8 @@ declare module 'oidc-provider' {
     issueRefreshToken?(ctx: unknown, client: ClientInstance, code: unknown): Promise<boolean> | boolean;
     rotateRefreshToken?: boolean | ((ctx: unknown) => boolean);
     renderError?(ctx: unknown, out: Record<string, string>, error: unknown): Promise<void> | void;
-    extraClientMetadata?: Record<string, unknown>;
+    loadExistingGrant?(ctx: GrantContext): Promise<GrantInstance | undefined>;
+    extraClientMetadata?: ExtraClientMetadata;
     clientDefaults?: Partial<ClientMetadata>;
     enabledJWA?: Record<string, string[]>;
     clientAuthMethods?: string[];

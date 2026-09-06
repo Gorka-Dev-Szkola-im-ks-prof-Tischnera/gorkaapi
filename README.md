@@ -52,6 +52,38 @@ Pressing "Sign in with GorkaAPI" runs the real flow: `/authorize`, the login and
 consent pages, the redirect back with a code, the token exchange, and finally
 the `/userinfo` response printed on the page.
 
+### First-party apps
+
+A client row carries `isFirstParty`, set by hand and never by the developer
+panel: `POST /dev/apps` always registers a third-party app, and only an admin
+can delete a first-party one.
+
+The flag does exactly one thing. It reaches node-oidc-provider as the extra
+client metadata property `is_first_party`, and `loadExistingGrant` uses it to
+build the grant itself instead of sending the student to the consent screen.
+Nothing else changes: the student still signs in on the login page, the same
+scopes are granted, and `/userinfo` answers with the same claims it would have
+after a click on "Zezwól".
+
+Skipping consent is only honest when the app and the account are the same
+product. Asking a student to approve GorkaAPI reading their own GorkaAPI
+account is a button with nothing behind it. Anything somebody else wrote keeps
+the screen.
+
+Seed one, with as many redirect URIs as it needs:
+
+```bash
+npx tsx scripts/seed-test-client.ts gorkaguesser 'GorkaGuesser' \
+  https://gorkaguesser.pl/api/auth/gorkaapi/callback \
+  http://localhost:3000/api/auth/gorkaapi/callback
+```
+
+Every URI goes through the same validation `POST /dev/apps` applies, so one
+`/authorize` could never match is refused here rather than at sign-in time. The
+secret is printed once and only its argon2 hash is stored. Re-running the
+command is safe: it replaces the secret, the name and the whole redirect URI
+list, and leaves the client marked first party either way.
+
 ## Scripts
 
 | Script                  | What it does                                        |

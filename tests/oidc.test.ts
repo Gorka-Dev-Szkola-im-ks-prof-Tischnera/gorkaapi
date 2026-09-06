@@ -339,3 +339,104 @@ describe('the full authorization code flow', () => {
     });
   });
 });
+
+describe('first-party clients', () => {
+  it('skips the consent screen but still asks the student to sign in', async () => {
+    const student = await createStudent();
+    const { secret } = await createClient({ isFirstParty: true });
+    const { verifier, challenge } = pkce();
+    const jar = new CookieJar();
+
+    // 1. Being first party buys nothing before the student has proved who they
+    //    are, so /authorize still lands on the login page.
+    const authorize = await jar.follow(authorizeUrl(baseParams(challenge)));
+    expect(authorize.status).toBe(200);
+    expect(await authorize.text()).toContain('name="identifier"');
+
+    const interactionPath = new URL(authorize.url).pathname;
+    expect(interactionPath).toMatch(/^\/interaction\//);
+
+    // 2. Signing in is the last thing asked of the student: from here the
+    //    provider should redirect straight through to the client.
+    const afterLogin = await jar.fetch(
+      `${server.url}${interactionPath}/login`,
+      form({ identifier: 'jank', password: TEST_PASSWORD }),
+    );
+    expect(afterLogin.status).toBe(303);
+
+    // Every hop that stops on a page instead of redirecting is kept, so the
+    // assertion below is about what the student was actually shown.
+    const pagesShown: string[] = [];
+    let location = new URL(afterLogin.headers.get('location')!, server.url);
+    while (location.origin === server.url) {
+      const next = await jar.fetch(location.toString());
+      if (next.status < 300 || next.status >= 400) {
+        pagesShown.push(await next.text());
+        break;
+      }
+      location = new URL(next.headers.get('location')!, server.url);
+    }
+
+    for (const page of pagesShown) expect(page).not.toContain('Zezwól');
+    expect(pagesShown).toHaveLength(0);
+
+    expect(location.origin + location.pathname).toBe(REDIRECT_URI);
+    expect(location.searchParams.get('state')).toBe('state-123');
+    const code = location.searchParams.get('code');
+    expect(code).toBeTruthy();
+
+    // 3. The auto-granted scopes have to be the ones the consent screen would
+    //    have granted, or the client would get a thinner /userinfo than the
+    //    same request through the normal path.
+    const tokenResponse = await fetch(`${server.url}/token`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded',
+        authorization: basicAuth('test-client', secret),
+      },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code: code!,
+        redirect_uri: REDIRECT_URI,
+        code_verifier: verifier,
+      }).toString(),
+    });
+
+    expect(tokenResponse.status).toBe(200);
+    const tokens = (await tokenResponse.json()) as Record<string, string>;
+    expect(tokens.access_token).toBeTruthy();
+    expect(tokens.id_token).toBeTruthy();
+
+    const userinfo = await fetch(`${server.url}/userinfo`, {
+      headers: { authorization: `Bearer ${tokens.access_token}` },
+    });
+    expect(userinfo.status).toBe(200);
+    expect(await userinfo.json()).toEqual({
+      sub: student.id,
+      username: 'jank',
+      displayName: 'Jan Kowalski',
+      email: 'jan.kowalski@school.pl',
+      email_verified: true,
+      class: '3b',
+      role: 'STUDENT',
+      graduated: false,
+    });
+  });
+
+  it('still shows the consent screen to a client that is not first party', async () => {
+    await createStudent();
+    await createClient({ isFirstParty: false });
+    const jar = new CookieJar();
+
+    const authorize = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+    const interactionPath = new URL(authorize.url).pathname;
+
+    const afterLogin = await jar.follow(
+      `${server.url}${interactionPath}/login`,
+      form({ identifier: 'jank', password: TEST_PASSWORD }),
+    );
+    expect(afterLogin.status).toBe(200);
+    expect(new URL(afterLogin.url).pathname).toMatch(/^\/interaction\//);
+    expect(await afterLogin.text()).toContain('Zezwól');
+  });
+});

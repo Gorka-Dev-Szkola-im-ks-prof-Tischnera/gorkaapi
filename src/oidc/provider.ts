@@ -83,6 +83,52 @@ const buildProvider = (): Provider => {
     issueRefreshToken: async (_ctx, client) => client.grantTypeAllowed?.('refresh_token') ?? true,
     rotateRefreshToken: true,
 
+    // is_first_party is ours, not the spec's. Declaring it here is the only
+    // reason the adapter's value survives: anything oidc-provider does not
+    // recognise is stripped off the client. Unrecognised names are also the
+    // ones it leaves alone, so it stays snake_case on the client instance.
+    extraClientMetadata: { properties: ['is_first_party'] },
+
+    /**
+     * Apps the school ships itself do not ask a student to approve GorkaAPI
+     * reading their own GorkaAPI account: the account and the app are the same
+     * thing, so the consent screen would be a button with nothing behind it.
+     * Proving who you are is the part that matters, and the login prompt is
+     * untouched.
+     *
+     * Everything down to the first-party check is the library default. The
+     * grant has to be saved before it is returned, because the authorization
+     * code is stamped with the grant id the session takes from `grant.jti`,
+     * and a grant has no jti until it has been written.
+     */
+    loadExistingGrant: async (ctx) => {
+      const { client, session, result } = ctx.oidc;
+      const grantId = result?.consent?.grantId ?? session?.grantIdFor(client.clientId);
+      if (grantId) return ctx.oidc.provider.Grant.find(grantId);
+
+      if (!client.is_first_party || !session?.accountId) return undefined;
+
+      const grant = new ctx.oidc.provider.Grant({
+        clientId: client.clientId,
+        accountId: session.accountId,
+      });
+
+      // Exactly what the consent page would have granted, so /userinfo answers
+      // the same either way. requestParamOIDCScopes is the set the consent
+      // prompt itself compares against, already narrowed to supported scopes;
+      // intersecting it with the client's own allow list means a first-party
+      // client can still never auto-grant itself more than it is registered for.
+      const allowed = new Set((client.scope ?? '').split(' ').filter(Boolean));
+      grant.addOIDCScope(
+        [...ctx.oidc.requestParamOIDCScopes].filter((scope) => allowed.has(scope)).join(' '),
+      );
+      const claims = [...ctx.oidc.requestParamClaims];
+      if (claims.length) grant.addOIDCClaims(claims);
+
+      await grant.save();
+      return grant;
+    },
+
     /**
      * CORS on the OIDC endpoints is allowed only from an origin one of the
      * client's own registered redirect URIs points at. Same rule the rest of
