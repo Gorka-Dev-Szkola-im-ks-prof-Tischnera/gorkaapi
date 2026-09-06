@@ -52,6 +52,38 @@ Pressing "Sign in with GorkaAPI" runs the real flow: `/authorize`, the login and
 consent pages, the redirect back with a code, the token exchange, and finally
 the `/userinfo` response printed on the page.
 
+### First-party apps
+
+A client row carries `isFirstParty`, set by hand and never by the developer
+panel: `POST /dev/apps` always registers a third-party app, and only an admin
+can delete a first-party one.
+
+The flag does exactly one thing. It reaches node-oidc-provider as the extra
+client metadata property `is_first_party`, and `loadExistingGrant` uses it to
+build the grant itself instead of sending the student to the consent screen.
+Nothing else changes: the student still signs in on the login page, the same
+scopes are granted, and `/userinfo` answers with the same claims it would have
+after a click on "Zezwól".
+
+Skipping consent is only honest when the app and the account are the same
+product. Asking a student to approve GorkaAPI reading their own GorkaAPI
+account is a button with nothing behind it. Anything somebody else wrote keeps
+the screen.
+
+Seed one, with as many redirect URIs as it needs:
+
+```bash
+npx tsx scripts/seed-test-client.ts gorkaguesser 'GorkaGuesser' \
+  https://gorkaguesser.pl/api/auth/gorkaapi/callback \
+  http://localhost:3000/api/auth/gorkaapi/callback
+```
+
+Every URI goes through the same validation `POST /dev/apps` applies, so one
+`/authorize` could never match is refused here rather than at sign-in time. The
+secret is printed once and only its argon2 hash is stored. Re-running the
+command is safe: it replaces the secret, the name and the whole redirect URI
+list, and leaves the client marked first party either way.
+
 ## Scripts
 
 | Script                  | What it does                                        |
@@ -112,8 +144,8 @@ like any other message. What you need is a domain of your own to send *from*.
 
 Setup, once:
 
-1. Register a domain you control. `gorkaapi.pl` is not registered yet at the
-   time of writing, so it is available; any domain works.
+1. Register a domain you control. `gorkaapi.pl` is the one this service uses;
+   any domain works for your own deployment.
 2. Create a Resend account and add that domain under **Domains**.
 3. Add the SPF, DKIM and DMARC records Resend gives you to **your** domain's
    DNS. This is the step that proves you own it.
@@ -158,8 +190,17 @@ npx prisma migrate deploy && node dist/index.js
 
 ### Deployed
 
-Live at **https://gorkaapi-production.up.railway.app** — Railway project
-`gorkaAPI`, service `gorkaapi`, with a Postgres plugin. Deploy an update with:
+Live at **https://gorkaapi.pl** — Railway project `gorkaAPI`, service
+`gorkaapi`, with a Postgres plugin. The old
+`gorkaapi-production.up.railway.app` address is gone, so anything still
+pointing at it is broken rather than merely out of date.
+
+That URL is also the value of `ISSUER_URL`, and every client has to be
+configured with the same string byte for byte. It is published inside the
+discovery document and inside every id token, so a client comparing `iss`
+against a different spelling of the same server rejects perfectly good tokens.
+
+Deploy an update with:
 
 ```bash
 railway up --service gorkaapi

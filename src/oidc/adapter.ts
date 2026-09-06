@@ -100,6 +100,10 @@ class PrismaPayloadAdapter implements Adapter {
  *
  * client_secret carries the argon2 hash, not the secret. Provider.Client's
  * compareClientSecret is overridden in provider.ts to verify against it.
+ *
+ * is_first_party is not standard client metadata. It is declared in
+ * extraClientMetadata so oidc-provider keeps it on the client instance, where
+ * loadExistingGrant reads it to decide whether the consent screen is skipped.
  */
 class PrismaClientAdapter implements Adapter {
   async find(clientId: string): Promise<AdapterPayload | undefined> {
@@ -117,6 +121,7 @@ class PrismaClientAdapter implements Adapter {
       token_endpoint_auth_method: 'client_secret_basic',
       application_type: 'web',
       scope: 'openid profile email class offline_access',
+      is_first_party: client.isFirstParty,
     };
   }
 
