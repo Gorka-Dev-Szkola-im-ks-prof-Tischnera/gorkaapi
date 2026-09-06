@@ -130,6 +130,15 @@ const ownedApp = async (owner: Student, id: string): Promise<OAuthClient> => {
   return client;
 };
 
+/**
+ * One app, for a screen that has to name what it is about to do to it.
+ * Goes through `ownedApp`, so it answers 404 and 403 exactly as the routes
+ * that change the app do — a confirmation page must never show somebody
+ * else's app, however briefly.
+ */
+export const getApp = async (owner: Student, id: string): Promise<AppView> =>
+  toAppView(await ownedApp(owner, id));
+
 export type UpdateAppInput = {
   name?: string | undefined;
   logoUrl?: string | null | undefined;

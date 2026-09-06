@@ -208,6 +208,122 @@ describe('the rest of the developer panel', () => {
   });
 });
 
+describe('deleting an app from the panel', () => {
+  const register = async (jar: CookieJar) => {
+    const response = await json(jar, '/dev/apps', 'POST', {
+      name: 'Homework Tracker',
+      redirectUris: ['https://homework.example.pl/callback'],
+    });
+    return (await response.json()) as Record<string, string>;
+  };
+
+  it('asks first: a post without confirm shows the page and deletes nothing', async () => {
+    const jar = await signIn();
+    const app = await register(jar);
+
+    const asked = await jar.fetch(`${server.url}/dev/apps/${app.id}/delete`, form({}));
+    expect(asked.status).toBe(200);
+    const html = await asked.text();
+    expect(html).toContain('Homework Tracker');
+    expect(html).toContain(`/dev/apps/${app.id}/delete`);
+
+    expect(await prisma.oAuthClient.count()).toBe(1);
+  });
+
+  it('deletes on the confirmed post and sends the browser back to the list', async () => {
+    const jar = await signIn();
+    const app = await register(jar);
+
+    const deleted = await jar.fetch(
+      `${server.url}/dev/apps/${app.id}/delete`,
+      form({ confirm: '1' }),
+    );
+    expect(deleted.status).toBe(303);
+    expect(deleted.headers.get('location')).toBe('/dev/apps');
+    expect(await prisma.oAuthClient.count()).toBe(0);
+  });
+
+  /**
+   * Posting `confirm` by hand proves the route. It does not prove the page,
+   * and the first version of that page shipped a confirm button that carried
+   * no `confirm` field — so it posted straight back to itself and the app
+   * could never be deleted by anyone actually clicking it. This submits what
+   * the rendered form actually contains.
+   */
+  it('deletes when the form on the confirmation page is submitted as rendered', async () => {
+    const jar = await signIn();
+    const app = await register(jar);
+
+    const page = await (await jar.fetch(`${server.url}/dev/apps/${app.id}/delete`, form({}))).text();
+
+    const action = /<form[^>]*action="([^"]*\/delete)"/.exec(page)?.[1];
+    expect(action).toBe(`/dev/apps/${app.id}/delete`);
+
+    const fields: Record<string, string> = {};
+    for (const [, name, value] of page.matchAll(
+      /<input[^>]*type="hidden"[^>]*name="([^"]+)"[^>]*value="([^"]*)"/g,
+    )) {
+      fields[name] = value;
+    }
+    expect(fields).toHaveProperty('confirm');
+
+    const submitted = await jar.fetch(`${server.url}${action}`, form(fields));
+    expect(submitted.status).toBe(303);
+    expect(await prisma.oAuthClient.count()).toBe(0);
+  });
+
+  it('will not delete an app owned by someone else, confirmed or not', async () => {
+    const jar = await signIn();
+    const other = await prisma.student.create({
+      data: {
+        email: 'anna.nowak@school.pl',
+        username: 'annan',
+        displayName: 'Anna Nowak',
+        emailVerifiedAt: new Date(),
+        passwordHash: 'x',
+      },
+    });
+    const theirs = await prisma.oAuthClient.create({
+      data: {
+        clientId: 'app_theirs',
+        clientSecretHash: 'x',
+        name: 'Theirs',
+        redirectUris: ['https://other.example.pl/cb'],
+        ownerStudentId: other.id,
+      },
+    });
+
+    // The confirmation page must not show somebody else's app either, however
+    // briefly — it names the app and lists its redirect URIs.
+    expect((await jar.fetch(`${server.url}/dev/apps/${theirs.id}/delete`, form({}))).status).toBe(
+      403,
+    );
+    expect(
+      (await jar.fetch(`${server.url}/dev/apps/${theirs.id}/delete`, form({ confirm: '1' })))
+        .status,
+    ).toBe(403);
+    expect(await prisma.oAuthClient.count()).toBe(1);
+  });
+
+  it('refuses a first-party app and says so in the panel', async () => {
+    const jar = await signIn();
+    const app = await register(jar);
+    await prisma.oAuthClient.update({
+      where: { id: app.id! },
+      data: { isFirstParty: true },
+    });
+
+    const refused = await jar.fetch(
+      `${server.url}/dev/apps/${app.id}/delete`,
+      form({ confirm: '1' }),
+    );
+    expect(refused.status).toBe(403);
+    // The panel comes back with the reason on it, not the generic error page.
+    expect(await refused.text()).toContain('administrator');
+    expect(await prisma.oAuthClient.count()).toBe(1);
+  });
+});
+
 describe('a registered app at /authorize', () => {
   it('accepts the registered redirect_uri and refuses anything else', async () => {
     const jar = await signIn();

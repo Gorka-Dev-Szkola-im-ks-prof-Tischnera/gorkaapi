@@ -158,6 +158,13 @@ const pl: Dict = {
   'dev.secretTitle': 'Skopiuj teraz swój client secret',
   'dev.secretWarn':
     'To jedyny raz, kiedy go pokazujemy. Trzymamy tylko jego hash, więc nie da się go później odczytać — jeśli go zgubisz, wymień na nowy.',
+  'dev.delete': 'Usuń apkę',
+  'dev.deleteKicker': 'na pewno?',
+  'dev.deleteTitle': 'Usunąć „{name}”?',
+  'dev.deleteWarn':
+    'Tego nie da się cofnąć. Od razu po usunięciu nikt nie zaloguje się przez tę apkę — jej client_id i sekret przestają działać, a każdy, kto jest przez nią zalogowany, wyląduje na błędzie.',
+  'dev.deleteConfirm': 'Tak, usuń',
+  'dev.deleteCancel': 'Zostaw',
 
   // forgot / reset
   'forgot.headKicker': 'reset hasła',
@@ -199,6 +206,8 @@ const pl: Dict = {
   'error.common_password': 'To hasło jest zbyt popularne, wybierz inne.',
   'error.too_many_requests': 'Za dużo żądań. Spróbuj ponownie za chwilę.',
   'error.unauthorized': 'Najpierw się zaloguj.',
+  'error.first_party':
+    'To apka wewnętrzna. Usunąć ją może tylko administrator, żeby nikt nie wyłączył logowania całej szkole jednym kliknięciem.',
   'error.badCredentials': 'Zła nazwa użytkownika lub hasło.',
   'error.fillBoth': 'Wypełnij oba pola.',
 };
@@ -336,6 +345,13 @@ const en: Dict = {
   'dev.secretTitle': 'Copy your client secret now',
   'dev.secretWarn':
     'This is the only time it is shown. Only a hash of it is stored, so it cannot be looked up later — if you lose it, rotate.',
+  'dev.delete': 'Delete app',
+  'dev.deleteKicker': 'are you sure?',
+  'dev.deleteTitle': 'Delete “{name}”?',
+  'dev.deleteWarn':
+    'This cannot be undone. Nobody will be able to sign in through this app any more — its client_id and secret stop working immediately, and anyone signed in through it lands on an error.',
+  'dev.deleteConfirm': 'Yes, delete it',
+  'dev.deleteCancel': 'Keep it',
 
   'forgot.headKicker': 'password reset',
   'forgot.kicker': 'forgot your password?',
@@ -375,6 +391,8 @@ const en: Dict = {
   'error.common_password': 'That password is too common, pick another one.',
   'error.too_many_requests': 'Too many requests. Try again shortly.',
   'error.unauthorized': 'Sign in first.',
+  'error.first_party':
+    'This is a first-party app. Only an admin can delete it, so that nobody switches off the whole school’s login with one click.',
   'error.badCredentials': 'Wrong username or password.',
   'error.fillBoth': 'Fill in both fields.',
 };

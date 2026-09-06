@@ -1,0 +1,38 @@
+<%- include('partials/head', { title: t('dev.deleteTitle', { name: app.name }) }) %>
+
+<%#
+  A page of its own rather than a button that deletes on the spot. There is no
+  client-side JavaScript on this site, so `confirm()` is not available, and
+  deleting an app is the one action here that cannot be undone: the client_id
+  and secret die with the row, and every login through them stops.
+%>
+<div class="card">
+  <div class="card__head card__head--lime">
+    <span class="dots"><span></span><span></span><span></span></span>
+    <span class="kicker"><%= t('dev.deleteKicker') %></span>
+  </div>
+  <div class="card__body">
+    <h1><%= t('dev.deleteTitle', { name: app.name }) %></h1>
+    <p class="alert alert--warn"><%= t('dev.deleteWarn') %></p>
+
+    <ul class="facts">
+      <li><span class="k">client_id</span><span class="v mono"><%= app.clientId %></span></li>
+      <% app.redirectUris.forEach(function (uri) { %>
+        <li><span class="k">redirect_uri</span><span class="v mono"><%= uri %></span></li>
+      <% }); %>
+    </ul>
+
+    <div class="btn-row">
+      <form method="post" action="/dev/apps/<%= app.id %>/delete">
+        <%# The whole point of this page. Without it the post lands back here. %>
+        <input type="hidden" name="confirm" value="1" />
+        <button class="btn-secondary btn-secondary--danger" type="submit">
+          <%= t('dev.deleteConfirm') %>
+        </button>
+      </form>
+      <a class="btn" href="/dev/apps"><%= t('dev.deleteCancel') %></a>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/foot') %>

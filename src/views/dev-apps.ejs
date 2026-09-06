@@ -73,6 +73,13 @@
               <form method="post" action="/dev/apps/<%= app.id %>/rotate-secret">
                 <button class="btn-secondary" type="submit"><%= t('dev.rotate') %></button>
               </form>
+              <%# Posts without `confirm`, so this lands on the confirmation
+                  page rather than deleting the app on the first click. %>
+              <form method="post" action="/dev/apps/<%= app.id %>/delete">
+                <button class="btn-secondary btn-secondary--danger" type="submit">
+                  <%= t('dev.delete') %>
+                </button>
+              </form>
             </div>
           </li>
         <% }); %>

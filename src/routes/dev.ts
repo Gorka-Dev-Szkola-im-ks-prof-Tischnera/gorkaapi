@@ -1,13 +1,14 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { errorText } from '../lib/error-text.js';
-import { asyncHandler, unauthorized } from '../lib/http.js';
+import { HttpError, asyncHandler, unauthorized } from '../lib/http.js';
 import { wantsHtml } from '../lib/negotiate.js';
 import { requireStudent } from '../lib/session.js';
 import {
   MAX_REDIRECT_URIS,
   createApp,
   deleteApp,
+  getApp,
   listApps,
   rotateSecret,
   updateApp,
@@ -143,6 +144,55 @@ export const devRouter = (): Router => {
     asyncHandler(async (req, res) => {
       await deleteApp(req.student!, String(req.params.id));
       req.log.info({ appId: req.params.id }, 'app deleted');
+      res.status(204).end();
+    }),
+  );
+
+  /**
+   * The browser's way to delete, because a form cannot send `DELETE`. The
+   * JSON route above stays the API; this one is the panel.
+   *
+   * Two posts, not one. There is no client-side JavaScript on this site, so
+   * `confirm()` is not an option, and this is the only irreversible action in
+   * the panel: the first post renders a page naming the app and what dies with
+   * it, and only a post carrying `confirm=1` actually deletes. A JSON caller
+   * skips that — it already had to pick the method on purpose.
+   */
+  router.post(
+    '/dev/apps/:id/delete',
+    requireStudent(),
+    asyncHandler(async (req, res) => {
+      const id = String(req.params.id);
+      const html = wantsHtml(req);
+
+      if (html && String((req.body as Record<string, unknown>)?.confirm ?? '') !== '1') {
+        res.render('dev-app-delete', { app: await getApp(req.student!, id) });
+        return;
+      }
+
+      try {
+        await deleteApp(req.student!, id);
+      } catch (err) {
+        // A first-party app refuses to go, and that is worth explaining on the
+        // panel rather than on the generic error page. The status comes from
+        // the error itself so a 404 does not go out dressed as a 403.
+        if (!html) throw err;
+        res.status(err instanceof HttpError ? err.status : 400).render('dev-apps', {
+          apps: await listApps(req.student!),
+          error: errorText(req.t, err),
+          created: null,
+          maxRedirectUris: MAX_REDIRECT_URIS,
+        });
+        return;
+      }
+
+      req.log.info({ appId: id }, 'app deleted');
+      // Redirect rather than render, so a reload of the panel does not repost
+      // a delete for an app that is already gone.
+      if (html) {
+        res.redirect(303, '/dev/apps');
+        return;
+      }
       res.status(204).end();
     }),
   );
