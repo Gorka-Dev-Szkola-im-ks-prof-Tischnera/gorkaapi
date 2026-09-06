@@ -112,8 +112,9 @@ One line per completed stage, with what its gate actually proved.
 - **Deployed to Railway.** Project `gorkaAPI`, service `gorkaapi` plus a Postgres
   plugin. The Dockerfile built, `prisma migrate deploy` applied `init` on start,
   and `/healthz` answers `200 {"status":"ok","database":"up"}` at
-  https://gorkaapi-production.up.railway.app — with fresh production JWKS and
-  session secret, never the development ones.
+  https://gorkaapi.pl — with fresh production JWKS and session secret, never
+  the development ones. (It was first published on the generated
+  `gorkaapi-production.up.railway.app` address, which no longer resolves.)
 
 - **First-party apps skip the consent screen.** A client row with `isFirstParty`
   reaches oidc-provider as the extra client metadata property `is_first_party`,

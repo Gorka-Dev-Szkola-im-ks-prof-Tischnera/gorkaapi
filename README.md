@@ -144,8 +144,8 @@ like any other message. What you need is a domain of your own to send *from*.
 
 Setup, once:
 
-1. Register a domain you control. `gorkaapi.pl` is not registered yet at the
-   time of writing, so it is available; any domain works.
+1. Register a domain you control. `gorkaapi.pl` is the one this service uses;
+   any domain works for your own deployment.
 2. Create a Resend account and add that domain under **Domains**.
 3. Add the SPF, DKIM and DMARC records Resend gives you to **your** domain's
    DNS. This is the step that proves you own it.
@@ -190,8 +190,17 @@ npx prisma migrate deploy && node dist/index.js
 
 ### Deployed
 
-Live at **https://gorkaapi-production.up.railway.app** — Railway project
-`gorkaAPI`, service `gorkaapi`, with a Postgres plugin. Deploy an update with:
+Live at **https://gorkaapi.pl** — Railway project `gorkaAPI`, service
+`gorkaapi`, with a Postgres plugin. The old
+`gorkaapi-production.up.railway.app` address is gone, so anything still
+pointing at it is broken rather than merely out of date.
+
+That URL is also the value of `ISSUER_URL`, and every client has to be
+configured with the same string byte for byte. It is published inside the
+discovery document and inside every id token, so a client comparing `iss`
+against a different spelling of the same server rejects perfectly good tokens.
+
+Deploy an update with:
 
 ```bash
 railway up --service gorkaapi
