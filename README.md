@@ -129,6 +129,26 @@ committed.
 database answers, and `503` when it does not. Railway is configured to use it
 as the deploy health check.
 
+## Legal pages and accessibility
+
+Four documents are served from `src/lib/legal.ts`, in Polish and English, all
+through one view:
+
+| Path             | What it is                                       |
+| ---------------- | ------------------------------------------------ |
+| `/terms`         | Terms of service                                  |
+| `/privacy`       | Privacy policy                                    |
+| `/cookies`       | Cookie policy: every cookie by name and lifetime  |
+| `/accessibility` | Accessibility statement plus the settings form    |
+
+Adding or editing a section is an edit to `src/lib/legal.ts` in both languages
+and nothing else. `tests/legal.test.ts` fails if the two languages drift apart.
+
+The accessibility settings (less motion, higher contrast, flat layout, page
+scale) post to `/accessibility`, land in the `gorka_a11y` cookie, and come back
+as classes on `<body>` that `src/public/style.css` acts on. No JavaScript is
+involved anywhere, which is deliberate: `script-src 'none'` stays.
+
 ## Sending real email
 
 Two different domains are involved, and confusing them is the easy mistake:

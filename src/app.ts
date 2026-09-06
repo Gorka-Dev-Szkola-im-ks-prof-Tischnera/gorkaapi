@@ -8,6 +8,7 @@ import { env } from './config.js';
 import { allowedOrigins } from './lib/origins.js';
 import { loadSession } from './lib/session.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
+import { a11y } from './middleware/a11y.js';
 import { i18n } from './middleware/i18n.js';
 import { requestLog } from './middleware/request-log.js';
 import { isOidcPath, oidcProvider } from './oidc/provider.js';
@@ -16,6 +17,7 @@ import { authRouter } from './routes/auth.js';
 import { devRouter } from './routes/dev.js';
 import { healthRouter } from './routes/health.js';
 import { interactionRouter } from './routes/interaction.js';
+import { legalRouter } from './routes/legal.js';
 import { registerRouter } from './routes/register.js';
 
 const here = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
@@ -102,6 +104,9 @@ export const createApp = async (): Promise<Express> => {
 
   // Language first: everything rendered below needs t().
   app.use(i18n());
+  // Then the accessibility settings, so every page rendered below carries them
+  // — the sign-in screen a student is redirected into, not just /accessibility.
+  app.use(a11y());
   app.use(loadSession());
 
   app.use(healthRouter());
@@ -110,6 +115,7 @@ export const createApp = async (): Promise<Express> => {
   app.use(accountRouter());
   app.use(devRouter());
   app.use(interactionRouter());
+  app.use(legalRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -1,0 +1,55 @@
+<%# The accessibility switches. No JavaScript anywhere on this site, so this is %>
+<%# a plain form: tick, save, and the server sends the page back with the       %>
+<%# classes already applied. Unticked checkboxes are simply absent from the     %>
+<%# body, which is exactly how a11yFromForm reads them.                         %>
+<form class="a11y" method="post" action="/accessibility">
+  <fieldset>
+    <legend class="kicker"><%= t('a11y.legend') %></legend>
+
+    <% if (saved) { %>
+      <p class="alert alert--ok" role="status"><%= t('a11y.saved') %></p>
+    <% } %>
+
+    <div class="a11y__row">
+      <input type="checkbox" id="a11y-motion" name="motion" <%= a11y.reduceMotion ? 'checked' : '' %> />
+      <div>
+        <label for="a11y-motion"><%= t('a11y.motion') %></label>
+        <p class="hint"><%= t('a11y.motionHint') %></p>
+      </div>
+    </div>
+
+    <div class="a11y__row">
+      <input type="checkbox" id="a11y-contrast" name="contrast" <%= a11y.highContrast ? 'checked' : '' %> />
+      <div>
+        <label for="a11y-contrast"><%= t('a11y.contrast') %></label>
+        <p class="hint"><%= t('a11y.contrastHint') %></p>
+      </div>
+    </div>
+
+    <div class="a11y__row">
+      <input type="checkbox" id="a11y-flat" name="flat" <%= a11y.flatLayout ? 'checked' : '' %> />
+      <div>
+        <label for="a11y-flat"><%= t('a11y.flat') %></label>
+        <p class="hint"><%= t('a11y.flatHint') %></p>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="a11y__zoom">
+    <legend class="kicker"><%= t('a11y.zoom') %></legend>
+    <p class="hint"><%= t('a11y.zoomHint') %></p>
+    <div class="a11y__zoomrow">
+      <% zoomSteps.forEach(function (step) { %>
+        <span class="a11y__zoomopt">
+          <input type="radio" id="a11y-zoom-<%= step %>" name="zoom" value="<%= step %>" <%= a11y.zoom === step ? 'checked' : '' %> />
+          <label for="a11y-zoom-<%= step %>"><%= step %>%</label>
+        </span>
+      <% }); %>
+    </div>
+  </fieldset>
+
+  <div class="btn-row">
+    <button class="btn" type="submit" name="action" value="save"><%= t('a11y.save') %></button>
+    <button class="btn-secondary" type="submit" name="action" value="reset"><%= t('a11y.reset') %></button>
+  </div>
+</form>

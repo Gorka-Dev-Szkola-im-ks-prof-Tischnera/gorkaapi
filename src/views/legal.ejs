@@ -1,0 +1,84 @@
+<%# One view for all four documents: terms, privacy, cookies, accessibility.   %>
+<%# The content comes from src/lib/legal.ts as a list of blocks, so adding a    %>
+<%# section is an edit there and nothing here. The accessibility document is    %>
+<%# the only one carrying a `settings` block, which renders the live form.      %>
+<%- include('partials/head', { title: doc.title, wide: true }) %>
+
+<div class="card">
+  <div class="card__head card__head--paper">
+    <span class="dots"><span></span><span></span><span></span></span>
+    <span class="kicker"><%= doc.kicker %></span>
+  </div>
+  <div class="card__body">
+    <h1><%= doc.title %></h1>
+    <p class="hint"><%= doc.intro %></p>
+    <p class="legal__updated"><%= t('legal.updated') %>: <%= doc.updated %></p>
+
+    <nav class="legal__toc" aria-label="<%= t('legal.contents') %>">
+      <p class="kicker"><%= t('legal.contents') %></p>
+      <ol>
+        <% doc.sections.forEach(function (section) { %>
+          <li><a href="#<%= section.id %>"><%= section.title %></a></li>
+        <% }); %>
+      </ol>
+    </nav>
+  </div>
+</div>
+
+<% doc.sections.forEach(function (section, index) { %>
+  <section class="card legal__section" id="<%= section.id %>">
+    <div class="card__head">
+      <span class="dots"><span></span><span></span><span></span></span>
+      <span class="kicker"><%= index + 1 %> · <%= section.title %></span>
+    </div>
+    <div class="card__body">
+      <h2><%= section.title %></h2>
+
+      <% section.blocks.forEach(function (block) { %>
+        <% if (block.kind === 'p') { %>
+          <p><%= block.text %></p>
+
+        <% } else if (block.kind === 'ul') { %>
+          <ul class="legal__list">
+            <% block.items.forEach(function (item) { %>
+              <li><%= item %></li>
+            <% }); %>
+          </ul>
+
+        <% } else if (block.kind === 'rows') { %>
+          <%# Cards rather than a table: three short fields per row read fine   %>
+          <%# stacked, and a table this wide forces a sideways scroll on a      %>
+          <%# phone, which is what most of the school reads this on.            %>
+          <ul class="legal__rows">
+            <% block.rows.forEach(function (row) { %>
+              <li>
+                <p class="mono legal__rowname"><%= row.name %></p>
+                <p class="hint"><%= row.purpose %></p>
+                <p class="legal__rowlife"><%= t('legal.cookieLife') %>: <%= row.life %></p>
+              </li>
+            <% }); %>
+          </ul>
+
+        <% } else if (block.kind === 'links') { %>
+          <ul class="legal__list">
+            <% block.items.forEach(function (item) { %>
+              <li><a href="<%= item.href %>"><%= item.label %></a></li>
+            <% }); %>
+          </ul>
+
+        <% } else if (block.kind === 'settings') { %>
+          <%- include('partials/a11y-form') %>
+        <% } %>
+      <% }); %>
+    </div>
+  </section>
+<% }); %>
+
+<nav class="legal__related" aria-label="<%= t('legal.related') %>">
+  <span class="kicker"><%= t('legal.related') %></span>
+  <% related.forEach(function (link) { %>
+    <a href="<%= link.href %>"><%= link.label %></a>
+  <% }); %>
+</nav>
+
+<%- include('partials/foot') %>

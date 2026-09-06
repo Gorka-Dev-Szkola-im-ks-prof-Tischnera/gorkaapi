@@ -43,10 +43,15 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png?v=<%= assetVersion %>" />
     <link rel="apple-touch-icon" sizes="180x180" href="/img/favicon-180.png?v=<%= assetVersion %>" />
   </head>
-  <body>
+  <%# The accessibility switches from /accessibility arrive as body classes.  %>
+  <%# `locals.` so a render that happens before the middleware ran (an early  %>
+  <%# error page) falls back to no classes rather than throwing.              %>
+  <body class="<%= locals.a11yBodyClass || '' %>">
+    <%# One Tab, one Enter, past the masthead and the landing nav. %>
+    <a class="skip" href="#main"><%= t('a11y.skip') %></a>
     <% if (shellName !== 'landing') { %>
       <header class="masthead<%= shellName === 'wide' ? ' wide' : '' %>">
         <a href="/"><img src="/img/gorka_logo_01.png" alt="GorkaAPI" width="340" height="125" /></a>
       </header>
     <% } %>
-    <main class="shell shell--<%= shellName %>">
+    <main id="main" tabindex="-1" class="shell shell--<%= shellName %>">

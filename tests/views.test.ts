@@ -55,6 +55,10 @@ describe('every page renders', () => {
     ['/reset-password?token=whatever', [200]],
     ['/account', [302, 303]],
     ['/dev/apps', [303]],
+    ['/terms', [200]],
+    ['/privacy', [200]],
+    ['/cookies', [200]],
+    ['/accessibility', [200]],
     ['/nie-ma-takiej-strony', [404]],
   ];
 

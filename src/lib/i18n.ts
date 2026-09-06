@@ -210,6 +210,34 @@ const pl: Dict = {
     'To apka wewnętrzna. Usunąć ją może tylko administrator, żeby nikt nie wyłączył logowania całej szkole jednym kliknięciem.',
   'error.badCredentials': 'Zła nazwa użytkownika lub hasło.',
   'error.fillBoth': 'Wypełnij oba pola.',
+
+  // legal + accessibility
+  'legal.terms': 'Regulamin',
+  'legal.privacy': 'Prywatność',
+  'legal.cookies': 'Cookies',
+  'legal.accessibility': 'Dostępność',
+  'legal.updated': 'Aktualizacja',
+  'legal.contents': 'Spis treści',
+  'legal.related': 'Zobacz też',
+  'legal.cookieName': 'nazwa',
+  'legal.cookiePurpose': 'do czego',
+  'legal.cookieLife': 'jak długo',
+
+  'a11y.skip': 'Przejdź do treści',
+  'a11y.legend': 'Twoje ustawienia dostępności',
+  'a11y.motion': 'Mniej ruchu',
+  'a11y.motionHint':
+    'Zatrzymuje jadący napis, wskakujące litery i unoszące się obiekty. Włącza się też samo, jeśli Twój system prosi o ograniczenie animacji.',
+  'a11y.contrast': 'Wyższy kontrast',
+  'a11y.contrastHint':
+    'Czysta biel zamiast papieru w kratkę, mocniejsze krawędzie i wyraźniejsza obwódka zaznaczenia.',
+  'a11y.flat': 'Wyprostowany układ',
+  'a11y.flatHint': 'Ustawia proste wszystkie przekrzywione karty, naklejki i przyciski.',
+  'a11y.zoom': 'Powiększenie strony',
+  'a11y.zoomHint': 'Skaluje całą stronę, tak samo jak powiększenie w przeglądarce, ale zapamiętane.',
+  'a11y.save': 'Zapisz ustawienia',
+  'a11y.reset': 'Przywróć domyślne',
+  'a11y.saved': 'Zapisano. Strona jest już przeładowana z Twoimi ustawieniami.',
 };
 
 const en: Dict = {
@@ -395,6 +423,33 @@ const en: Dict = {
     'This is a first-party app. Only an admin can delete it, so that nobody switches off the whole school’s login with one click.',
   'error.badCredentials': 'Wrong username or password.',
   'error.fillBoth': 'Fill in both fields.',
+
+  // legal + accessibility
+  'legal.terms': 'Terms',
+  'legal.privacy': 'Privacy',
+  'legal.cookies': 'Cookies',
+  'legal.accessibility': 'Accessibility',
+  'legal.updated': 'Updated',
+  'legal.contents': 'Contents',
+  'legal.related': 'See also',
+  'legal.cookieName': 'name',
+  'legal.cookiePurpose': 'what for',
+  'legal.cookieLife': 'how long',
+
+  'a11y.skip': 'Skip to content',
+  'a11y.legend': 'Your accessibility settings',
+  'a11y.motion': 'Less motion',
+  'a11y.motionHint':
+    'Stops the scrolling text, the letters popping in and the floating objects. It also switches itself on when your system asks for reduced motion.',
+  'a11y.contrast': 'Higher contrast',
+  'a11y.contrastHint': 'Plain white instead of grid paper, harder edges and a stronger focus outline.',
+  'a11y.flat': 'Flat layout',
+  'a11y.flatHint': 'Straightens every tilted card, sticker and button.',
+  'a11y.zoom': 'Page scale',
+  'a11y.zoomHint': 'Scales the whole page the way browser zoom does, but remembered.',
+  'a11y.save': 'Save settings',
+  'a11y.reset': 'Reset to defaults',
+  'a11y.saved': 'Saved. The page has reloaded with your settings.',
 };
 
 const DICTS: Record<Lang, Dict> = { pl, en };
