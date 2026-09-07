@@ -122,6 +122,15 @@ const pl: Dict = {
   'consent.allow': 'Zezwól',
   'consent.cancel': 'Anuluj',
 
+  // confirm_login
+  'confirmLogin.headKicker': 'potwierdź',
+  'confirmLogin.titlePrefix': 'Zalogować Cię do',
+  'confirmLogin.asYou': 'Zalogujesz się jako:',
+  'confirmLogin.notYou':
+    'To nie Ty albo nie klikałeś w nic takiego? Naciśnij „Nie teraz”. Nic nie zostanie przekazane.',
+  'confirmLogin.continue': 'Tak, zaloguj mnie',
+  'confirmLogin.cancel': 'Nie teraz',
+
   // scopes
   'scope.openid': 'Rozpoznać, że to Ty — po anonimowym numerze konta',
   'scope.profile': 'Zobaczyć Twoją nazwę użytkownika i wyświetlaną nazwę',
@@ -339,6 +348,14 @@ const en: Dict = {
     'It will never see your password. You can revoke access at any time from your GorkaAPI account.',
   'consent.allow': 'Allow',
   'consent.cancel': 'Cancel',
+
+  'confirmLogin.headKicker': 'confirm',
+  'confirmLogin.titlePrefix': 'Sign you in to',
+  'confirmLogin.asYou': 'You will sign in as:',
+  'confirmLogin.notYou':
+    'Not you, or you did not click anything like this? Press "Not now". Nothing will be shared.',
+  'confirmLogin.continue': 'Yes, sign me in',
+  'confirmLogin.cancel': 'Not now',
 
   'scope.openid': 'Know that this is you, using an anonymous account number',
   'scope.profile': 'See your username and display name',
