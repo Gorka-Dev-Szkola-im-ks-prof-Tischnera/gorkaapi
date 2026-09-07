@@ -64,17 +64,67 @@ export const normaliseEmail = (input: string): string | null => {
   return `${local}@${parsed.domain}`;
 };
 
+/**
+ * The one configured domain, or null when the school runs several.
+ *
+ * With a single domain the forms can ask for the part before "@" and put the
+ * rest back themselves. With two there is nothing to complete, because
+ * "nowak.jan" would be a different person on each of them.
+ */
+export const soleDomain = (allowedDomains: readonly string[]): string | null => {
+  if (allowedDomains.length !== 1) return null;
+  const domain = allowedDomains[0]?.trim().toLowerCase();
+  return domain ? domain : null;
+};
+
+/**
+ * Turns "nowak.jan" into "nowak.jan@<the school domain>".
+ *
+ * This never widens what is accepted. Anything that already carries an "@"
+ * is passed through untouched, so a full address on another domain is still
+ * rejected by the allowlist rather than rewritten into a school one, and the
+ * completed address goes through exactly the same checks as a typed one.
+ */
+export const completeSchoolEmail = (input: string, allowedDomains: readonly string[]): string => {
+  const trimmed = input.trim();
+  const domain = soleDomain(allowedDomains);
+  if (!domain || trimmed.length === 0) return trimmed;
+
+  // A trailing "@" is what someone leaves behind when they start typing the
+  // whole address into a field that already shows the domain beside it.
+  const local = trimmed.endsWith('@') ? trimmed.slice(0, -1) : trimmed;
+  if (local.length === 0 || local.includes('@')) return trimmed;
+
+  return `${local}@${domain}`;
+};
+
+/**
+ * The other direction, for putting a value back into a field that shows the
+ * domain beside it: "nowak.jan@school.pl" comes back as "nowak.jan", and
+ * anything else is left exactly as it was typed.
+ */
+export const localPart = (input: string, allowedDomains: readonly string[]): string => {
+  const trimmed = input.trim();
+  const domain = soleDomain(allowedDomains);
+  if (!domain) return trimmed;
+
+  const suffix = `@${domain}`;
+  return trimmed.toLowerCase().endsWith(suffix) ? trimmed.slice(0, -suffix.length) : trimmed;
+};
+
 export type EmailCheck =
   | { ok: true; email: string; domain: string }
   | { ok: false; reason: 'invalid_email' | 'domain_not_allowed' };
 
-/** Parse, allowlist and normalise in the one order the routes need. */
+/** Complete, parse, allowlist and normalise in the one order the routes need. */
 export const checkSchoolEmail = (input: string, allowedDomains: readonly string[]): EmailCheck => {
-  const parsed = parseEmail(input);
+  const completed = completeSchoolEmail(input, allowedDomains);
+
+  const parsed = parseEmail(completed);
   if (!parsed) return { ok: false, reason: 'invalid_email' };
   if (!isAllowedDomain(parsed.domain, allowedDomains)) return { ok: false, reason: 'domain_not_allowed' };
 
-  const email = normaliseEmail(input);
+  const email = normaliseEmail(completed);
   if (!email) return { ok: false, reason: 'invalid_email' };
   return { ok: true, email, domain: parsed.domain };
 };

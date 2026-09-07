@@ -1,8 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.js';
+import { allowFormActionTo, redirectOrigins } from '../lib/csp.js';
 import { errorText } from '../lib/error-text.js';
 import { asyncHandler, clientIp } from '../lib/http.js';
+import { CONFIRM_RESULT } from '../oidc/policy.js';
 import { describeScopes } from '../oidc/scopes.js';
 import { oidcProvider } from '../oidc/provider.js';
 import { authenticate } from '../services/auth.js';
@@ -37,6 +39,10 @@ export const interactionRouter = (): Router => {
       const client = await prisma.oAuthClient.findUnique({ where: { clientId } });
       const clientName = client?.name ?? clientId;
 
+      // Both pages below end in a form whose submission finishes at the
+      // client's redirect_uri. Without this the browser refuses that last hop.
+      allowFormActionTo(res, redirectOrigins(client?.redirectUris ?? []));
+
       if (details.prompt.name === 'login') {
         // Already signed in to GorkaAPI itself: no reason to ask twice.
         if (req.student) {
@@ -54,6 +60,23 @@ export const interactionRouter = (): Router => {
           identifier: '',
           returnTo: '',
           action: `/interaction/${details.uid}/login`,
+        });
+        return;
+      }
+
+      if (details.prompt.name === 'confirm_login') {
+        // Whose sign-in this is comes from the interaction's own session, the
+        // same way the consent screen reads it.
+        const accountId = details.session?.accountId;
+        const student = accountId
+          ? await prisma.student.findUnique({ where: { id: accountId } })
+          : null;
+
+        res.render('confirm-login', {
+          uid: details.uid,
+          clientName,
+          logoUrl: client?.logoUrl ?? null,
+          student: student ?? req.student ?? null,
         });
         return;
       }
@@ -90,9 +113,19 @@ export const interactionRouter = (): Router => {
       const details = await provider.interactionDetails(req, res);
       const body = loginBody.safeParse(req.body);
 
-      const rerender = (message: string): void => {
+      /**
+       * The same page again, with the message on it. It carries the form a
+       * second time, so it needs the same widened form-action as the first
+       * render, and the same heading: a student who mistyped their password
+       * must not see the app they are signing in to disappear from the page.
+       */
+      const rerender = async (message: string): Promise<void> => {
+        const clientId = String(details.params.client_id ?? '');
+        const client = await prisma.oAuthClient.findUnique({ where: { clientId } });
+        allowFormActionTo(res, redirectOrigins(client?.redirectUris ?? []));
+
         res.status(401).render('login', {
-          appName: null,
+          appName: client?.name ?? (clientId || null),
           error: message,
           identifier: typeof req.body?.identifier === 'string' ? req.body.identifier : '',
           returnTo: '',
@@ -101,7 +134,7 @@ export const interactionRouter = (): Router => {
       };
 
       if (!body.success) {
-        rerender(req.t('error.fillBoth'));
+        await rerender(req.t('error.fillBoth'));
         return;
       }
 
@@ -115,12 +148,45 @@ export const interactionRouter = (): Router => {
         await provider.interactionFinished(
           req,
           res,
-          { login: { accountId: student.id } },
+          // Typing the password here is the confirmation, so confirm_login is
+          // answered in the same breath rather than asked on the next screen.
+          { login: { accountId: student.id }, [CONFIRM_RESULT]: { by: 'password' } },
           { mergeWithLastSubmission: false },
         );
       } catch (err) {
-        rerender(errorText(req.t, err));
+        await rerender(errorText(req.t, err));
       }
+    }),
+  );
+
+  /**
+   * "Yes, sign me in". The only thing that answers confirm_login, and the only
+   * button on a GorkaAPI page that lets an app have the student's identity when
+   * the session, rather than the student, did the signing in.
+   */
+  router.post(
+    '/interaction/:uid/continue',
+    asyncHandler(async (req, res) => {
+      const details = await provider.interactionDetails(req, res);
+      const accountId = details.session?.accountId;
+      if (!accountId) {
+        res.status(400).render('error', {
+          title: req.t('error.cannotContinue'),
+          message: req.t('error.signInAgain'),
+        });
+        return;
+      }
+
+      req.log.info(
+        { clientId: String(details.params.client_id ?? ''), uid: details.uid },
+        'sign-in confirmed',
+      );
+      await provider.interactionFinished(
+        req,
+        res,
+        { [CONFIRM_RESULT]: { by: 'button' } },
+        { mergeWithLastSubmission: true },
+      );
     }),
   );
 

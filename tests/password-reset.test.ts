@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { env, resetEnvCache } from '../src/config.js';
 import { prisma } from '../src/db.js';
 import { HttpError } from '../src/lib/http.js';
 import { HOUR, MINUTE } from '../src/lib/ratelimit.js';
@@ -146,6 +147,54 @@ describe('asking for a reset link', () => {
       now + MINUTE + 3000,
     );
     expect(student.email).toBe(EMAIL);
+  });
+});
+
+/**
+ * The sign-up and reset forms ask for the part before "@" when the school runs
+ * a single domain, and the server puts the rest back. That completion and the
+ * allowlist meet in this one call, so both directions are pinned here.
+ */
+describe('when the school has one domain', () => {
+  let previous: string | undefined;
+
+  beforeAll(() => {
+    previous = process.env.ALLOWED_EMAIL_DOMAINS;
+    process.env.ALLOWED_EMAIL_DOMAINS = 'school.pl';
+    resetEnvCache();
+  });
+
+  afterAll(() => {
+    if (previous === undefined) delete process.env.ALLOWED_EMAIL_DOMAINS;
+    else process.env.ALLOWED_EMAIL_DOMAINS = previous;
+    resetEnvCache();
+  });
+
+  it('is configured with exactly the one domain', () => {
+    expect(env().ALLOWED_EMAIL_DOMAINS).toEqual(['school.pl']);
+  });
+
+  it('mails the link when a student types only the part before "@"', async () => {
+    await createStudent();
+    await requestPasswordReset({ emailInput: 'jan.kowalski', ip: IP }, tick());
+
+    expect(outbox).toHaveLength(1);
+    expect(outbox[0]?.to).toBe(EMAIL);
+    expect(await prisma.passwordReset.count()).toBe(1);
+  });
+
+  it('still refuses a full address on another domain rather than rewriting it', async () => {
+    await createStudent();
+
+    // The completion must not turn "jan.kowalski@gmail.com" into a school
+    // address just because a domain is configured.
+    await expectHttpError(
+      requestPasswordReset({ emailInput: 'jan.kowalski@gmail.com', ip: IP }, tick()),
+      'domain_not_allowed',
+      400,
+    );
+    expect(outbox).toHaveLength(0);
+    expect(await prisma.passwordReset.count()).toBe(0);
   });
 });
 

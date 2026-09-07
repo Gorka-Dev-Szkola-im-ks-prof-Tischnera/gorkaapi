@@ -135,6 +135,66 @@ declare module 'oidc-provider' {
     };
   }
 
+  /**
+   * What an interaction policy check is handed. The same koa context the other
+   * hooks get, narrowed to the parts a check is allowed to look at.
+   */
+  export interface PolicyContext {
+    oidc: {
+      client: ClientInstance;
+      session: SessionInstance & { accountId?: string };
+      params: Record<string, unknown>;
+      result?: InteractionResult;
+      prompts: Set<string>;
+      promptPending(name: string): boolean;
+    };
+  }
+
+  export type PolicyCheckFn = (ctx: PolicyContext) => boolean | Promise<boolean>;
+  export type PolicyDetailsFn = (
+    ctx: PolicyContext,
+  ) => Record<string, unknown> | Promise<Record<string, unknown> | undefined> | undefined;
+
+  export class Check {
+    /** Truthy: this prompt is needed. */
+    static readonly REQUEST_PROMPT: true;
+    /** Falsy: nothing to ask. */
+    static readonly NO_NEED_TO_PROMPT: false;
+    constructor(
+      reason: string,
+      description: string,
+      error: string | PolicyCheckFn,
+      check?: PolicyCheckFn | PolicyDetailsFn,
+      details?: PolicyDetailsFn,
+    );
+    reason: string;
+    error?: string;
+  }
+
+  export class Prompt {
+    constructor(
+      info: { name: string; requestable?: boolean },
+      details?: Check | PolicyDetailsFn,
+      ...checks: Check[]
+    );
+    name: string;
+    requestable: boolean;
+  }
+
+  /** The ordered prompt list `interactionPolicy.base()` returns. */
+  export interface PromptList extends Array<Prompt> {
+    get(name: string): Prompt | undefined;
+    remove(name: string): void;
+    clear(): void;
+    add(prompt: Prompt, index?: number): void;
+  }
+
+  export const interactionPolicy: {
+    base(): PromptList;
+    Check: typeof Check;
+    Prompt: typeof Prompt;
+  };
+
   export interface ExtraClientMetadata {
     properties?: string[];
     validator?(
@@ -156,7 +216,10 @@ declare module 'oidc-provider' {
     features?: Record<string, Record<string, unknown>>;
     cookies?: Record<string, unknown>;
     ttl?: Record<string, number | ((...args: unknown[]) => number)>;
-    interactions?: { url?(ctx: unknown, interaction: InteractionDetails): Promise<string> | string };
+    interactions?: {
+      url?(ctx: unknown, interaction: InteractionDetails): Promise<string> | string;
+      policy?: Prompt[];
+    };
     findAccount?(ctx: unknown, sub: string, token?: unknown): Promise<Account | undefined>;
     clientBasedCORS?(ctx: unknown, origin: string, client: ClientInstance): boolean;
     issueRefreshToken?(ctx: unknown, client: ClientInstance, code: unknown): Promise<boolean> | boolean;

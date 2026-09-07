@@ -64,6 +64,8 @@ export const requestPasswordReset = async (
   input: { emailInput: string; ip: string },
   now: number = Date.now(),
 ): Promise<void> => {
+  // Completes the address first when the school has one domain, so the form
+  // can go on asking for just the part before "@", then applies the allowlist.
   const email = resolveSchoolEmail(input.emailInput);
 
   const limit = await consumeRateLimit(

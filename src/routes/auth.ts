@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { env } from '../config.js';
+import { soleDomain } from '../lib/email.js';
 import { errorText } from '../lib/error-text.js';
 import { HttpError, asyncHandler, clientIp } from '../lib/http.js';
 import { wantsHtml } from '../lib/negotiate.js';
@@ -66,8 +68,14 @@ export const authRouter = (): Router => {
     }),
   );
 
+  /** The locals the reset form needs, whether it is fresh, refused or sent. */
+  const forgotStep = (sent: boolean): Record<string, unknown> => ({
+    sent,
+    emailDomain: soleDomain(env().ALLOWED_EMAIL_DOMAINS),
+  });
+
   router.get('/forgot-password', (_req, res) => {
-    res.render('forgot-password', { error: null, sent: false });
+    res.render('forgot-password', { error: null, ...forgotStep(false) });
   });
 
   router.post(
@@ -82,14 +90,17 @@ export const authRouter = (): Router => {
         // A private address belongs back on the form with the reason. A rate
         // limit stays the error page's job, so its Retry-After header survives.
         if (!html || !(err instanceof HttpError) || err.status !== 400) throw err;
-        res.status(400).render('forgot-password', { error: errorText(req.t, err), sent: false });
+        res.status(400).render('forgot-password', {
+          error: errorText(req.t, err),
+          ...forgotStep(false),
+        });
         return;
       }
 
       req.log.info('password reset requested');
 
       if (html) {
-        res.render('forgot-password', { error: null, sent: true });
+        res.render('forgot-password', { error: null, ...forgotStep(true) });
         return;
       }
       // Deliberately the same answer whether or not the address is known.

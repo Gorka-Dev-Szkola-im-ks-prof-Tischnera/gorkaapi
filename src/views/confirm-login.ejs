@@ -1,0 +1,42 @@
+<%# The screen a signed-in student sees before an app is handed their account. %>
+<%# It is the whole point of confirm_login: the decision is made here, on a    %>
+<%# GorkaAPI page, not on a button belonging to whoever wants the identity.    %>
+<%- include('partials/head', { title: t('confirmLogin.headKicker') }) %>
+
+<div class="card">
+  <div class="card__head card__head--paper">
+    <span class="dots"><span></span><span></span><span></span></span>
+    <span class="kicker"><%= t('confirmLogin.headKicker') %></span>
+  </div>
+  <div class="card__body">
+    <% if (logoUrl) { %>
+      <img class="object object--sm" src="<%= logoUrl %>" alt="" width="62" height="62" />
+    <% } %>
+
+    <h2><%= t('confirmLogin.titlePrefix') %> <span class="mark"><%= clientName %></span>?</h2>
+
+    <% if (student) { %>
+      <p><%= t('confirmLogin.asYou') %></p>
+      <div class="chip-row">
+        <span class="chip"><%= student.displayName %></span>
+        <span class="chip"><%= student.username %></span>
+        <% if (student.class) { %><span class="chip"><%= student.class %></span><% } %>
+      </div>
+    <% } %>
+
+    <p class="hint"><%= t('confirmLogin.notYou') %></p>
+
+    <div class="btn-row">
+      <form method="post" action="/interaction/<%= uid %>/continue">
+        <button class="btn" type="submit"><%= t('confirmLogin.continue') %></button>
+      </form>
+      <form method="post" action="/interaction/<%= uid %>/abort">
+        <button class="btn-secondary btn-secondary--danger" type="submit">
+          <%= t('confirmLogin.cancel') %>
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/foot') %>

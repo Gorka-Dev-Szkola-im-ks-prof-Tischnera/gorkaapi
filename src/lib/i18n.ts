@@ -32,6 +32,8 @@ const pl: Dict = {
   'nav.signin': 'Zaloguj',
   'common.back': 'Wróć',
   'common.backToSignIn': 'Wróć do logowania',
+  // Szkolne adresy mają postać nazwisko.imie@domena, a domenę dopisuje serwer.
+  'email.placeholder': 'nazwisko.imie',
 
   // landing
   'landing.title': 'GorkaAPI — jedno konto, cała szkoła',
@@ -87,6 +89,8 @@ const pl: Dict = {
   'register.email.title': 'Twój szkolny e-mail',
   'register.email.help':
     'Musi kończyć się na {domains}. Żaden inny adres nie zadziała i nic nie wysyłamy nigdzie indziej.',
+  'register.email.helpOne':
+    'Wpisz tylko część przed @, czyli nazwisko.imie. Resztę, {domain}, dopisujemy za Ciebie. Nic nie wysyłamy pod inny adres.',
   'register.email.label': 'Szkolny e-mail',
   'register.email.submit': 'Wyślij mi kod',
   'register.email.have': 'Masz już konto?',
@@ -121,6 +125,15 @@ const pl: Dict = {
     'Nigdy nie zobaczy Twojego hasła. Dostęp cofniesz w każdej chwili w ustawieniach konta GorkaAPI.',
   'consent.allow': 'Zezwól',
   'consent.cancel': 'Anuluj',
+
+  // confirm_login
+  'confirmLogin.headKicker': 'potwierdź',
+  'confirmLogin.titlePrefix': 'Zalogować Cię do',
+  'confirmLogin.asYou': 'Zalogujesz się jako:',
+  'confirmLogin.notYou':
+    'To nie Ty albo nie klikałeś w nic takiego? Naciśnij „Nie teraz”. Nic nie zostanie przekazane.',
+  'confirmLogin.continue': 'Tak, zaloguj mnie',
+  'confirmLogin.cancel': 'Nie teraz',
 
   // scopes
   'scope.openid': 'Rozpoznać, że to Ty — po anonimowym numerze konta',
@@ -257,6 +270,9 @@ const en: Dict = {
   'nav.signin': 'Sign in',
   'common.back': 'Back',
   'common.backToSignIn': 'Back to sign in',
+  // School addresses are surname.firstname@domain, and the server adds the
+  // domain, so the field only ever asks for the first half.
+  'email.placeholder': 'surname.firstname',
 
   'landing.title': 'GorkaAPI — one account, the whole school',
   'landing.badge': 'One login for every student-built app',
@@ -309,6 +325,8 @@ const en: Dict = {
   'register.email.title': 'Your school email',
   'register.email.help':
     'It has to end in {domains}. No other address works, and nothing is sent anywhere else.',
+  'register.email.helpOne':
+    'Type only the part before @, so surname.firstname. We add the rest, {domain}, for you. Nothing is sent to any other address.',
   'register.email.label': 'School email',
   'register.email.submit': 'Send me a code',
   'register.email.have': 'Already have an account?',
@@ -342,6 +360,14 @@ const en: Dict = {
     'It will never see your password. You can revoke access at any time from your GorkaAPI account.',
   'consent.allow': 'Allow',
   'consent.cancel': 'Cancel',
+
+  'confirmLogin.headKicker': 'confirm',
+  'confirmLogin.titlePrefix': 'Sign you in to',
+  'confirmLogin.asYou': 'You will sign in as:',
+  'confirmLogin.notYou':
+    'Not you, or you did not click anything like this? Press "Not now". Nothing will be shared.',
+  'confirmLogin.continue': 'Yes, sign me in',
+  'confirmLogin.cancel': 'Not now',
 
   'scope.openid': 'Know that this is you, using an anonymous account number',
   'scope.profile': 'See your username and display name',

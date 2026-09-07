@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { env } from '../config.js';
-import { maskEmail } from '../lib/email.js';
+import { localPart, maskEmail, soleDomain } from '../lib/email.js';
 import { errorText } from '../lib/error-text.js';
 import { MAX_ATTEMPTS } from '../lib/codes.js';
 import { clearCookie, readCookie, setCookie } from '../lib/cookies.js';
@@ -61,12 +61,21 @@ const renderStepError = (
 export const registerRouter = (): Router => {
   const router = Router();
 
+  /** The locals the first step needs, whether it is fresh or replayed. */
+  const emailStep = (typed: string): Record<string, unknown> => {
+    const allowedDomains = env().ALLOWED_EMAIL_DOMAINS;
+    const domain = soleDomain(allowedDomains);
+    return {
+      allowedDomains,
+      emailDomain: domain,
+      // With one domain the field holds the part before "@", so a value
+      // coming back from a failed submit has to lose the domain again.
+      email: localPart(typed, allowedDomains),
+    };
+  };
+
   router.get('/register', (_req, res) => {
-    res.render('register-email', {
-      error: null,
-      email: '',
-      allowedDomains: env().ALLOWED_EMAIL_DOMAINS,
-    });
+    res.render('register-email', { error: null, ...emailStep('') });
   });
 
   router.post(
@@ -89,16 +98,7 @@ export const registerRouter = (): Router => {
         });
       } catch (err) {
         if (!html) throw err;
-        renderStepError(
-          req,
-          res,
-          'register-email',
-          {
-                  email: body.email,
-            allowedDomains: env().ALLOWED_EMAIL_DOMAINS,
-          },
-          err,
-        );
+        renderStepError(req, res, 'register-email', emailStep(body.email), err);
       }
     }),
   );
