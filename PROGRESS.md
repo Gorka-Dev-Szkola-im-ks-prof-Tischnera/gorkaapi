@@ -171,3 +171,35 @@ Bugs found while doing the above, each fixed:
   revealed: an unknown school address gets the same silent success and is charged
   the same rate limit, and `error.invalid_reset_token` now has a Polish entry, so
   a spent link no longer explains itself in English on an otherwise Polish page.
+- **Creating an account no longer drops the authorization request.** "Załóż
+  konto" on an app's sign-in prompt was a one-way door: registration ended on
+  `/account`, and the app that sent the student sat waiting for an answer
+  nobody could send it any more. The link now carries
+  `?returnTo=/interaction/<uid>`, `/register` parks that path in
+  `gorka_reg_return` (scoped to `/register`, and it lives exactly as long as an
+  interaction does, both sized from the same exported TTL), and the last step
+  redirects there rather than to `/account`. The session it started on the way
+  out is what carries the interaction on, through the branch that already
+  handled a student who was signed in all along, and the request stops on
+  `confirm_login`. That is the right place for it to stop: nothing in the three
+  registration steps names the app, so the confirmation is the first screen
+  that tells the student who is about to be handed the account they have just
+  made. The first registration step links back to `/login` with the same path
+  attached, so "I do have an account after all" is not a second dead end.
+
+  Where a `?returnTo=` may point is now decided in one place,
+  `src/lib/return-to.ts`, instead of in each route: paths on this site only,
+  and `//evil.example` and `/\evil.example` are both refused because a browser
+  resolves both of them to somebody else's origin.
+
+  142 tests pass. The new one walks the whole thing: `/authorize` with no
+  account in the database at all, the create-account link off the login page,
+  all three registration steps with the code read out of the captured mail, the
+  confirmation screen naming both the app and the account that did not exist a
+  minute ago, and then the redirect chain out to the client, whose code
+  exchanges for a matching `/userinfo`. Pointing the last step back at
+  `/account` makes it fail, so it is testing the fix and not the plumbing. A
+  second test starts a registration from a prompt, abandons it, starts another
+  from the front page, and asserts that one still ends on `/account`: a stale
+  cookie must not hijack a registration that was nobody's request.
+

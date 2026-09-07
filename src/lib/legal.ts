@@ -349,6 +349,12 @@ const pl: Record<LegalSlug, LegalDoc> = {
                 'Pamiętają jedno trwające logowanie: z której aplikacji przyszedłeś i dokąd wrócić po podaniu hasła lub wyrażeniu zgody.',
               life: 'do 30 minut, kasowane po zakończeniu logowania',
             },
+            {
+              name: 'gorka_reg, gorka_reg_return',
+              purpose:
+                'Prowadzą przez zakładanie konta: pierwsze pamięta, że kod z maila się zgadzał, drugie — do której aplikacji wrócić, gdy konto już istnieje.',
+              life: 'do 30 minut, kasowane w chwili założenia konta',
+            },
           ),
         ],
       },
@@ -756,6 +762,12 @@ const en: Record<LegalSlug, LegalDoc> = {
               purpose:
                 'Remember one sign-in in progress: which app you came from and where to return after you type your password or give consent.',
               life: 'up to 30 minutes, cleared when the sign-in finishes',
+            },
+            {
+              name: 'gorka_reg, gorka_reg_return',
+              purpose:
+                'Carry you through creating an account: the first remembers that the code from your mail checked out, the second which app to return to once the account exists.',
+              life: 'up to 30 minutes, cleared the moment the account exists',
             },
           ),
         ],

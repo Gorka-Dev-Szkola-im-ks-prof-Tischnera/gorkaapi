@@ -37,7 +37,10 @@
       <button class="btn" type="submit"><%= t('register.email.submit') %></button>
     </form>
 
-    <p class="hint"><%= t('register.email.have') %> <a href="/login"><%= t('login.submit') %></a>.</p>
+    <%# signInHref carries whatever sent the student here, so someone who came
+        from an app's sign-in prompt and turns out to have an account already
+        goes back into that same request rather than to their account page. %>
+    <p class="hint"><%= t('register.email.have') %> <a href="<%= signInHref %>"><%= t('login.submit') %></a>.</p>
   </div>
 </div>
 

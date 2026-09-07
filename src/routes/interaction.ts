@@ -4,6 +4,7 @@ import { prisma } from '../db.js';
 import { allowFormActionTo, redirectOrigins } from '../lib/csp.js';
 import { errorText } from '../lib/error-text.js';
 import { asyncHandler, clientIp } from '../lib/http.js';
+import { registerHref } from '../lib/return-to.js';
 import { CONFIRM_RESULT } from '../oidc/policy.js';
 import { describeScopes } from '../oidc/scopes.js';
 import { oidcProvider } from '../oidc/provider.js';
@@ -60,6 +61,12 @@ export const interactionRouter = (): Router => {
           identifier: '',
           returnTo: '',
           action: `/interaction/${details.uid}/login`,
+          // A student with no account yet leaves for the registration flow,
+          // and this is what brings them back: the last step redirects here,
+          // where the session it just started finishes the interaction and the
+          // app gets its student. Without it registering ends on /account and
+          // the app is left waiting for an answer that never comes.
+          registerHref: registerHref(`/interaction/${details.uid}`),
         });
         return;
       }
@@ -130,6 +137,7 @@ export const interactionRouter = (): Router => {
           identifier: typeof req.body?.identifier === 'string' ? req.body.identifier : '',
           returnTo: '',
           action: `/interaction/${details.uid}/login`,
+          registerHref: registerHref(`/interaction/${details.uid}`),
         });
       };
 

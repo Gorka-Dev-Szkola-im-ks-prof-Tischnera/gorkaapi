@@ -101,6 +101,25 @@ Chrome drops the last hop silently: the login succeeds, and the window just sits
 there. `src/lib/csp.ts` is the one place that widens the directive, and it only
 ever adds origins that are already registered for the client being signed in to.
 
+### Signing up in the middle of an authorization request
+
+Plenty of students meet GorkaAPI for the first time on an app's sign-in prompt,
+so "Załóż konto" there has to be part of the request rather than a way out of
+it. The link carries `?returnTo=/interaction/<uid>`, `/register` parks that
+path in the `gorka_reg_return` cookie for as long as an interaction lives, and
+the last step of registration redirects to it instead of to `/account`. From
+there `/interaction/<uid>` finds the session registration just started and
+carries the request on, so nobody is asked for the password they chose ten
+seconds ago. What they do still see is `confirm_login`, which is the point:
+registration never names the app, so that screen is the first time the student
+is told who is about to be handed the account they have just made. The link
+back to `/login` from the first step carries the same path, for a student who
+turns out to have an account already.
+
+Only paths on this site are ever followed, so `?returnTo=` cannot bounce anyone
+off to another origin. Nothing about this is specific to registration: any page
+that takes a `?returnTo=` uses the same rule, in `src/lib/return-to.ts`.
+
 ## Scripts
 
 | Script                  | What it does                                        |

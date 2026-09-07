@@ -6,6 +6,7 @@ import { errorText } from '../lib/error-text.js';
 import { HttpError, asyncHandler, clientIp } from '../lib/http.js';
 import { wantsHtml } from '../lib/negotiate.js';
 import { MIN_PASSWORD_LENGTH } from '../lib/password.js';
+import { registerHref, safeReturnTo } from '../lib/return-to.js';
 import { startSession } from '../lib/session.js';
 import { authenticate, completePasswordReset, requestPasswordReset } from '../services/auth.js';
 
@@ -22,16 +23,19 @@ const resetBody = z.object({
   password: z.string().min(MIN_PASSWORD_LENGTH),
 });
 
-/** Only same-origin paths, so ?returnTo= cannot bounce anyone off-site. */
-const safeReturnTo = (value: string | undefined): string =>
-  value && value.startsWith('/') && !value.startsWith('//') ? value : '/account';
-
 export const authRouter = (): Router => {
   const router = Router();
 
   router.get('/login', (req, res) => {
-    const returnTo = safeReturnTo(typeof req.query.returnTo === 'string' ? req.query.returnTo : undefined);
-    res.render('login', { error: null, identifier: '', returnTo, action: '/login', appName: null });
+    const returnTo = safeReturnTo(req.query.returnTo);
+    res.render('login', {
+      error: null,
+      identifier: '',
+      returnTo,
+      action: '/login',
+      appName: null,
+      registerHref: registerHref(returnTo),
+    });
   });
 
   router.post(
@@ -63,6 +67,7 @@ export const authRouter = (): Router => {
           identifier: body.identifier,
           returnTo,
           action: '/login',
+          registerHref: registerHref(returnTo),
         });
       }
     }),
