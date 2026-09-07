@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.js';
+import { allowFormActionTo, redirectOrigins } from '../lib/csp.js';
 import { errorText } from '../lib/error-text.js';
 import { asyncHandler, clientIp } from '../lib/http.js';
 import { describeScopes } from '../oidc/scopes.js';
@@ -36,6 +37,10 @@ export const interactionRouter = (): Router => {
       const clientId = String(details.params.client_id ?? '');
       const client = await prisma.oAuthClient.findUnique({ where: { clientId } });
       const clientName = client?.name ?? clientId;
+
+      // Both pages below end in a form whose submission finishes at the
+      // client's redirect_uri. Without this the browser refuses that last hop.
+      allowFormActionTo(res, redirectOrigins(client?.redirectUris ?? []));
 
       if (details.prompt.name === 'login') {
         // Already signed in to GorkaAPI itself: no reason to ask twice.
@@ -90,9 +95,19 @@ export const interactionRouter = (): Router => {
       const details = await provider.interactionDetails(req, res);
       const body = loginBody.safeParse(req.body);
 
-      const rerender = (message: string): void => {
+      /**
+       * The same page again, with the message on it. It carries the form a
+       * second time, so it needs the same widened form-action as the first
+       * render, and the same heading: a student who mistyped their password
+       * must not see the app they are signing in to disappear from the page.
+       */
+      const rerender = async (message: string): Promise<void> => {
+        const clientId = String(details.params.client_id ?? '');
+        const client = await prisma.oAuthClient.findUnique({ where: { clientId } });
+        allowFormActionTo(res, redirectOrigins(client?.redirectUris ?? []));
+
         res.status(401).render('login', {
-          appName: null,
+          appName: client?.name ?? (clientId || null),
           error: message,
           identifier: typeof req.body?.identifier === 'string' ? req.body.identifier : '',
           returnTo: '',
@@ -101,7 +116,7 @@ export const interactionRouter = (): Router => {
       };
 
       if (!body.success) {
-        rerender(req.t('error.fillBoth'));
+        await rerender(req.t('error.fillBoth'));
         return;
       }
 
@@ -119,7 +134,7 @@ export const interactionRouter = (): Router => {
           { mergeWithLastSubmission: false },
         );
       } catch (err) {
-        rerender(errorText(req.t, err));
+        await rerender(errorText(req.t, err));
       }
     }),
   );

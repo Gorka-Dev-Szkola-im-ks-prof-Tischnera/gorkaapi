@@ -84,6 +84,14 @@ secret is printed once and only its argon2 hash is stored. Re-running the
 command is safe: it replaces the secret, the name and the whole redirect URI
 list, and leaves the client marked first party either way.
 
+The redirect URIs have a second job. Signing in is a form POST, and the browser
+holds the whole redirect chain that follows it against the `form-action` of the
+page the form was on, so the login and consent pages name the requesting
+client's redirect origins in their own Content-Security-Policy. Without that
+Chrome drops the last hop silently: the login succeeds, and the window just sits
+there. `src/lib/csp.ts` is the one place that widens the directive, and it only
+ever adds origins that are already registered for the client being signed in to.
+
 ## Scripts
 
 | Script                  | What it does                                        |

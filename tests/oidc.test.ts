@@ -440,3 +440,94 @@ describe('first-party clients', () => {
     expect(await afterLogin.text()).toContain('Zezwól');
   });
 });
+
+/**
+ * Chrome enforces `form-action` on every hop of a form submission's redirect
+ * chain, and the chain that starts on these pages ends at the client's
+ * `redirect_uri`. When the directive did not name that origin the browser
+ * aborted the last hop with no error on screen: the student pressed "sign in",
+ * the provider completed the login, and the popup sat on the login page. The
+ * second press then reported an expired request, because the first had already
+ * spent the interaction, and only starting the whole flow again worked.
+ */
+describe('form-action on the pages that end an authorization request', () => {
+  const formAction = (response: Response): string => {
+    const header = response.headers.get('content-security-policy') ?? '';
+    return (
+      header
+        .split(';')
+        .map((directive) => directive.trim())
+        .find((directive) => directive.toLowerCase().startsWith('form-action')) ?? ''
+    );
+  };
+
+  it('names the client redirect origin on the login page', async () => {
+    await createStudent();
+    await createClient();
+    const jar = new CookieJar();
+
+    const authorize = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+    expect(authorize.status).toBe(200);
+    expect(formAction(authorize)).toBe("form-action 'self' http://localhost:3001");
+  });
+
+  it('names it again when the password was wrong, so the retry still works', async () => {
+    await createStudent();
+    await createClient();
+    const jar = new CookieJar();
+
+    const authorize = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+    const interactionPath = new URL(authorize.url).pathname;
+
+    const failed = await jar.fetch(
+      `${server.url}${interactionPath}/login`,
+      form({ identifier: 'jank', password: 'not the password' }),
+    );
+    expect(failed.status).toBe(401);
+    expect(formAction(failed)).toBe("form-action 'self' http://localhost:3001");
+    // The app being signed in to must not vanish from the heading on a retry.
+    expect(await failed.text()).toContain('Test Client');
+  });
+
+  it('names it on the consent page, which is where Allow lives', async () => {
+    await createStudent();
+    await createClient({ isFirstParty: false });
+    const jar = new CookieJar();
+
+    const authorize = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+    const interactionPath = new URL(authorize.url).pathname;
+
+    const consent = await jar.follow(
+      `${server.url}${interactionPath}/login`,
+      form({ identifier: 'jank', password: TEST_PASSWORD }),
+    );
+    expect(await consent.text()).toContain('Zezwól');
+    expect(formAction(consent)).toBe("form-action 'self' http://localhost:3001");
+  });
+
+  it('lists every registered redirect origin once', async () => {
+    await createStudent();
+    await createClient({
+      redirectUris: [
+        'http://localhost:3001/callback',
+        'http://localhost:3001/other/callback',
+        'https://app.example/callback',
+      ],
+    });
+    const jar = new CookieJar();
+
+    const params = baseParams(pkce().challenge);
+    const authorize = await jar.follow(authorizeUrl(params));
+    expect(formAction(authorize)).toBe(
+      "form-action 'self' http://localhost:3001 https://app.example",
+    );
+  });
+
+  it('leaves the pages that are only ours alone', async () => {
+    const login = await fetch(`${server.url}/login`);
+    expect(formAction(login)).toBe("form-action 'self'");
+
+    const register = await fetch(`${server.url}/register`);
+    expect(formAction(register)).toBe("form-action 'self'");
+  });
+});
