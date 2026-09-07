@@ -1,7 +1,8 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '../src/db.js';
 import { resetDatabase } from './helpers/db.js';
 import { TEST_PASSWORD, basicAuth, createClient, createStudent, pkce } from './helpers/fixtures.js';
+import { captureMail, codeFrom, restoreMail, type Outbox } from './helpers/mail.js';
 import { CookieJar, form, startTestServer, type TestServer } from './helpers/server.js';
 
 let server: TestServer;
@@ -682,5 +683,151 @@ describe('confirming a sign-in the session answered on its own', () => {
     }
     expect(location.origin + location.pathname).toBe(REDIRECT_URI);
     expect(location.searchParams.get('code')).toBeTruthy();
+  });
+});
+
+/**
+ * A student sent to GorkaAPI by an app is often a student who has no GorkaAPI
+ * account yet, so "create an account" is part of the authorization request and
+ * not a way out of it. The request has to survive all three registration steps
+ * and come back to the student as the confirmation screen, or the app is left
+ * waiting for an answer that the student, now sitting on their new account
+ * page, has no way to send.
+ */
+describe('registering from a sign-in prompt', () => {
+  const NEW_EMAIL = 'nowa.uczennica@school.pl';
+  const profile = {
+    username: 'nowa',
+    password: TEST_PASSWORD,
+    displayName: 'Nowa Uczennica',
+    class: '1a',
+  };
+
+  let outbox: Outbox;
+
+  beforeEach(() => {
+    outbox = captureMail();
+  });
+
+  afterEach(() => restoreMail());
+
+  it('hands the brand new account to the app that asked for it', async () => {
+    const { secret } = await createClient({ isFirstParty: true });
+    const { verifier, challenge } = pkce();
+    const jar = new CookieJar();
+
+    // 1. The app sends someone who has no account at all.
+    const authorize = await jar.follow(authorizeUrl(baseParams(challenge)));
+    const interactionPath = new URL(authorize.url).pathname;
+    const loginPage = await authorize.text();
+
+    // 2. The way out of the login page carries the request with it.
+    const createHref = /<a href="(\/register[^"]*)"/.exec(loginPage)?.[1];
+    expect(createHref).toBe(`/register?returnTo=${encodeURIComponent(interactionPath)}`);
+
+    const registerPage = await jar.follow(`${server.url}${createHref}`);
+    expect(registerPage.status).toBe(200);
+    // The jar below ignores cookie paths, so the scoping is asserted here: the
+    // cookie has to reach /register/complete and nowhere else.
+    const parked = registerPage.headers
+      .getSetCookie()
+      .find((cookie) => cookie.startsWith('gorka_reg_return='));
+    expect(parked).toContain('Path=/register');
+
+    // 3. The three steps, exactly as a student walks them.
+    const afterEmail = await jar.follow(`${server.url}/register/email`, form({ email: NEW_EMAIL }));
+    expect(afterEmail.status).toBe(200);
+
+    const afterCode = await jar.fetch(
+      `${server.url}/register/verify`,
+      form({ email: NEW_EMAIL, code: codeFrom(outbox[0]!) }),
+    );
+    expect(afterCode.status).toBe(303);
+
+    const complete = await jar.fetch(`${server.url}/register/complete`, form(profile));
+
+    // 4. Back into the interaction rather than onto /account, and the request
+    //    picks itself up from the session registration just started. It stops
+    //    at confirm_login, which is right: nothing in the three steps behind
+    //    the student named the app, so this is the first screen that tells
+    //    them who is about to be handed the account they have just made.
+    expect(complete.status).toBe(303);
+    expect(complete.headers.get('location')).toBe(interactionPath);
+
+    const confirmPage = await jar.follow(`${server.url}${interactionPath}`);
+    expect(confirmPage.status).toBe(200);
+    const shown = await confirmPage.text();
+    expect(shown).toContain('Tak, zaloguj mnie');
+    expect(shown).toContain('Test Client');
+    expect(shown).toContain('Nowa Uczennica');
+
+    // 5. Pressing it finishes an authorization request that was started
+    //    before this account existed.
+    const confirmPath = new URL(confirmPage.url).pathname;
+    const confirmed = await jar.fetch(`${server.url}${confirmPath}/continue`, form({}));
+    expect(confirmed.status).toBe(303);
+
+    let location = new URL(confirmed.headers.get('location')!, server.url);
+    while (location.origin === server.url) {
+      const next = await jar.fetch(location.toString());
+      if (next.status < 300 || next.status >= 400) {
+        throw new Error(`registration stalled at ${location.pathname} with ${next.status}`);
+      }
+      location = new URL(next.headers.get('location')!, server.url);
+    }
+
+    expect(location.origin + location.pathname).toBe(REDIRECT_URI);
+    expect(location.searchParams.get('state')).toBe('state-123');
+    const code = location.searchParams.get('code');
+    expect(code).toBeTruthy();
+
+    // 6. And the code is worth the same as one from any other sign-in.
+    const tokenResponse = await fetch(`${server.url}/token`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded',
+        authorization: basicAuth('test-client', secret),
+      },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code: code!,
+        redirect_uri: REDIRECT_URI,
+        code_verifier: verifier,
+      }).toString(),
+    });
+    expect(tokenResponse.status).toBe(200);
+    const tokens = (await tokenResponse.json()) as Record<string, string>;
+
+    const userinfo = await fetch(`${server.url}/userinfo`, {
+      headers: { authorization: `Bearer ${tokens.access_token}` },
+    });
+    expect(userinfo.status).toBe(200);
+    expect(await userinfo.json()).toMatchObject({
+      username: 'nowa',
+      displayName: 'Nowa Uczennica',
+      email: NEW_EMAIL,
+      email_verified: true,
+      class: '1a',
+    });
+  });
+
+  it('forgets a request the student walked away from', async () => {
+    const jar = new CookieJar();
+
+    // One registration entered from an app's prompt and abandoned, then a
+    // second one started from the front page. The second must not inherit the
+    // first one's destination: that request is somebody else's, or long gone.
+    await jar.follow(`${server.url}/register?returnTo=%2Finteraction%2Fabandoned`);
+    await jar.follow(`${server.url}/register`);
+
+    await jar.follow(`${server.url}/register/email`, form({ email: NEW_EMAIL }));
+    await jar.fetch(
+      `${server.url}/register/verify`,
+      form({ email: NEW_EMAIL, code: codeFrom(outbox[0]!) }),
+    );
+
+    const complete = await jar.fetch(`${server.url}/register/complete`, form(profile));
+    expect(complete.status).toBe(303);
+    expect(complete.headers.get('location')).toBe('/account');
   });
 });
