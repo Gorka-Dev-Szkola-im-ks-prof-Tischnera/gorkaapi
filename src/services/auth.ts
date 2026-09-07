@@ -2,7 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { Student } from '@prisma/client';
 import { env } from '../config.js';
 import { prisma } from '../db.js';
-import { completeSchoolEmail, normaliseEmail } from '../lib/email.js';
+import { normaliseEmail } from '../lib/email.js';
 import { HttpError, badRequest, tooManyRequests, unauthorized } from '../lib/http.js';
 import { mailer, passwordResetEmail } from '../lib/mailer.js';
 import { checkPasswordStrength, hashPassword, verifyPassword } from '../lib/password.js';
@@ -12,6 +12,9 @@ import {
   consumeRateLimit,
   rateLimitMessage,
 } from '../lib/ratelimit.js';
+// Registration owns the rule for what counts as a school address, and a reset
+// has to apply the same one: every account was created through that gate.
+import { resolveSchoolEmail } from './registration.js';
 
 export const RESET_TTL_MS = 30 * 60 * 1000;
 
@@ -49,28 +52,39 @@ export const authenticate = async (
 const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 
 /**
- * Always reports success. Telling a caller whether an address is registered
- * would turn this endpoint into an account directory for the whole school.
+ * Mails a one-time reset link to the school address on the account.
+ *
+ * Whether that address is registered is never revealed: an unknown address
+ * gets the same silent success, so the endpoint cannot be walked to build a
+ * directory of the school. A non-school address is a different matter and is
+ * refused out loud, because no account can ever live on one and the allowed
+ * domains are public policy rather than a secret.
  */
 export const requestPasswordReset = async (
   input: { emailInput: string; ip: string },
   now: number = Date.now(),
 ): Promise<void> => {
-  // The form asks for the part before "@" when the school has one domain, so
-  // complete it here the same way registration does.
-  const email = normaliseEmail(completeSchoolEmail(input.emailInput, env().ALLOWED_EMAIL_DOMAINS));
+  // Completes the address first when the school has one domain, so the form
+  // can go on asking for just the part before "@", then applies the allowlist.
+  const email = resolveSchoolEmail(input.emailInput);
 
   const limit = await consumeRateLimit(
     'password:reset',
-    [email ?? input.emailInput.toLowerCase(), input.ip],
+    [email, input.ip],
     REGISTRATION_SEND_RULES,
     now,
   );
   if (!limit.allowed) throw tooManyRequests(rateLimitMessage(limit.rule), limit.retryAfterSeconds);
-  if (!email) return;
 
   const student = await prisma.student.findUnique({ where: { email } });
   if (!student) return;
+
+  // Only the newest link may be used; asking again retires the older ones, so
+  // five requests do not leave five working links sitting in an inbox.
+  await prisma.passwordReset.updateMany({
+    where: { studentId: student.id, consumedAt: null },
+    data: { consumedAt: new Date(now) },
+  });
 
   const token = randomBytes(32).toString('base64url');
   await prisma.passwordReset.create({
@@ -81,6 +95,7 @@ export const requestPasswordReset = async (
     },
   });
 
+  // The token travels in the link and is never stored: only its SHA-256 is.
   const url = `${env().ISSUER_URL}/reset-password?token=${encodeURIComponent(token)}`;
   await mailer().send({ to: student.email, ...passwordResetEmail(url) });
 };
@@ -109,9 +124,15 @@ export const completePasswordReset = async (
   }
 
   const passwordHash = await hashPassword(input.password);
-  const [, student] = await prisma.$transaction([
+  const [, , student] = await prisma.$transaction([
     prisma.passwordReset.update({
       where: { id: record.id },
+      data: { consumedAt: new Date(now) },
+    }),
+    // Changing the password retires every other link for that student, so an
+    // older mail still in the inbox cannot undo the change a minute later.
+    prisma.passwordReset.updateMany({
+      where: { studentId: record.studentId, consumedAt: null },
       data: { consumedAt: new Date(now) },
     }),
     prisma.student.update({

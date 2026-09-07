@@ -205,8 +205,11 @@ const pl: Dict = {
     'To żądanie logowania nie jest już ważne. Mogło zostać już dokończone albo wisiało zbyt długo. Zacznij od nowa z aplikacji, do której się logowałeś.',
   'error.cannotContinue': 'Nie można kontynuować',
   'error.signInAgain': 'Zaloguj się jeszcze raz.',
-  'error.domain_not_allowed': 'Rejestrować mogą się tylko adresy szkolne. Dozwolone domeny: {domains}.',
+  // Shown on registration and on the password reset form, so it says nothing
+  // about registering in particular.
+  'error.domain_not_allowed': 'Tylko adresy szkolne. Dozwolone domeny: {domains}.',
   'error.invalid_email': 'To nie wygląda na adres e-mail.',
+  'error.invalid_reset_token': 'Ten link do resetu już nie działa. Poproś o nowy.',
   'error.email_taken': 'Ten adres ma już konto. Zaloguj się.',
   'error.username_taken': 'Ta nazwa użytkownika jest zajęta.',
   'error.invalid_code': 'Zły kod. Zostały {left} próby.',
@@ -431,8 +434,11 @@ const en: Dict = {
     'That sign-in request is no longer valid. It may have been completed already, or left open too long. Start again from the app you were signing in to.',
   'error.cannotContinue': 'Cannot continue',
   'error.signInAgain': 'Sign in again.',
-  'error.domain_not_allowed': 'Only school addresses can register. Allowed domains: {domains}.',
+  // Shown on registration and on the password reset form, so it says nothing
+  // about registering in particular.
+  'error.domain_not_allowed': 'School addresses only. Allowed domains: {domains}.',
   'error.invalid_email': 'That does not look like an email address.',
+  'error.invalid_reset_token': 'That reset link is no longer valid. Ask for a new one.',
   'error.email_taken': 'That address already has an account. Sign in instead.',
   'error.username_taken': 'That username is taken.',
   'error.invalid_code': 'Wrong code. {left} attempts left.',
