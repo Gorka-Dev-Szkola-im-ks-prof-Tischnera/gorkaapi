@@ -32,6 +32,41 @@ describe('every template compiles', () => {
   });
 });
 
+/**
+ * The school email field is the one piece of markup that changes shape with
+ * the configuration, and the page it sits on has no script to fall back on,
+ * so both shapes are rendered here rather than trusted.
+ */
+describe('the school email field', () => {
+  const render = (domain: string | null): string =>
+    ejs.render(
+      readFileSync(join(VIEWS, 'partials/email-field.ejs'), 'utf8'),
+      {
+        t: (key: string) => key,
+        id: 'email',
+        name: 'email',
+        label: 'School email',
+        value: '',
+        domain,
+      },
+      { filename: join(VIEWS, 'partials/email-field.ejs') },
+    );
+
+  it('prints the one domain beside the box and asks only for the local part', () => {
+    const html = render('lo2rabka.nowotarski.edu.pl');
+    expect(html).toContain('@lo2rabka.nowotarski.edu.pl');
+    expect(html).toContain('placeholder="email.placeholder"');
+    expect(html).toContain('aria-describedby="email-domain"');
+    expect(html).toContain('type="text"');
+  });
+
+  it('falls back to a whole address when several domains are allowed', () => {
+    const html = render(null);
+    expect(html).toContain('type="email"');
+    expect(html).not.toContain('combo');
+  });
+});
+
 describe('every page renders', () => {
   let server: TestServer;
 
