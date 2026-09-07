@@ -531,3 +531,156 @@ describe('form-action on the pages that end an authorization request', () => {
     expect(formAction(register)).toBe("form-action 'self'");
   });
 });
+
+/**
+ * The screen that stands between "a page pointed a window at /authorize" and
+ * "an app has this student's identity". Before it existed, a student with a
+ * session here signed in to a first-party app with nothing on screen at all.
+ */
+describe('confirming a sign-in the session answered on its own', () => {
+  /** Runs one whole authorization, leaving the session cookie in the jar. */
+  const signInOnce = async (jar: CookieJar): Promise<URL> => {
+    const authorize = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+    const interactionPath = new URL(authorize.url).pathname;
+    const afterLogin = await jar.fetch(
+      `${server.url}${interactionPath}/login`,
+      form({ identifier: 'jank', password: TEST_PASSWORD }),
+    );
+
+    let location = new URL(afterLogin.headers.get('location')!, server.url);
+    while (location.origin === server.url) {
+      const next = await jar.fetch(location.toString());
+      if (next.status < 300 || next.status >= 400) {
+        throw new Error(`stopped on a page at ${location.pathname}`);
+      }
+      location = new URL(next.headers.get('location')!, server.url);
+    }
+    return location;
+  };
+
+  it('does not ask again when the password was just typed', async () => {
+    await createStudent();
+    await createClient({ isFirstParty: true });
+    const jar = new CookieJar();
+
+    const landed = await signInOnce(jar);
+    expect(landed.origin + landed.pathname).toBe(REDIRECT_URI);
+    expect(landed.searchParams.get('code')).toBeTruthy();
+  });
+
+  it('asks before handing the account over on the next authorization', async () => {
+    await createStudent();
+    await createClient({ isFirstParty: true });
+    const jar = new CookieJar();
+    await signInOnce(jar);
+
+    // The session alone used to carry this the whole way to the client.
+    const second = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+    expect(second.status).toBe(200);
+    expect(new URL(second.url).pathname).toMatch(/^\/interaction\//);
+
+    const page = await second.text();
+    expect(page).toContain('Tak, zaloguj mnie');
+    expect(page).toContain('Test Client');
+    expect(page).toContain('Jan Kowalski');
+  });
+
+  it('goes through once the student presses the button', async () => {
+    const student = await createStudent();
+    const { secret } = await createClient({ isFirstParty: true });
+    const jar = new CookieJar();
+    await signInOnce(jar);
+
+    const { verifier, challenge } = pkce();
+    const second = await jar.follow(authorizeUrl(baseParams(challenge)));
+    const interactionPath = new URL(second.url).pathname;
+
+    const confirmed = await jar.fetch(`${server.url}${interactionPath}/continue`, form({}));
+    expect(confirmed.status).toBe(303);
+
+    let location = new URL(confirmed.headers.get('location')!, server.url);
+    while (location.origin === server.url) {
+      const next = await jar.fetch(location.toString());
+      if (next.status < 300 || next.status >= 400) {
+        throw new Error(`stopped on a page at ${location.pathname}`);
+      }
+      location = new URL(next.headers.get('location')!, server.url);
+    }
+
+    expect(location.origin + location.pathname).toBe(REDIRECT_URI);
+    const code = location.searchParams.get('code');
+    expect(code).toBeTruthy();
+
+    // The code minted this way has to be worth exactly what the first one was.
+    const tokenResponse = await fetch(`${server.url}/token`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded',
+        authorization: basicAuth('test-client', secret),
+      },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code: code!,
+        redirect_uri: REDIRECT_URI,
+        code_verifier: verifier,
+      }).toString(),
+    });
+    expect(tokenResponse.status).toBe(200);
+    const tokens = (await tokenResponse.json()) as Record<string, string>;
+    const payload = JSON.parse(
+      Buffer.from(tokens.id_token!.split('.')[1]!, 'base64url').toString('utf8'),
+    ) as Record<string, unknown>;
+    expect(payload.sub).toBe(student.id);
+  });
+
+  it('sends the app away empty handed when the student says no', async () => {
+    await createStudent();
+    await createClient({ isFirstParty: true });
+    const jar = new CookieJar();
+    await signInOnce(jar);
+
+    const second = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+    const interactionPath = new URL(second.url).pathname;
+
+    const aborted = await jar.fetch(`${server.url}${interactionPath}/abort`, form({}));
+    let location = new URL(aborted.headers.get('location')!, server.url);
+    while (location.origin === server.url) {
+      const next = await jar.fetch(location.toString());
+      location = new URL(next.headers.get('location')!, server.url);
+    }
+
+    expect(location.origin + location.pathname).toBe(REDIRECT_URI);
+    expect(location.searchParams.get('error')).toBe('access_denied');
+    expect(location.searchParams.get('code')).toBeNull();
+  });
+
+  it('lets the consent screen stand in for it, so an app is never approved twice in a row', async () => {
+    await createStudent();
+    await createClient({ isFirstParty: false });
+    const jar = new CookieJar();
+
+    const authorize = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+    const interactionPath = new URL(authorize.url).pathname;
+    const consent = await jar.follow(
+      `${server.url}${interactionPath}/login`,
+      form({ identifier: 'jank', password: TEST_PASSWORD }),
+    );
+    expect(await consent.text()).toContain('Zezwól');
+
+    const consentPath = new URL(consent.url).pathname;
+    const approve = await jar.fetch(`${server.url}${consentPath}/confirm`, form({}));
+
+    // Straight to the client: pressing Zezwól is the confirmation, so the
+    // confirm screen must not appear behind it.
+    let location = new URL(approve.headers.get('location')!, server.url);
+    while (location.origin === server.url) {
+      const next = await jar.fetch(location.toString());
+      if (next.status < 300 || next.status >= 400) {
+        throw new Error(`stopped on a page at ${location.pathname}`);
+      }
+      location = new URL(next.headers.get('location')!, server.url);
+    }
+    expect(location.origin + location.pathname).toBe(REDIRECT_URI);
+    expect(location.searchParams.get('code')).toBeTruthy();
+  });
+});

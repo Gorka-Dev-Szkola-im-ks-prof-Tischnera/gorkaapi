@@ -70,6 +70,15 @@ product. Asking a student to approve GorkaAPI reading their own GorkaAPI
 account is a button with nothing behind it. Anything somebody else wrote keeps
 the screen.
 
+What it never skips is the confirmation. A student who already has a session
+here would otherwise go from a click on someone else's page to an app holding
+their identity without seeing a single GorkaAPI screen, so `confirm_login` in
+`src/oidc/policy.ts` puts one in front of it: this app, this account, continue
+or cancel. It stands down only when the student has just made the same decision
+on another of our pages, by typing their password on the login screen or by
+pressing "Zezwól" on the consent screen, so a sign-in is one screen long and
+never two in a row.
+
 Seed one, with as many redirect URIs as it needs:
 
 ```bash

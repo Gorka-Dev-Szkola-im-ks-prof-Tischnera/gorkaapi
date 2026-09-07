@@ -4,6 +4,7 @@ import { env, loadJwksFromEnv } from '../config.js';
 import { prisma } from '../db.js';
 import { logger } from '../logger.js';
 import { prismaAdapter } from './adapter.js';
+import { buildPolicy } from './policy.js';
 import { SCOPE_CLAIMS, SUPPORTED_SCOPES } from './scopes.js';
 
 const MINUTE = 60;
@@ -43,6 +44,11 @@ const buildProvider = (): Provider => {
       revocation: '/token/revocation',
       introspection: '/token/introspection',
     },
+
+    // The library's prompts plus our own confirmation screen. See policy.ts:
+    // a signed-in student must still press a button on a GorkaAPI page before
+    // an app is handed their identity.
+    interactions: { policy: buildPolicy() },
 
     // Authorization code + PKCE for everyone, no exceptions. The default only
     // requires it of public clients, which would let a confidential client
