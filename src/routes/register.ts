@@ -214,9 +214,14 @@ export const registerRouter = (): Router => {
         req.log.info({ studentId: student.id, step: 'complete' }, 'student registered');
 
         // Usually an app's sign-in prompt, and that is the whole point:
-        // /interaction/:uid finishes the authorization request off the session
-        // started here, instead of asking for the password the student chose
-        // ten seconds ago.
+        // /interaction/:uid carries the authorization request on off the
+        // session started here, instead of asking for the password the student
+        // chose ten seconds ago. It stops on our own confirm_login screen,
+        // which is also what keeps this redirect inside `form-action 'self'`:
+        // this is a form submission, and Chrome holds every hop of its chain
+        // against that directive. A policy change that let the chain run all
+        // the way to the client's redirect_uri would need the widening
+        // lib/csp.ts does for the interaction pages.
         const returnTo = safeReturnTo(readCookie(req, RETURN_COOKIE));
         clearCookie(res, REGISTRATION_COOKIE);
         clearCookie(res, RETURN_COOKIE, RETURN_COOKIE_PATH);

@@ -70,6 +70,15 @@ product. Asking a student to approve GorkaAPI reading their own GorkaAPI
 account is a button with nothing behind it. Anything somebody else wrote keeps
 the screen.
 
+What it never skips is the confirmation. A student who already has a session
+here would otherwise go from a click on someone else's page to an app holding
+their identity without seeing a single GorkaAPI screen, so `confirm_login` in
+`src/oidc/policy.ts` puts one in front of it: this app, this account, continue
+or cancel. It stands down only when the student has just made the same decision
+on another of our pages, by typing their password on the login screen or by
+pressing "Zezwól" on the consent screen, so a sign-in is one screen long and
+never two in a row.
+
 Seed one, with as many redirect URIs as it needs:
 
 ```bash
@@ -84,6 +93,14 @@ secret is printed once and only its argon2 hash is stored. Re-running the
 command is safe: it replaces the secret, the name and the whole redirect URI
 list, and leaves the client marked first party either way.
 
+The redirect URIs have a second job. Signing in is a form POST, and the browser
+holds the whole redirect chain that follows it against the `form-action` of the
+page the form was on, so the login and consent pages name the requesting
+client's redirect origins in their own Content-Security-Policy. Without that
+Chrome drops the last hop silently: the login succeeds, and the window just sits
+there. `src/lib/csp.ts` is the one place that widens the directive, and it only
+ever adds origins that are already registered for the client being signed in to.
+
 ### Signing up in the middle of an authorization request
 
 Plenty of students meet GorkaAPI for the first time on an app's sign-in prompt,
@@ -92,9 +109,12 @@ it. The link carries `?returnTo=/interaction/<uid>`, `/register` parks that
 path in the `gorka_reg_return` cookie for as long as an interaction lives, and
 the last step of registration redirects to it instead of to `/account`. From
 there `/interaction/<uid>` finds the session registration just started and
-finishes the request, so the app gets its code without the student typing the
-password they only just chose. The link back to `/login` from the first step
-carries the same path, for a student who turns out to have an account already.
+carries the request on, so nobody is asked for the password they chose ten
+seconds ago. What they do still see is `confirm_login`, which is the point:
+registration never names the app, so that screen is the first time the student
+is told who is about to be handed the account they have just made. The link
+back to `/login` from the first step carries the same path, for a student who
+turns out to have an account already.
 
 Only paths on this site are ever followed, so `?returnTo=` cannot bounce anyone
 off to another origin. Nothing about this is specific to registration: any page
