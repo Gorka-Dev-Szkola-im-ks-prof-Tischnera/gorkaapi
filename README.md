@@ -147,7 +147,7 @@ committed.
 | `DATABASE_URL`          | yes                 | -                    | Postgres connection string for Prisma. |
 | `ISSUER_URL`            | yes                 | -                    | Public base URL, no trailing slash. Becomes the OIDC `issuer` and the base of every discovery URL, so it must match the origin clients actually reach. |
 | `SESSION_SECRET`        | yes                 | -                    | 32+ characters. Signs the login session cookie and seeds the oidc-provider cookie keys. |
-| `ALLOWED_EMAIL_DOMAINS` | yes                 | -                    | Comma separated domains allowed to register, matched by exact equality on the part after `@`. |
+| `ALLOWED_EMAIL_DOMAINS` | yes                 | -                    | Comma separated domains allowed to register, matched by exact equality on the part after `@`. One domain also switches the forms to asking for the local part only, see "One domain, half a field". |
 | `JWKS`                  | in production       | empty                | RS256 signing keys as a one-line JSON array. Produced by `npm run jwks:generate -- --stdout`. |
 | `JWKS_PATH`             | no                  | `./jwks.json`        | File the keys are read from when `JWKS` is empty. Development only. |
 | `MAIL_TRANSPORT`        | no                  | `console` off prod   | `console` logs the email, `resend` sends it. |
@@ -158,6 +158,30 @@ committed.
 | `COOKIE_SECURE`         | no                  | true in production   | Forces `Secure` on cookies. Set `false` only to run production mode over plain HTTP locally. |
 | `SCHOOL_WEBMAIL_URL`    | no                  | `https://outlook.office.com/` | Where students read their school mail. Shown on the "enter your code" page so they look in the right inbox. |
 | `EXTRA_CORS_ORIGINS`    | no                  | empty                | Extra allowed CORS origins on top of registered client redirect URI origins. |
+
+## One domain, half a field
+
+The school runs a single mail domain and every address is
+`nazwisko.imie@lo2rabka.nowotarski.edu.pl`, so when `ALLOWED_EMAIL_DOMAINS`
+holds exactly one domain the sign-up and password reset pages ask for the part
+before `@` and print the rest beside the box. `nazwisko.imie` is all a student
+types. The server appends the domain, which is what keeps the page working
+with no client side script: the CSP allows none, and typing is not something
+that should need JavaScript.
+
+The same completion applies to the JSON API, so
+`{"email":"nowak.jan"}` and `{"email":"nowak.jan@lo2rabka.nowotarski.edu.pl"}`
+are the same request.
+
+Completion never widens what is accepted:
+
+- anything that already contains an `@` is left exactly as it was sent, so a
+  full address on another domain is still rejected by the allowlist rather
+  than rewritten into a school one,
+- the completed address goes through the same `parseEmail`, exact-match
+  allowlist and normalisation as a typed one,
+- with two or more domains nothing is completed at all, and the forms ask for
+  the whole address, because `nowak.jan` would be a different person on each.
 
 ## Health
 

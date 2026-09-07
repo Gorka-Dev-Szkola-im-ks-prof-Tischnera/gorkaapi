@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { env } from '../config.js';
+import { soleDomain } from '../lib/email.js';
 import { errorText } from '../lib/error-text.js';
 import { asyncHandler, clientIp } from '../lib/http.js';
 import { wantsHtml } from '../lib/negotiate.js';
@@ -72,7 +74,11 @@ export const authRouter = (): Router => {
   );
 
   router.get('/forgot-password', (_req, res) => {
-    res.render('forgot-password', { error: null, sent: false });
+    res.render('forgot-password', {
+      error: null,
+      sent: false,
+      emailDomain: soleDomain(env().ALLOWED_EMAIL_DOMAINS),
+    });
   });
 
   router.post(
@@ -83,7 +89,11 @@ export const authRouter = (): Router => {
       req.log.info('password reset requested');
 
       if (wantsHtml(req)) {
-        res.render('forgot-password', { error: null, sent: true });
+        res.render('forgot-password', {
+          error: null,
+          sent: true,
+          emailDomain: soleDomain(env().ALLOWED_EMAIL_DOMAINS),
+        });
         return;
       }
       // Deliberately the same answer whether or not the address is known.

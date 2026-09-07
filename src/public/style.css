@@ -390,6 +390,58 @@ input::placeholder {
   color: rgba(17, 17, 17, 0.4);
 }
 
+/* One school domain, so the field prints it instead of making six hundred
+   students type it. The wrapper carries the border and the focus ring, the
+   input inside it carries neither, and the two wrap onto separate lines
+   rather than squeezing the typing space on a narrow phone. */
+.combo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 2px;
+  background: var(--paper);
+  border: var(--border) solid var(--ink);
+  border-radius: 12px;
+  padding: 7px 14px;
+  min-height: 52px;
+  transition: box-shadow 120ms ease;
+}
+
+.combo:focus-within {
+  box-shadow: 4px 4px 0 var(--purple);
+}
+
+input.combo__input {
+  /* Enough room for a long surname before the domain is allowed to sit on
+     the same line. A 27 character school domain drops to its own line, a
+     short one shares the row. */
+  flex: 1 1 22ch;
+  min-width: 0;
+  min-height: 36px;
+  width: auto;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+input.combo__input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Dimmer than what is typed, because it is not the answer, and selectable in
+   one click for anyone who wants to copy the whole address out. */
+.combo__suffix {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(17, 17, 17, 0.65);
+  white-space: nowrap;
+  user-select: all;
+}
+
 /* The six digit code gets its own treatment: mono, tracked wide, centred. */
 .code-input {
   font-family: var(--mono);
@@ -1641,6 +1693,11 @@ body.a11y-contrast :focus-visible {
 body.a11y-contrast .spray,
 body.a11y-contrast .doodle {
   display: none;
+}
+
+/* The domain beside the email field stops being a hint and becomes text. */
+body.a11y-contrast .combo__suffix {
+  color: var(--ink);
 }
 
 /* Page scale. Everything here is sized in px, so a root font-size bump would

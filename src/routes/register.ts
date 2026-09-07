@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { env } from '../config.js';
-import { maskEmail } from '../lib/email.js';
+import { localPart, maskEmail, soleDomain } from '../lib/email.js';
 import { errorText } from '../lib/error-text.js';
 import { MAX_ATTEMPTS } from '../lib/codes.js';
 import { clearCookie, readCookie, setCookie } from '../lib/cookies.js';
@@ -83,6 +83,22 @@ const renderStepError = (
 export const registerRouter = (): Router => {
   const router = Router();
 
+  /** The locals the first step needs, whether it is fresh or replayed. */
+  const emailStep = (typed: string, returnTo: unknown): Record<string, unknown> => {
+    const allowedDomains = env().ALLOWED_EMAIL_DOMAINS;
+    const domain = soleDomain(allowedDomains);
+    return {
+      allowedDomains,
+      emailDomain: domain,
+      // With one domain the field holds the part before "@", so a value
+      // coming back from a failed submit has to lose the domain again.
+      email: localPart(typed, allowedDomains),
+      // "Already have an account?" goes back into whatever sent the student
+      // here, rather than dropping them on a /login that has forgotten it.
+      signInHref: loginHref(returnTo),
+    };
+  };
+
   router.get('/register', (req, res) => {
     // Arriving with nothing to carry clears what the last visit left, so a
     // registration started fresh from the front page cannot inherit the
@@ -97,12 +113,7 @@ export const registerRouter = (): Router => {
       clearCookie(res, RETURN_COOKIE, RETURN_COOKIE_PATH);
     }
 
-    res.render('register-email', {
-      error: null,
-      email: '',
-      allowedDomains: env().ALLOWED_EMAIL_DOMAINS,
-      signInHref: loginHref(returnTo),
-    });
+    res.render('register-email', { error: null, ...emailStep('', returnTo) });
   });
 
   router.post(
@@ -129,11 +140,7 @@ export const registerRouter = (): Router => {
           req,
           res,
           'register-email',
-          {
-            email: body.email,
-            allowedDomains: env().ALLOWED_EMAIL_DOMAINS,
-            signInHref: loginHref(readCookie(req, RETURN_COOKIE)),
-          },
+          emailStep(body.email, readCookie(req, RETURN_COOKIE)),
           err,
         );
       }

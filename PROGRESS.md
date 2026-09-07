@@ -175,7 +175,7 @@ Bugs found while doing the above, each fixed:
   and `//evil.example` and `/\evil.example` are both refused because a browser
   resolves both of them to somebody else's origin.
 
-  132 tests pass. The new one walks the whole thing: `/authorize` with no
+  142 tests pass. The new one walks the whole thing: `/authorize` with no
   account in the database at all, the create-account link off the login page,
   all three registration steps with the code read out of the captured mail, the
   confirmation screen naming both the app and the account that did not exist a

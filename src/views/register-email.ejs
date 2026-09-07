@@ -5,6 +5,11 @@
 
 <%
   const domainList = allowedDomains.map((d) => '@' + d).join(', ');
+  // One domain, so the help text can tell people what to type instead of
+  // listing addresses they have to copy in full.
+  const help = emailDomain
+    ? t('register.email.helpOne', { domain: '@' + emailDomain })
+    : t('register.email.help', { domains: domainList });
 %>
 
 <div class="card">
@@ -17,25 +22,18 @@
     <p class="kicker"><%= t('register.step', { n: 1 }) %> &middot; <%= t('register.email.kicker') %></p>
     <h1><%= t('register.email.title') %></h1>
 
-    <p><%= t('register.email.help', { domains: domainList }) %></p>
+    <p><%= help %></p>
 
     <% if (error) { %><p class="alert"><%= error %></p><% } %>
 
     <form method="post" action="/register/email">
-      <div class="field">
-        <label for="email"><%= t('register.email.label') %></label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          autocomplete="email"
-          inputmode="email"
-          autocapitalize="none"
-          spellcheck="false"
-          required
-          value="<%= email %>"
-        />
-      </div>
+      <%- include('partials/email-field', {
+        id: 'email',
+        name: 'email',
+        label: t('register.email.label'),
+        value: email,
+        domain: emailDomain,
+      }) %>
       <button class="btn" type="submit"><%= t('register.email.submit') %></button>
     </form>
 

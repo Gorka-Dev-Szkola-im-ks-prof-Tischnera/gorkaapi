@@ -2,7 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { Student } from '@prisma/client';
 import { env } from '../config.js';
 import { prisma } from '../db.js';
-import { normaliseEmail } from '../lib/email.js';
+import { completeSchoolEmail, normaliseEmail } from '../lib/email.js';
 import { HttpError, badRequest, tooManyRequests, unauthorized } from '../lib/http.js';
 import { mailer, passwordResetEmail } from '../lib/mailer.js';
 import { checkPasswordStrength, hashPassword, verifyPassword } from '../lib/password.js';
@@ -56,7 +56,9 @@ export const requestPasswordReset = async (
   input: { emailInput: string; ip: string },
   now: number = Date.now(),
 ): Promise<void> => {
-  const email = normaliseEmail(input.emailInput);
+  // The form asks for the part before "@" when the school has one domain, so
+  // complete it here the same way registration does.
+  const email = normaliseEmail(completeSchoolEmail(input.emailInput, env().ALLOWED_EMAIL_DOMAINS));
 
   const limit = await consumeRateLimit(
     'password:reset',

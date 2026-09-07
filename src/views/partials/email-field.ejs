@@ -1,0 +1,47 @@
+<%#
+  The school email field. Locals: id, name, label, value, domain.
+
+  With one allowed domain the box asks for the part before "@" and prints the
+  rest beside it, so a student types "nazwisko.imie" and nothing else. The
+  server puts the domain back, which is what keeps this working with no
+  client side script at all: the CSP allows none.
+
+  With several allowed domains there is nothing to complete, and the field
+  falls back to a plain email input for the whole address.
+%>
+<div class="field">
+  <label for="<%= id %>"><%= label %></label>
+
+  <% if (domain) { %>
+    <div class="combo">
+      <input
+        class="combo__input"
+        id="<%= id %>"
+        name="<%= name %>"
+        type="text"
+        autocomplete="email"
+        inputmode="email"
+        autocapitalize="none"
+        spellcheck="false"
+        maxlength="64"
+        placeholder="<%= t('email.placeholder') %>"
+        aria-describedby="<%= id %>-domain"
+        required
+        value="<%= value %>"
+      />
+      <span class="combo__suffix" id="<%= id %>-domain">@<%= domain %></span>
+    </div>
+  <% } else { %>
+    <input
+      id="<%= id %>"
+      name="<%= name %>"
+      type="email"
+      autocomplete="email"
+      inputmode="email"
+      autocapitalize="none"
+      spellcheck="false"
+      required
+      value="<%= value %>"
+    />
+  <% } %>
+</div>
