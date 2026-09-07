@@ -153,3 +153,21 @@ Bugs found while doing the above, each fixed:
 - Static assets are cached for an hour in production but the stylesheet URL was
   not versioned, so a deploy would have left every student on the previous
   design until their cache expired. The URL now carries a hash of the file.
+
+- **Password reset by school email.** "Forgot your password?" on the sign-in page
+  asks for the school address and mails a one-time link to it; the link opens the
+  new-password form and, once set, signs the student straight in. The token is
+  32 random bytes and only its SHA-256 is stored, so a dump of `password_resets`
+  cannot be turned back into a working link. 20 new tests cover it, and three of
+  them pin behaviour that was missing before: the form takes school addresses
+  only (a private address is refused on the form itself, with the allowed domains
+  named, rather than a "check your mail" for a link that could never arrive),
+  asking a second time retires the first link so five requests do not leave five
+  working links in an inbox, and using a link retires every other outstanding one
+  for that student so an older mail cannot undo the change a minute later.
+  A rejected password does not spend the link: strength is checked before the
+  token is looked at, so a student who types something too short still gets to
+  try again from the same mail. Whether an address has an account is still never
+  revealed: an unknown school address gets the same silent success and is charged
+  the same rate limit, and `error.invalid_reset_token` now has a Polish entry, so
+  a spent link no longer explains itself in English on an otherwise Polish page.

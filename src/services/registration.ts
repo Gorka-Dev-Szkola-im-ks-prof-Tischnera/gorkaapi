@@ -28,7 +28,11 @@ type Ticket = { email: string; purpose: 'register'; exp: number };
 const emailTakenError = (): HttpError =>
   new HttpError(409, 'email_taken', 'That address already has an account. Sign in instead.');
 
-/** Resolves the caller's address, or throws the right 400 for a bad one. */
+/**
+ * Resolves the caller's address, or throws the right 400 for a bad one.
+ * Shared with the password reset flow, which has to accept exactly the same
+ * addresses this gate let in.
+ */
 export const resolveSchoolEmail = (input: string): string => {
   const checked = checkSchoolEmail(input, env().ALLOWED_EMAIL_DOMAINS);
   if (checked.ok) return checked.email;
@@ -36,7 +40,7 @@ export const resolveSchoolEmail = (input: string): string => {
     const domains = env().ALLOWED_EMAIL_DOMAINS.join(', ');
     throw badRequest(
       'domain_not_allowed',
-      `Only school addresses can register. Allowed domains: ${domains}.`,
+      `School addresses only. Allowed domains: ${domains}.`,
       { domains },
     );
   }

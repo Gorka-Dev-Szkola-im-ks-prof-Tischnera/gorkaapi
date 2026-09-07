@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { errorText } from '../lib/error-text.js';
-import { asyncHandler, clientIp } from '../lib/http.js';
+import { HttpError, asyncHandler, clientIp } from '../lib/http.js';
 import { wantsHtml } from '../lib/negotiate.js';
 import { MIN_PASSWORD_LENGTH } from '../lib/password.js';
 import { startSession } from '../lib/session.js';
@@ -74,10 +74,21 @@ export const authRouter = (): Router => {
     '/forgot-password',
     asyncHandler(async (req, res) => {
       const body = forgotBody.parse(req.body);
-      await requestPasswordReset({ emailInput: body.email, ip: clientIp(req) });
+      const html = wantsHtml(req);
+
+      try {
+        await requestPasswordReset({ emailInput: body.email, ip: clientIp(req) });
+      } catch (err) {
+        // A private address belongs back on the form with the reason. A rate
+        // limit stays the error page's job, so its Retry-After header survives.
+        if (!html || !(err instanceof HttpError) || err.status !== 400) throw err;
+        res.status(400).render('forgot-password', { error: errorText(req.t, err), sent: false });
+        return;
+      }
+
       req.log.info('password reset requested');
 
-      if (wantsHtml(req)) {
+      if (html) {
         res.render('forgot-password', { error: null, sent: true });
         return;
       }

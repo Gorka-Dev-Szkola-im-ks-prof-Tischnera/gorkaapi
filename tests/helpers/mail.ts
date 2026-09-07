@@ -22,3 +22,17 @@ export const codeFrom = (mail: Mail): string => {
   if (!match) throw new Error(`No verification code in mail body: ${mail.text}`);
   return match[1] as string;
 };
+
+/** Pulls the reset link back out of the message body, the way a student clicks it. */
+export const resetUrlFrom = (mail: Mail): URL => {
+  const match = /https?:\/\/\S+/.exec(mail.text);
+  if (!match) throw new Error(`No reset link in mail body: ${mail.text}`);
+  return new URL(match[0]);
+};
+
+/** The token carried by that link. */
+export const resetTokenFrom = (mail: Mail): string => {
+  const token = resetUrlFrom(mail).searchParams.get('token');
+  if (!token) throw new Error(`Reset link carries no token: ${mail.text}`);
+  return token;
+};
