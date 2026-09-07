@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkSchoolEmail,
+  completeSchoolEmail,
   isAllowedDomain,
+  localPart,
   maskEmail,
   normaliseEmail,
   parseEmail,
+  soleDomain,
 } from '../src/lib/email.js';
 
 const ALLOWED = ['school.pl', 'gorka.edu.pl'];
+const ONE = ['lo2rabka.nowotarski.edu.pl'];
 
 describe('domain allowlist', () => {
   it('accepts an exact domain match', () => {
@@ -114,6 +118,64 @@ describe('the real school domain', () => {
     ]) {
       expect(checkSchoolEmail(email, SCHOOL).ok, email).toBe(false);
     }
+  });
+});
+
+// The school runs one domain, so the form asks for "nazwisko.imie" and the
+// server puts the rest back. The danger is that a completion step quietly
+// becomes a way to get an address past the allowlist, so these tests are as
+// much about what is left alone as about what is completed.
+describe('completing the local part', () => {
+  it('knows when there is exactly one domain to complete with', () => {
+    expect(soleDomain(ONE)).toBe('lo2rabka.nowotarski.edu.pl');
+    expect(soleDomain(['SCHOOL.PL'])).toBe('school.pl');
+    expect(soleDomain(ALLOWED)).toBeNull();
+    expect(soleDomain([])).toBeNull();
+  });
+
+  it('appends the domain to a bare local part', () => {
+    expect(completeSchoolEmail('nowak.jan', ONE)).toBe('nowak.jan@lo2rabka.nowotarski.edu.pl');
+    expect(completeSchoolEmail('  Nowak.Jan  ', ONE)).toBe('Nowak.Jan@lo2rabka.nowotarski.edu.pl');
+    expect(checkSchoolEmail('Nowak.Jan', ONE)).toEqual({
+      ok: true,
+      email: 'nowak.jan@lo2rabka.nowotarski.edu.pl',
+      domain: 'lo2rabka.nowotarski.edu.pl',
+    });
+  });
+
+  it('drops the trailing @ someone leaves when they start typing the domain', () => {
+    expect(completeSchoolEmail('nowak.jan@', ONE)).toBe('nowak.jan@lo2rabka.nowotarski.edu.pl');
+  });
+
+  it('leaves a full address alone, so the allowlist still decides', () => {
+    expect(completeSchoolEmail('someone@attacker.pl', ONE)).toBe('someone@attacker.pl');
+    expect(checkSchoolEmail('someone@attacker.pl', ONE)).toEqual({
+      ok: false,
+      reason: 'domain_not_allowed',
+    });
+    expect(checkSchoolEmail('someone@nowotarski.edu.pl', ONE).ok).toBe(false);
+    expect(checkSchoolEmail('me@school.pl@attacker.pl', ONE).ok).toBe(false);
+  });
+
+  it('completes nothing when the school runs more than one domain', () => {
+    expect(completeSchoolEmail('nowak.jan', ALLOWED)).toBe('nowak.jan');
+    expect(checkSchoolEmail('nowak.jan', ALLOWED)).toEqual({ ok: false, reason: 'invalid_email' });
+  });
+
+  it('still rejects what cannot become an address', () => {
+    for (const input of ['', '   ', '@', 'a b', 'nowak@jan']) {
+      expect(checkSchoolEmail(input, ONE).ok, input).toBe(false);
+    }
+  });
+
+  it('strips the domain again for a field that shows it', () => {
+    expect(localPart('nowak.jan@lo2rabka.nowotarski.edu.pl', ONE)).toBe('nowak.jan');
+    expect(localPart('Nowak.Jan@LO2Rabka.Nowotarski.Edu.PL', ONE)).toBe('Nowak.Jan');
+    expect(localPart('nowak.jan', ONE)).toBe('nowak.jan');
+    // Another domain stays visible, otherwise the message about it being
+    // rejected would sit above a field that no longer shows why.
+    expect(localPart('someone@attacker.pl', ONE)).toBe('someone@attacker.pl');
+    expect(localPart('nowak.jan@school.pl', ALLOWED)).toBe('nowak.jan@school.pl');
   });
 });
 
