@@ -84,6 +84,22 @@ secret is printed once and only its argon2 hash is stored. Re-running the
 command is safe: it replaces the secret, the name and the whole redirect URI
 list, and leaves the client marked first party either way.
 
+### Signing up in the middle of an authorization request
+
+Plenty of students meet GorkaAPI for the first time on an app's sign-in prompt,
+so "Załóż konto" there has to be part of the request rather than a way out of
+it. The link carries `?returnTo=/interaction/<uid>`, `/register` parks that
+path in the `gorka_reg_return` cookie for as long as an interaction lives, and
+the last step of registration redirects to it instead of to `/account`. From
+there `/interaction/<uid>` finds the session registration just started and
+finishes the request, so the app gets its code without the student typing the
+password they only just chose. The link back to `/login` from the first step
+carries the same path, for a student who turns out to have an account already.
+
+Only paths on this site are ever followed, so `?returnTo=` cannot bounce anyone
+off to another origin. Nothing about this is specific to registration: any page
+that takes a `?returnTo=` uses the same rule, in `src/lib/return-to.ts`.
+
 ## Scripts
 
 | Script                  | What it does                                        |

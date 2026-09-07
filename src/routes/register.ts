@@ -8,7 +8,9 @@ import { clearCookie, readCookie, setCookie } from '../lib/cookies.js';
 import { HttpError, asyncHandler, badRequest, clientIp } from '../lib/http.js';
 import { wantsHtml } from '../lib/negotiate.js';
 import { MIN_PASSWORD_LENGTH } from '../lib/password.js';
+import { loginHref, returnPath, safeReturnTo } from '../lib/return-to.js';
 import { startSession } from '../lib/session.js';
+import { INTERACTION_TTL_SECONDS } from '../oidc/provider.js';
 import {
   REGISTRATION_TICKET_TTL_MS,
   checkVerificationCode,
@@ -17,6 +19,26 @@ import {
 } from '../services/registration.js';
 
 const REGISTRATION_COOKIE = 'gorka_reg';
+
+/**
+ * Where the student goes the moment the account exists.
+ *
+ * Almost always an app's sign-in prompt: a student who picks "create an
+ * account" there is in the middle of an authorization request that is waiting
+ * on them, and finishing on /account strands the app. The link into
+ * registration carries that path, and this is where it waits.
+ *
+ * A cookie, not a hidden field on every step, because the three steps are
+ * three separate pages with a trip to a mailbox in the middle. The ticket
+ * cookie next to it already proves that is the shape that survives.
+ */
+const RETURN_COOKIE = 'gorka_reg_return';
+
+/** Nothing outside registration reads it, so nothing else is sent it. */
+const RETURN_COOKIE_PATH = '/register';
+
+/** The request it points at expires first: outliving it leads nowhere good. */
+const RETURN_TTL_MS = INTERACTION_TTL_SECONDS * 1000;
 
 const emailBody = z.object({ email: z.string().min(1, 'Email is required') });
 
@@ -61,11 +83,25 @@ const renderStepError = (
 export const registerRouter = (): Router => {
   const router = Router();
 
-  router.get('/register', (_req, res) => {
+  router.get('/register', (req, res) => {
+    // Arriving with nothing to carry clears what the last visit left, so a
+    // registration started fresh from the front page cannot inherit the
+    // destination of one abandoned half an hour ago.
+    const returnTo = returnPath(req.query.returnTo);
+    if (returnTo) {
+      setCookie(res, RETURN_COOKIE, returnTo, {
+        maxAgeMs: RETURN_TTL_MS,
+        path: RETURN_COOKIE_PATH,
+      });
+    } else {
+      clearCookie(res, RETURN_COOKIE, RETURN_COOKIE_PATH);
+    }
+
     res.render('register-email', {
       error: null,
       email: '',
       allowedDomains: env().ALLOWED_EMAIL_DOMAINS,
+      signInHref: loginHref(returnTo),
     });
   });
 
@@ -94,8 +130,9 @@ export const registerRouter = (): Router => {
           res,
           'register-email',
           {
-                  email: body.email,
+            email: body.email,
             allowedDomains: env().ALLOWED_EMAIL_DOMAINS,
+            signInHref: loginHref(readCookie(req, RETURN_COOKIE)),
           },
           err,
         );
@@ -176,11 +213,17 @@ export const registerRouter = (): Router => {
         });
         req.log.info({ studentId: student.id, step: 'complete' }, 'student registered');
 
+        // Usually an app's sign-in prompt, and that is the whole point:
+        // /interaction/:uid finishes the authorization request off the session
+        // started here, instead of asking for the password the student chose
+        // ten seconds ago.
+        const returnTo = safeReturnTo(readCookie(req, RETURN_COOKIE));
         clearCookie(res, REGISTRATION_COOKIE);
+        clearCookie(res, RETURN_COOKIE, RETURN_COOKIE_PATH);
         startSession(res, student.id);
 
         if (html) {
-          res.redirect(303, '/account');
+          res.redirect(303, returnTo);
           return;
         }
         res.status(201).json({

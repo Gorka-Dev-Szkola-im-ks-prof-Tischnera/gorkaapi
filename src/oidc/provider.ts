@@ -10,6 +10,15 @@ const MINUTE = 60;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
+/**
+ * How long one authorization request stays resumable. Exported because
+ * anything that has to survive a student's detour in the middle of a request
+ * is sized from it: the registration flow parks a return path in a cookie
+ * while they collect a code from their inbox, and a cookie that outlives the
+ * interaction it points at only leads them to an expired page.
+ */
+export const INTERACTION_TTL_SECONDS = 30 * MINUTE;
+
 let cached: Provider | null = null;
 
 export const oidcProvider = (): Provider => {
@@ -74,7 +83,7 @@ const buildProvider = (): Provider => {
       IdToken: 1 * HOUR,
       RefreshToken: 30 * DAY,
       Grant: 30 * DAY,
-      Interaction: 30 * MINUTE,
+      Interaction: INTERACTION_TTL_SECONDS,
       Session: 14 * DAY,
     },
 
