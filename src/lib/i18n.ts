@@ -488,6 +488,9 @@ const en: Dict = {
 
 const DICTS: Record<Lang, Dict> = { pl, en };
 
+/** Every key one language's dictionary carries, for parity checks. */
+export const keys = (lang: Lang): string[] => Object.keys(DICTS[lang]);
+
 /** `{name}` placeholders are replaced from params. Unknown keys return the key. */
 export const translate = (
   lang: Lang,

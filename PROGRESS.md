@@ -387,4 +387,16 @@ Bugs found while doing the above, each fixed:
   could not tell apart from the one where `error` is a string. 172 tests
   pass; `npm run lint` and `npm run typecheck` (only the pre-existing
   `tests/dev-apps.test.ts:266` failure) are clean.
+- **The i18n key-parity test stops being a tautology.** "has an English entry
+  for every Polish key, and the reverse" checked two hardcoded probe keys and
+  asserted `2 > 0`, because `pl` and `en` were module-private and
+  `translate()` was the only export, so the test could not enumerate them.
+  `translate` also masks a missing key twice
+  (`DICTS[lang][key] ?? DICTS.en[key] ?? key`), so a hole on the Polish side
+  would have shipped English text on the default language of a Polish
+  school, invisibly. `src/lib/i18n.ts` now exports `keys(lang)`, and the test
+  compares the full key sets both ways. Parity currently holds: 191 keys
+  each, zero divergence. 172 tests pass; `npm run lint` and
+  `npm run typecheck` (only the pre-existing `tests/dev-apps.test.ts:266`
+  failure) are clean.
 

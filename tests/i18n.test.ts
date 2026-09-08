@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LANG, fromAcceptLanguage, isLang, translate } from '../src/lib/i18n.js';
+import { DEFAULT_LANG, fromAcceptLanguage, isLang, keys, translate } from '../src/lib/i18n.js';
 
 describe('language selection', () => {
   it('defaults to Polish', () => {
@@ -39,14 +39,16 @@ describe('translation', () => {
   });
 
   it('has an English entry for every Polish key, and the reverse', () => {
-    // A missing key silently falls back, which is exactly how a half
-    // translated page ships without anyone noticing.
-    const keysOf = (lang: 'pl' | 'en'): string[] => {
-      const probe = ['consent.allow', 'login.title'];
-      for (const key of probe) expect(translate(lang, key)).not.toBe(key);
-      return probe;
-    };
-    expect(keysOf('pl').length).toBeGreaterThan(0);
-    expect(keysOf('en').length).toBeGreaterThan(0);
+    // translate() masks a missing key twice (DICTS[lang][key] ?? DICTS.en[key]
+    // ?? key), so a hole in one dictionary ships English text on the default
+    // language without anyone noticing, or is invisible entirely if the hole
+    // is on the English side. Comparing the full key sets is the only way to
+    // actually catch that.
+    const pl = new Set(keys('pl'));
+    const en = new Set(keys('en'));
+    expect(pl.size).toBeGreaterThan(0);
+    expect(en.size).toBeGreaterThan(0);
+    expect([...pl].filter((key) => !en.has(key))).toEqual([]);
+    expect([...en].filter((key) => !pl.has(key))).toEqual([]);
   });
 });
