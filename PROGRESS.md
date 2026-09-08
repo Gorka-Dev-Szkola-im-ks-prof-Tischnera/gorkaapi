@@ -332,4 +332,30 @@ Bugs found while doing the above, each fixed:
   test wants to show on failure. 171 tests pass (unchanged in count, this
   phase touched no behaviour); `npm run lint` and `npm run typecheck` (only
   the pre-existing `tests/dev-apps.test.ts:266` failure) are clean.
+- **Sign-in audit, phase 4c: drift on the new screens.** `confirm-login.ejs`
+  and `interaction.ejs` (the consent screen) both opened on `<h2>` with no
+  `<h1>` anywhere on the page; every other page uses `<h1>`, and `h1`/`h2`
+  are styled very differently (a 30-40px display face vs. a 20px section
+  title), so the two security screens, of all pages, were the ones rendering
+  smaller and off-brand. Both now use `<h1>`. The two screens also disagreed
+  on what they showed about the account: consent showed display name and
+  class, confirm showed display name, username and class. The chip row is
+  now `partials/student-chips.ejs`, shared by both, showing all three, since
+  a security decision screen benefits from more identifying detail, not
+  less. `.combo__suffix`'s `user-select: all` is gone: a document selection
+  cannot extend into an adjacent `<input>`'s value, so it never selected
+  "the whole address" the way its comment claimed, only the `@domain` text
+  itself, while the property made the right half of a 52px control that
+  looks like one input a dead zone for taps. The suffix is now a second
+  `<label for>` instead, a real (if `aria-hidden`, since the accessible
+  description already lives in the hint paragraph from phase 3) tap target
+  that focuses the field the way the visible label above it already does.
+  Finally, `maxlength` drifted on its first commit: `64` on the arm holding a
+  local part (correct, RFC 5321) but nothing on the arm holding a whole
+  address, which now carries `254`. 172 tests pass (one more than before:
+  `views.test.ts` picked up the new partial in its "every template compiles"
+  sweep); `npm run lint` and `npm run typecheck` (only the pre-existing
+  `tests/dev-apps.test.ts:266` failure) are clean. Both screens and the
+  single-domain combo field were also checked by hand against a running
+  server.
 

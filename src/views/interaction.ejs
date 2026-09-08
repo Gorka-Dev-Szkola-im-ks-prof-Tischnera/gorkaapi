@@ -13,14 +13,9 @@
       <img class="object object--sm" src="<%= logoUrl %>" alt="" width="62" height="62" />
     <% } %>
 
-    <h2><span class="mark"><%= clientName %></span> <%= t('consent.titleSuffix') %></h2>
+    <h1><span class="mark"><%= clientName %></span> <%= t('consent.titleSuffix') %></h1>
 
-    <% if (student) { %>
-      <div class="chip-row">
-        <span class="chip"><%= student.displayName %></span>
-        <% if (student.class) { %><span class="chip"><%= student.class %></span><% } %>
-      </div>
-    <% } %>
+    <%- include('partials/student-chips', { student }) %>
 
     <p><%= t('consent.willBeAble') %></p>
 

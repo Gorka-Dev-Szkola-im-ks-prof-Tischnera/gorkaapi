@@ -33,7 +33,7 @@
         required
         value="<%= value %>"
       />
-      <span class="combo__suffix" aria-hidden="true">@<%= domain %></span>
+      <label class="combo__suffix" for="<%= id %>" aria-hidden="true">@<%= domain %></label>
     </div>
     <p class="hint" id="<%= id %>-domain">@<%= domain %> <%= t('email.suffixHint') %></p>
   <% } else { %>
@@ -45,6 +45,7 @@
       inputmode="email"
       autocapitalize="none"
       spellcheck="false"
+      maxlength="254"
       required
       value="<%= value %>"
     />

@@ -1,0 +1,11 @@
+<%# The chip row naming the account a security screen is about to act on. %>
+<%# Locals: student. Both screens that use this ask the student to confirm  %>
+<%# something, so both get the same identifying detail: display name,      %>
+<%# username and class, not two different subsets of it.                   %>
+<% if (student) { %>
+  <div class="chip-row">
+    <span class="chip"><%= student.displayName %></span>
+    <span class="chip"><%= student.username %></span>
+    <% if (student.class) { %><span class="chip"><%= student.class %></span><% } %>
+  </div>
+<% } %>
