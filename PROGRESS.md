@@ -358,4 +358,33 @@ Bugs found while doing the above, each fixed:
   `tests/dev-apps.test.ts:266` failure) are clean. Both screens and the
   single-domain combo field were also checked by hand against a running
   server.
+- **Sign-in audit, phase 4d: the hand-written `oidc-provider` types stop
+  advertising exports the package does not have.** `src/types/oidc-provider
+  .d.ts` declared `export class Check` and `export class Prompt` at the top
+  level of the `declare module` block; the installed package's real top-level
+  exports are `ExternalSigningKey, Provider, default, errors,
+  interactionPolicy`, no `Check` or `Prompt` among them. `interactionPolicy
+  .Check`/`.Prompt` is the only real path to either, so a hand-written
+  `import { Check, Prompt } from 'oidc-provider'` used to typecheck clean and
+  then fail at boot with `SyntaxError: The requested module 'oidc-provider'
+  does not provide an export named 'Check'`, exactly the failure a
+  hand-written boundary declaration exists to prevent. Both classes are now
+  declared module-private (`PromptCheck`, `InteractionPrompt`), reachable
+  only through `interactionPolicy`; the module still exports a `Prompt`
+  *type* (an alias for `InteractionPrompt`), which is all `src/oidc/policy.ts`
+  ever needed, and does not export `Check` at all, matching the runtime.
+  Verified: `import { Check } from 'oidc-provider'` now fails at
+  `npm run typecheck` with "has no exported member 'Check'", and
+  `new Prompt(...)` through the same fake import fails with "'Prompt' only
+  refers to a type". Two more fixes in the same file: `PolicyContext.oidc
+  .session`/`.client` are now optional, matching `policy.ts`'s own
+  `oidc.session?.accountId` and `oidc.client?.clientId`, since the property
+  the two disagreed on, `session`, is the one `confirm_login`'s security
+  decision turns on; and `Check`'s constructor is now two overloads instead
+  of one loose union, matching the real constructor
+  (`lib/helpers/interaction_policy/check.js`), which shifts every argument
+  left by one when `error` is a function, a shape the old single signature
+  could not tell apart from the one where `error` is a string. 172 tests
+  pass; `npm run lint` and `npm run typecheck` (only the pre-existing
+  `tests/dev-apps.test.ts:266` failure) are clean.
 
