@@ -5,6 +5,7 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { env } from './config.js';
+import { cspDirectives } from './lib/csp.js';
 import { allowedOrigins } from './lib/origins.js';
 import { loadSession } from './lib/session.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
@@ -48,18 +49,7 @@ export const createApp = async (): Promise<Express> => {
 
   app.use(
     helmet({
-      contentSecurityPolicy: {
-        directives: {
-          defaultSrc: ["'self'"],
-          scriptSrc: ["'none'"],
-          styleSrc: ["'self'"],
-          imgSrc: ["'self'", 'https:', 'data:'],
-          formAction: ["'self'"],
-          frameAncestors: ["'none'"],
-          objectSrc: ["'none'"],
-          baseUri: ["'self'"],
-        },
-      },
+      contentSecurityPolicy: { directives: cspDirectives },
       // Client apps live on other origins and load nothing from us.
       crossOriginResourcePolicy: { policy: 'same-site' },
       referrerPolicy: { policy: 'no-referrer' },

@@ -221,4 +221,33 @@ Bugs found while doing the above, each fixed:
   while `confirm_login` was still pending. 168 tests pass, including the three
   new ones above; `npm run lint`, `npm run typecheck` (only the pre-existing
   `tests/dev-apps.test.ts:266` failure) and `npm run check:env-docs` are clean.
+- **Sign-in audit, phase 2: the CSP module stops doing string surgery.**
+  `allowFormActionTo` used to re-parse a header helmet had just serialised,
+  edit it by regex, and write it back, with three fail-open paths
+  (`!sources.length`, a non-string header, a missed `findIndex`) any one of
+  which silently restored the exact invisible-login bug this header exists to
+  fix, with nothing to catch it. `src/lib/csp.ts` now exports `cspDirectives`,
+  the one policy object `src/app.ts`'s global `helmet()` call and a new
+  route-scoped `helmet.contentSecurityPolicy(...)` instance in
+  `src/routes/interaction.ts` both build on, so a bad origin now becomes a
+  loud helmet validation error instead of a quietly injected header.
+  `src/routes/interaction.ts` gained one loader,
+  `router.use('/interaction/:uid', ...)`, that calls
+  `interactionDetails` once and looks up the client once for the whole
+  prefix (GET, `/login`, `/continue`, `/confirm`, `/abort` all share it, so
+  `/abort` now runs `interactionDetails` too, which it never needed before
+  but is harmless since `interactionFinished` needs the interaction anyway),
+  in place of five separate `interactionDetails` calls and two separate
+  client lookups whose fallback expressions had already drifted from each
+  other. The two login-page renders were unified into one `renderLogin`
+  helper so both always carry `registerHref`, which `login.ejs` has required
+  since PR #4. One sharp edge, found by running the suite rather than by
+  reading the diff: the loader named the client `res.locals.client`, and EJS
+  treats a data key literally named `client` as its own "compile a
+  standalone function" option (`_OPTS_PASSABLE_WITH_DATA` in `ejs/lib/ejs.js`),
+  which silently drops the `include()` helper every page on this router
+  calls in its first line; every request under `/interaction/:uid` 500'd
+  until it was renamed to `oauthClient`. 168 tests pass; `npm run lint`,
+  `npm run typecheck` (only the pre-existing `tests/dev-apps.test.ts:266`
+  failure) and `npm run check:env-docs` are clean.
 
