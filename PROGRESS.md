@@ -294,4 +294,42 @@ Bugs found while doing the above, each fixed:
   whether or not the address has an account. 171 tests pass; `npm run lint`,
   `npm run typecheck` (only the pre-existing `tests/dev-apps.test.ts:266`
   failure) and `npm run check:env-docs` are clean.
+- **Sign-in audit, phase 4a: three dead or duplicated writes.** `origins.ts`
+  and `csp.ts` each had their own copy of "the origin a redirect URI points
+  at", and disagreed on it: `origins.ts`'s let the opaque `"null"` origin and
+  a host containing `;`/`,`/whitespace into the CORS allowlist, `csp.ts`
+  filtered both out of the CSP header. `originOf` is now exported once from
+  `origins.ts`, filtered, and `csp.ts`'s `redirectOrigins` calls it, so the
+  CORS path now gets the same filter the CSP path already had.
+  `confirm_login`'s `Prompt` had a `details` callback computing
+  `{ accountId, clientId }` that nothing ever read (`interaction.ts` already
+  gets both from `details.session`/`details.params.client_id` the same way
+  for every prompt, not just this one), so it is deleted; the library
+  defaults it to a no-op when omitted. `CONFIRM_RESULT`'s `{ by: 'password' }`
+  / `{ by: 'button' }` payload was written into the interaction result twice
+  and read nowhere, not even a log line: the payload is now a plain `true`
+  the policy check already only tested for truthiness, and `confirmedBy` is
+  logged instead, at both sites that were already logging something. Finally,
+  the confirm/consent screens' `signedInStudent ?? req.student ?? null`
+  fallback is gone: interaction login never sets the `req.student` cookie
+  (checked through the whole flow, only `_interaction` and `_session` show up
+  in the jar), so the fallback could only ever have shown a different
+  person's name on a security screen, never fixed a real gap.
+- **Sign-in audit, phase 4b: the redirect-chase loop that hangs instead of
+  failing.** Eight copies of the same "follow redirects until the client's
+  own origin" loop lived in `tests/oidc.test.ts`; three of them had no guard
+  for a response that stops on a page instead of redirecting. `next.headers
+  .get('location')` is `null` there, and `new URL(null, base)` resolves to
+  `<base>/null`, still same-origin, so the loop does not throw, it hangs
+  until the 60 second test timeout and reports a timeout instead of the page
+  it actually stopped on. `tests/helpers/server.ts` gained
+  `followToClient(jar, url)`, which throws naming the path and status the
+  moment a hop is not a redirect (or a redirect with no `Location`), and
+  every one of the eight copies was replaced with a call to it. One further
+  copy, in the first-party test that deliberately captures whatever page
+  renders along the way instead of failing outright, already had its own
+  guard and was left as is: throwing there would lose the page content the
+  test wants to show on failure. 171 tests pass (unchanged in count, this
+  phase touched no behaviour); `npm run lint` and `npm run typecheck` (only
+  the pre-existing `tests/dev-apps.test.ts:266` failure) are clean.
 

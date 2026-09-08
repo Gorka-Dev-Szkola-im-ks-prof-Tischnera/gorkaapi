@@ -40,12 +40,11 @@ export const buildPolicy = (): Prompt[] => {
     new PromptClass(
       { name: 'confirm_login', requestable: false },
 
-      // What the page renders: who is signing in to what.
-      ({ oidc }) => ({
-        accountId: oidc.session?.accountId,
-        clientId: oidc.client?.clientId,
-      }),
-
+      // No details callback: interaction.ts already reads accountId and
+      // clientId the same way for every prompt (details.session.accountId,
+      // details.params.client_id), so a second, confirm_login-only channel
+      // for the same two values here would be one more thing to keep in
+      // sync rather than plumbing the route can drop.
       new Check(
         'not_confirmed',
         'the student has not confirmed signing in to this app',

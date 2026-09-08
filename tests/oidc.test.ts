@@ -3,7 +3,7 @@ import { prisma } from '../src/db.js';
 import { resetDatabase } from './helpers/db.js';
 import { TEST_PASSWORD, basicAuth, createClient, createStudent, pkce } from './helpers/fixtures.js';
 import { captureMail, codeFrom, restoreMail, type Outbox } from './helpers/mail.js';
-import { CookieJar, form, startTestServer, type TestServer } from './helpers/server.js';
+import { CookieJar, followToClient, form, startTestServer, type TestServer } from './helpers/server.js';
 
 let server: TestServer;
 
@@ -175,14 +175,7 @@ describe('the full authorization code flow', () => {
     const approve = await jar.fetch(`${server.url}${consentPath}/confirm`, form({}));
     expect(approve.status).toBe(303);
 
-    let location = new URL(approve.headers.get('location')!, server.url);
-    while (location.origin === server.url) {
-      const next = await jar.fetch(location.toString());
-      if (next.status < 300 || next.status >= 400) {
-        throw new Error(`authorization stalled at ${location.pathname} with ${next.status}`);
-      }
-      location = new URL(next.headers.get('location')!, server.url);
-    }
+    const location = await followToClient(jar, approve.headers.get('location')!);
 
     expect(location.origin + location.pathname).toBe(REDIRECT_URI);
     expect(location.searchParams.get('state')).toBe('state-123');
@@ -271,11 +264,7 @@ describe('the full authorization code flow', () => {
     const consentPath = new URL(afterLogin.url).pathname;
     const approve = await jar.fetch(`${server.url}${consentPath}/confirm`, form({}));
 
-    let location = new URL(approve.headers.get('location')!, server.url);
-    while (location.origin === server.url) {
-      const next = await jar.fetch(location.toString());
-      location = new URL(next.headers.get('location')!, server.url);
-    }
+    const location = await followToClient(jar, approve.headers.get('location')!);
     const code = location.searchParams.get('code')!;
 
     const tokenResponse = await fetch(`${server.url}/token`, {
@@ -313,11 +302,7 @@ describe('the full authorization code flow', () => {
     const consentPath = new URL(afterLogin.url).pathname;
     const approve = await jar.fetch(`${server.url}${consentPath}/confirm`, form({}));
 
-    let location = new URL(approve.headers.get('location')!, server.url);
-    while (location.origin === server.url) {
-      const next = await jar.fetch(location.toString());
-      location = new URL(next.headers.get('location')!, server.url);
-    }
+    const location = await followToClient(jar, approve.headers.get('location')!);
     const code = location.searchParams.get('code')!;
 
     const tokenResponse = await fetch(`${server.url}/token`, {
@@ -561,15 +546,7 @@ describe('confirming a sign-in the session answered on its own', () => {
       form({ identifier: 'jank', password: TEST_PASSWORD }),
     );
 
-    let location = new URL(afterLogin.headers.get('location')!, server.url);
-    while (location.origin === server.url) {
-      const next = await jar.fetch(location.toString());
-      if (next.status < 300 || next.status >= 400) {
-        throw new Error(`stopped on a page at ${location.pathname}`);
-      }
-      location = new URL(next.headers.get('location')!, server.url);
-    }
-    return location;
+    return followToClient(jar, afterLogin.headers.get('location')!);
   };
 
   it('does not ask again when the password was just typed', async () => {
@@ -630,14 +607,7 @@ describe('confirming a sign-in the session answered on its own', () => {
     const confirmed = await jar.fetch(`${server.url}${interactionPath}/continue`, form({}));
     expect(confirmed.status).toBe(303);
 
-    let location = new URL(confirmed.headers.get('location')!, server.url);
-    while (location.origin === server.url) {
-      const next = await jar.fetch(location.toString());
-      if (next.status < 300 || next.status >= 400) {
-        throw new Error(`stopped on a page at ${location.pathname}`);
-      }
-      location = new URL(next.headers.get('location')!, server.url);
-    }
+    const location = await followToClient(jar, confirmed.headers.get('location')!);
 
     expect(location.origin + location.pathname).toBe(REDIRECT_URI);
     const code = location.searchParams.get('code');
@@ -675,11 +645,7 @@ describe('confirming a sign-in the session answered on its own', () => {
     const interactionPath = new URL(second.url).pathname;
 
     const aborted = await jar.fetch(`${server.url}${interactionPath}/abort`, form({}));
-    let location = new URL(aborted.headers.get('location')!, server.url);
-    while (location.origin === server.url) {
-      const next = await jar.fetch(location.toString());
-      location = new URL(next.headers.get('location')!, server.url);
-    }
+    const location = await followToClient(jar, aborted.headers.get('location')!);
 
     expect(location.origin + location.pathname).toBe(REDIRECT_URI);
     expect(location.searchParams.get('error')).toBe('access_denied');
@@ -719,14 +685,7 @@ describe('confirming a sign-in the session answered on its own', () => {
 
     // Straight to the client: pressing Zezwól is the confirmation, so the
     // confirm screen must not appear behind it.
-    let location = new URL(approve.headers.get('location')!, server.url);
-    while (location.origin === server.url) {
-      const next = await jar.fetch(location.toString());
-      if (next.status < 300 || next.status >= 400) {
-        throw new Error(`stopped on a page at ${location.pathname}`);
-      }
-      location = new URL(next.headers.get('location')!, server.url);
-    }
+    const location = await followToClient(jar, approve.headers.get('location')!);
     expect(location.origin + location.pathname).toBe(REDIRECT_URI);
     expect(location.searchParams.get('code')).toBeTruthy();
   });
@@ -813,14 +772,7 @@ describe('registering from a sign-in prompt', () => {
     const confirmed = await jar.fetch(`${server.url}${confirmPath}/continue`, form({}));
     expect(confirmed.status).toBe(303);
 
-    let location = new URL(confirmed.headers.get('location')!, server.url);
-    while (location.origin === server.url) {
-      const next = await jar.fetch(location.toString());
-      if (next.status < 300 || next.status >= 400) {
-        throw new Error(`registration stalled at ${location.pathname} with ${next.status}`);
-      }
-      location = new URL(next.headers.get('location')!, server.url);
-    }
+    const location = await followToClient(jar, confirmed.headers.get('location')!);
 
     expect(location.origin + location.pathname).toBe(REDIRECT_URI);
     expect(location.searchParams.get('state')).toBe('state-123');

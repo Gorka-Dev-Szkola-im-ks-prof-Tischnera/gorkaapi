@@ -4,14 +4,21 @@ const CACHE_TTL_MS = 30_000;
 
 let cache: { origins: Set<string>; expiresAt: number } | null = null;
 
-// Unlike src/lib/csp.ts's redirectOrigins, this does not filter out an origin
-// containing whitespace, ';' or ','. validateRedirectUri now refuses such a
-// host at registration, so this should be unreachable, but the two origin
-// helpers ought to share one filtered implementation rather than agreeing on
-// that by accident.
-const originOf = (uri: string): string | null => {
+/**
+ * The origin a redirect URI points at, or `null` when it is not one worth
+ * trusting anywhere: unparseable, the opaque `"null"` origin, or (should
+ * `validateRedirectUri` in `services/apps.ts` ever be bypassed) one
+ * containing whitespace, `;` or `,`. A comma would split a CSP header into
+ * two policies, and either character could otherwise inject or truncate a
+ * directive. Shared by this module's CORS allowlist and `csp.ts`'s
+ * `redirectOrigins`, so the two cannot silently disagree on what counts as a
+ * safe origin the way they used to.
+ */
+export const originOf = (uri: string): string | null => {
   try {
-    return new URL(uri).origin;
+    const { origin } = new URL(uri);
+    if (!origin || origin === 'null' || /[\s;,]/.test(origin)) return null;
+    return origin;
   } catch {
     return null;
   }

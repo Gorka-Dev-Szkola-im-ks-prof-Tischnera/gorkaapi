@@ -145,8 +145,11 @@ export const interactionRouter = (): Router => {
 
       // Both branches below resolve "who is this" the same way: from the
       // interaction's own session, not from our login cookie. Signing in
-      // through the interaction does not set that cookie, so req.student is
-      // usually empty here.
+      // through the interaction never sets that cookie, so there is no
+      // req.student fallback here: a security screen that fell back to a
+      // different person's name would be worse than one that errors, and by
+      // the time either prompt is showing, the policy check that got us here
+      // already required a session accountId.
       const accountId = details.session?.accountId;
       const signedInStudent = accountId
         ? await prisma.student.findUnique({ where: { id: accountId } })
@@ -157,7 +160,7 @@ export const interactionRouter = (): Router => {
           uid: details.uid,
           clientName,
           logoUrl: client?.logoUrl ?? null,
-          student: signedInStudent ?? req.student ?? null,
+          student: signedInStudent,
         });
         return;
       }
@@ -168,7 +171,7 @@ export const interactionRouter = (): Router => {
           clientName,
           logoUrl: client?.logoUrl ?? null,
           scopes: describeScopes(String(details.params.scope ?? '')),
-          student: signedInStudent ?? req.student ?? null,
+          student: signedInStudent,
         });
         return;
       }
@@ -211,13 +214,16 @@ export const interactionRouter = (): Router => {
           password: body.data.password,
           ip: clientIp(req),
         });
-        req.log.info({ studentId: student.id, uid: details.uid }, 'interaction login');
+        req.log.info(
+          { studentId: student.id, uid: details.uid, confirmedBy: 'password' },
+          'interaction login',
+        );
         await provider.interactionFinished(
           req,
           res,
           // Typing the password here is the confirmation, so confirm_login is
           // answered in the same breath rather than asked on the next screen.
-          { login: { accountId: student.id }, [CONFIRM_RESULT]: { by: 'password' } },
+          { login: { accountId: student.id }, [CONFIRM_RESULT]: true },
           { mergeWithLastSubmission: false },
         );
       } catch (err) {
@@ -238,13 +244,13 @@ export const interactionRouter = (): Router => {
       const details = res.locals.details;
 
       req.log.info(
-        { clientId: String(details.params.client_id ?? ''), uid: details.uid },
+        { clientId: String(details.params.client_id ?? ''), uid: details.uid, confirmedBy: 'button' },
         'sign-in confirmed',
       );
       await provider.interactionFinished(
         req,
         res,
-        { [CONFIRM_RESULT]: { by: 'button' } },
+        { [CONFIRM_RESULT]: true },
         { mergeWithLastSubmission: true },
       );
     }),
