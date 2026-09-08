@@ -30,22 +30,16 @@ export const interactionRouter = (): Router => {
 
   /**
    * Chrome applies `form-action` to every hop of a form submission's redirect
-   * chain, not only to the URL the form names. Signing in on the interaction
-   * page is a POST, and its chain ends at the client's `redirect_uri`, on the
-   * client's own origin. Under the app-wide `form-action 'self'` Chrome
-   * therefore aborts the last hop: the server completed the login and issued
-   * the code, but the browser stays on the login screen with no error and
-   * nothing happens. Pressing "sign in" again then reports that the request
-   * expired, because the first press had already spent the interaction.
+   * chain, not only the URL the form names, and that chain ends at the
+   * client's own origin. Under the app-wide `form-action 'self'` the last hop
+   * is silently blocked: the login succeeds, but the browser is stuck on the
+   * login page with nothing on screen to explain why.
    *
-   * So every response under this router names where its forms are allowed to
-   * end up: the redirect URIs the client registered, resolved by the loader
-   * below onto `res.locals.formActionOrigins` before this runs. Paths are
-   * left off on purpose: CSP ignores the path component when it matches a
-   * redirect, so carrying it would only suggest a precision that is not
-   * there. `useDefaults: false` keeps helmet from mixing its own defaults
-   * into a policy that otherwise matches the app-wide one directive for
-   * directive.
+   * So every response under this router also allows the origins the loader
+   * below resolves onto `res.locals.formActionOrigins`, one per registered
+   * client. Paths are left off on purpose: CSP ignores them when matching a
+   * redirect. `useDefaults: false` keeps helmet's own defaults out of a
+   * policy that otherwise matches the app-wide one directive for directive.
    */
   const interactionCsp = helmet.contentSecurityPolicy({
     useDefaults: false,
