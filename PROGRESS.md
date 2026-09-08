@@ -202,4 +202,23 @@ Bugs found while doing the above, each fixed:
   second test starts a registration from a prompt, abandons it, starts another
   from the front page, and asserts that one still ends on `/account`: a stale
   cookie must not hijack a registration that was nobody's request.
+- **Sign-in audit, phase 1: close the contract and the guards.** `confirm_login`
+  being `requestable: false` means `prompt=none` has always returned
+  `interaction_required` unconditionally, silently, for every client; that is
+  now written down in the README, in the doc block above `buildPolicy`, and
+  pinned by a test that signs in once, then issues `prompt=none` and asserts
+  the client gets `error=interaction_required` with no `code`. Separately,
+  `validateRedirectUri` now refuses a redirect URI host containing whitespace,
+  `;` or `,` at registration time (`new URL('https://a;b.com/cb').origin` is
+  `'https://a;b.com'` and used to sail through), instead of relying only on the
+  same filter already living in `csp.ts`, whose comment claimed a fact that a
+  one-line repro disproves; the comment now says what the filter actually
+  guards against and the filter itself stays as a backstop. Two new POST
+  routes, `/interaction/:uid/continue` and `/interaction/:uid/confirm`, are now
+  guarded by an `expectPrompt(name)` middleware so consent's route can never
+  mint a code by answering `confirm_login` or vice versa; that used to hold by
+  convention only, and a live-server repro showed `/confirm` minting a code
+  while `confirm_login` was still pending. 168 tests pass, including the three
+  new ones above; `npm run lint`, `npm run typecheck` (only the pre-existing
+  `tests/dev-apps.test.ts:266` failure) and `npm run check:env-docs` are clean.
 

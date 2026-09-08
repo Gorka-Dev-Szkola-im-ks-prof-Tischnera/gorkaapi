@@ -25,6 +25,13 @@ export const CONFIRM_RESULT = 'confirmLogin';
  *
  *   - they typed their password on the login page during this request, or
  *   - they approved the app on the consent screen during this request.
+ *
+ * Because this prompt is `requestable: false`, the provider cannot show it
+ * under `prompt=none`, so that request errors instead: `prompt=none` now
+ * always returns `interaction_required`, for every client, permanently.
+ * There is no silent SSO and no silent renewal any more. An app that wants
+ * to stay signed in without a screen should request `offline_access` and use
+ * the refresh token it gets back instead.
  */
 export const buildPolicy = (): Prompt[] => {
   const policy = base();

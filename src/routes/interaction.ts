@@ -1,9 +1,10 @@
+import type { RequestHandler } from 'express';
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { allowFormActionTo, redirectOrigins } from '../lib/csp.js';
 import { errorText } from '../lib/error-text.js';
-import { asyncHandler, clientIp } from '../lib/http.js';
+import { asyncHandler, badRequest, clientIp } from '../lib/http.js';
 import { registerHref } from '../lib/return-to.js';
 import { CONFIRM_RESULT } from '../oidc/policy.js';
 import { describeScopes } from '../oidc/scopes.js';
@@ -31,6 +32,26 @@ export const interactionRouter = (): Router => {
     res.setHeader('Pragma', 'no-cache');
     next();
   });
+
+  /**
+   * Guards a POST route to the one prompt it is meant to answer, so
+   * `/confirm` (consent) can never mint a code by answering `confirm_login`,
+   * and vice versa. Stores the details it fetches on `res.locals.details` so
+   * the route handler does not have to look them up again.
+   */
+  const expectPrompt = (name: string): RequestHandler => (req, res, next) => {
+    void provider
+      .interactionDetails(req, res)
+      .then((details) => {
+        res.locals.details = details;
+        if (details.prompt.name !== name) {
+          next(badRequest('wrong_prompt', `This step is not ${name}.`));
+          return;
+        }
+        next();
+      })
+      .catch(next);
+  };
 
   router.get(
     '/interaction/:uid',
@@ -174,16 +195,9 @@ export const interactionRouter = (): Router => {
    */
   router.post(
     '/interaction/:uid/continue',
+    expectPrompt('confirm_login'),
     asyncHandler(async (req, res) => {
-      const details = await provider.interactionDetails(req, res);
-      const accountId = details.session?.accountId;
-      if (!accountId) {
-        res.status(400).render('error', {
-          title: req.t('error.cannotContinue'),
-          message: req.t('error.signInAgain'),
-        });
-        return;
-      }
+      const details = res.locals.details;
 
       req.log.info(
         { clientId: String(details.params.client_id ?? ''), uid: details.uid },
@@ -200,17 +214,13 @@ export const interactionRouter = (): Router => {
 
   router.post(
     '/interaction/:uid/confirm',
+    expectPrompt('consent'),
     asyncHandler(async (req, res) => {
-      const details = await provider.interactionDetails(req, res);
-      const accountId = details.session?.accountId;
-      if (!accountId) {
-        res.status(400).render('error', {
-          title: req.t('error.cannotContinue'),
-          message: req.t('error.signInAgain'),
-        });
-        return;
-      }
-
+      const details = res.locals.details;
+      // expectPrompt guarantees the active prompt is consent, and the policy
+      // only reaches consent once the login prompt has resolved with a
+      // session account, so this is never empty.
+      const accountId: string = details.session.accountId;
       const clientId = String(details.params.client_id ?? '');
       const missingScope = details.prompt.details.missingOIDCScope as string[] | undefined;
       const missingClaims = details.prompt.details.missingOIDCClaims as string[] | undefined;

@@ -4,6 +4,11 @@ const CACHE_TTL_MS = 30_000;
 
 let cache: { origins: Set<string>; expiresAt: number } | null = null;
 
+// Unlike src/lib/csp.ts's redirectOrigins, this does not filter out an origin
+// containing whitespace, ';' or ','. validateRedirectUri now refuses such a
+// host at registration, so this should be unreachable, but the two origin
+// helpers ought to share one filtered implementation rather than agreeing on
+// that by accident.
 const originOf = (uri: string): string | null => {
   try {
     return new URL(uri).origin;

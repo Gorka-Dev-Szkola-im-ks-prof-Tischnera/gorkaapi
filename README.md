@@ -79,6 +79,13 @@ on another of our pages, by typing their password on the login screen or by
 pressing "Zezwól" on the consent screen, so a sign-in is one screen long and
 never two in a row.
 
+Because the prompt cannot be answered silently, `prompt=none` now always
+returns `error=interaction_required`, for every app, every time, even with a
+live session and an existing grant. There is no silent SSO and no silent
+renewal any more. An app that wants to stay signed in without showing a
+screen should request `offline_access` and use the refresh token it gets
+back instead of re-running `/authorize` with `prompt=none`.
+
 Seed one, with as many redirect URIs as it needs:
 
 ```bash

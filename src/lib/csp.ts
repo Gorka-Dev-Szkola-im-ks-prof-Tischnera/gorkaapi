@@ -8,9 +8,12 @@ export const redirectOrigins = (uris: readonly string[]): string[] => {
   for (const uri of uris) {
     try {
       const { origin } = new URL(uri);
-      // A source expression cannot contain whitespace or a semicolon, and an
-      // origin built by URL never does. Anything else is not worth trusting
-      // into a header.
+      // validateRedirectUri (src/services/apps.ts) refuses a host containing
+      // whitespace, ';' or ',' at registration, so an origin reaching here
+      // should already be clean. This filter is the backstop: a comma would
+      // split the header into two policies, and either character could
+      // otherwise inject or truncate a directive, silently reopening the
+      // invisible-login bug this header exists to fix.
       if (origin && origin !== 'null' && !/[\s;,]/.test(origin)) origins.add(origin);
     } catch {
       /* An unparseable redirect URI cannot be redirected to either. */

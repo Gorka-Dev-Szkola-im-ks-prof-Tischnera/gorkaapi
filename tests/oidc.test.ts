@@ -531,6 +531,19 @@ describe('form-action on the pages that end an authorization request', () => {
     const register = await fetch(`${server.url}/register`);
     expect(formAction(register)).toBe("form-action 'self'");
   });
+
+  it('never lets a redirect origin containing a semicolon into the header', async () => {
+    // validateRedirectUri refuses this at registration; this client is
+    // written straight to the database to exercise the filter as a backstop.
+    await createStudent();
+    await createClient({ redirectUris: [REDIRECT_URI, 'https://a;b.com/cb'] });
+    const jar = new CookieJar();
+
+    const authorize = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+    expect(authorize.status).toBe(200);
+    expect(formAction(authorize)).toBe("form-action 'self' http://localhost:3001");
+    expect(authorize.headers.get('content-security-policy')).not.toContain(';b.com');
+  });
 });
 
 /**
@@ -584,6 +597,24 @@ describe('confirming a sign-in the session answered on its own', () => {
     expect(page).toContain('Tak, zaloguj mnie');
     expect(page).toContain('Test Client');
     expect(page).toContain('Jan Kowalski');
+  });
+
+  it('returns interaction_required under prompt=none, even with a live session and an existing grant', async () => {
+    await createStudent();
+    await createClient({ isFirstParty: true });
+    const jar = new CookieJar();
+    await signInOnce(jar);
+
+    // confirm_login is requestable: false, so the provider cannot show it to
+    // answer a prompt=none request. It has to error instead.
+    const params = { ...baseParams(pkce().challenge), prompt: 'none' };
+    const response = await jar.fetch(authorizeUrl(params));
+    expect(response.status).toBe(303);
+
+    const location = new URL(response.headers.get('location')!, server.url);
+    expect(location.origin + location.pathname).toBe(REDIRECT_URI);
+    expect(location.searchParams.get('error')).toBe('interaction_required');
+    expect(location.searchParams.get('code')).toBeNull();
   });
 
   it('goes through once the student presses the button', async () => {
@@ -653,6 +684,21 @@ describe('confirming a sign-in the session answered on its own', () => {
     expect(location.origin + location.pathname).toBe(REDIRECT_URI);
     expect(location.searchParams.get('error')).toBe('access_denied');
     expect(location.searchParams.get('code')).toBeNull();
+  });
+
+  it('cannot be answered by POSTing to /confirm, the consent route', async () => {
+    await createStudent();
+    await createClient({ isFirstParty: true });
+    const jar = new CookieJar();
+    await signInOnce(jar);
+
+    const second = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+    const interactionPath = new URL(second.url).pathname;
+    expect(await second.text()).toContain('Tak, zaloguj mnie');
+
+    const response = await jar.fetch(`${server.url}${interactionPath}/confirm`, form({}));
+    expect(response.status).toBe(400);
+    expect(response.headers.get('location')).toBeNull();
   });
 
   it('lets the consent screen stand in for it, so an app is never approved twice in a row', async () => {
