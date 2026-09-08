@@ -24,9 +24,11 @@
           autocomplete="username"
           autocapitalize="none"
           spellcheck="false"
+          aria-describedby="identifier-hint"
           required
           value="<%= identifier %>"
         />
+        <p class="hint" id="identifier-hint"><%= t('login.identifierHint') %></p>
       </div>
 
       <div class="field">

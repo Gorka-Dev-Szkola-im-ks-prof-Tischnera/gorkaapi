@@ -6,6 +6,7 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { env } from './config.js';
 import { cspDirectives } from './lib/csp.js';
+import { soleDomain } from './lib/email.js';
 import { allowedOrigins } from './lib/origins.js';
 import { loadSession } from './lib/session.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
@@ -89,6 +90,10 @@ export const createApp = async (): Promise<Express> => {
     // relative og:image.
     res.locals.origin = config.ISSUER_URL;
     res.locals.canonicalUrl = `${config.ISSUER_URL}${req.path}`;
+    // A process-lifetime constant, so every page that takes a school address
+    // reads it from here instead of each route recomputing and forwarding it.
+    res.locals.allowedDomains = config.ALLOWED_EMAIL_DOMAINS;
+    res.locals.emailDomain = soleDomain(config.ALLOWED_EMAIL_DOMAINS);
     next();
   });
 

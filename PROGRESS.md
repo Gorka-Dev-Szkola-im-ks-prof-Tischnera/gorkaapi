@@ -250,4 +250,48 @@ Bugs found while doing the above, each fixed:
   until it was renamed to `oauthClient`. 168 tests pass; `npm run lint`,
   `npm run typecheck` (only the pre-existing `tests/dev-apps.test.ts:266`
   failure) and `npm run check:env-docs` are clean.
+- **Sign-in audit, phase 3: the email completion feature reaches every form
+  that takes a school address, and the single-domain shape is actually
+  tested.** `/register` had the completing `.combo` field, help text and all;
+  `/forgot-password` had the same field but no explanation anywhere on the
+  page, a required box labelled "School email" that silently wanted half an
+  address; `/login` had neither, by a decision recorded in this task: adding
+  completion to `authenticate()` would let one student's username block
+  another student's sign-in, since the username and email-local-part
+  character sets overlap exactly. The explanation now lives in
+  `partials/email-field.ejs` itself, tied to the input by the
+  `aria-describedby` the combo suffix chip already carried, so every page
+  using the field inherits it instead of opting in with its own help
+  paragraph; `register-email.ejs` keeps a help paragraph only for the
+  multi-domain case, where the field has nothing to complete and listing the
+  allowed domains is the only way a student learns them; `login.ejs` gets a
+  hint line under "Username or school email" so a student who typed only
+  `nowak.jan` at registration knows this box wants the whole address.
+  `authenticate()` itself is untouched.
+
+  `soleDomain(env().ALLOWED_EMAIL_DOMAINS)` is a process-lifetime constant
+  that three call sites in two routers were recomputing and forwarding on
+  every request, one of them into the `sent: true` arm of
+  `forgot-password.ejs`, which renders no form and could never have read it.
+  `app.ts` now sets `res.locals.allowedDomains` and `res.locals.emailDomain`
+  once, next to `assetVersion` and `origin`, which it already does the same
+  thing for; `emailStep` and `forgotStep` dropped those fields, and
+  `soleDomain` is no longer imported into any route file.
+
+  Every existing route test runs with two configured domains
+  (`tests/setup.ts`), so `soleDomain` was always null there and every one of
+  them rendered the plain `<input type="email">` fallback. The single-domain
+  shape, the only one the school actually deploys, was covered only by leaf
+  unit tests of `completeSchoolEmail` and one hand-built `ejs.render` of the
+  partial in isolation, nothing proving the pieces compose. New file
+  `tests/single-domain.test.ts` boots its own app with exactly one configured
+  domain (env reset, provider reset, fresh `createApp()`, all three restored
+  in `afterAll` so the next file does not inherit it) and asserts `/register`
+  and `/forgot-password` both render `.combo`, and that posting `nowak.jan`
+  to either one reaches the service as
+  `nowak.jan@lo2rabka.nowotarski.edu.pl`, the second case read back out of
+  the captured mail since a password reset request answers identically
+  whether or not the address has an account. 171 tests pass; `npm run lint`,
+  `npm run typecheck` (only the pre-existing `tests/dev-apps.test.ts:266`
+  failure) and `npm run check:env-docs` are clean.
 

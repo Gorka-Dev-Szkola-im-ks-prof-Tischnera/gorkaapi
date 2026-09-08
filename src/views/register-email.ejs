@@ -3,15 +3,6 @@
 <%# standing between the school and anyone on the internet.                   %>
 <%- include('partials/head', { title: t('register.email.title') }) %>
 
-<%
-  const domainList = allowedDomains.map((d) => '@' + d).join(', ');
-  // One domain, so the help text can tell people what to type instead of
-  // listing addresses they have to copy in full.
-  const help = emailDomain
-    ? t('register.email.helpOne', { domain: '@' + emailDomain })
-    : t('register.email.help', { domains: domainList });
-%>
-
 <div class="card">
   <div class="card__head card__head--cyan">
     <span class="dots"><span></span><span></span><span></span></span>
@@ -22,7 +13,12 @@
     <p class="kicker"><%= t('register.step', { n: 1 }) %> &middot; <%= t('register.email.kicker') %></p>
     <h1><%= t('register.email.title') %></h1>
 
-    <p><%= help %></p>
+    <%# With one domain the email field itself explains what to type. With
+        several there is nothing for it to complete, so this is the only
+        place a student is told which domains are actually allowed. %>
+    <% if (!emailDomain) { %>
+      <p><%= t('register.email.help', { domains: allowedDomains.map((d) => '@' + d).join(', ') }) %></p>
+    <% } %>
 
     <% if (error) { %><p class="alert"><%= error %></p><% } %>
 

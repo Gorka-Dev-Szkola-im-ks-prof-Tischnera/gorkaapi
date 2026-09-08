@@ -34,6 +34,7 @@ const pl: Dict = {
   'common.backToSignIn': 'Wróć do logowania',
   // Szkolne adresy mają postać nazwisko.imie@domena, a domenę dopisuje serwer.
   'email.placeholder': 'nazwisko.imie',
+  'email.suffixHint': 'dopisujemy automatycznie, więc wpisujesz tylko część przed @, np. nazwisko.imie.',
 
   // landing
   'landing.title': 'GorkaAPI — jedno konto, cała szkoła',
@@ -77,6 +78,8 @@ const pl: Dict = {
   'login.titleTo': 'Zaloguj się do {app}',
   'login.kicker': 'zaloguj się szkolnym kontem',
   'login.identifier': 'Nazwa użytkownika lub szkolny e-mail',
+  'login.identifierHint':
+    'Tutaj wpisujesz cały adres razem z domeną, na przykład nazwisko.imie@szkola.pl, albo swoją nazwę użytkownika.',
   'login.password': 'Hasło',
   'login.submit': 'Zaloguj się',
   'login.forgot': 'Nie pamiętasz hasła?',
@@ -89,8 +92,6 @@ const pl: Dict = {
   'register.email.title': 'Twój szkolny e-mail',
   'register.email.help':
     'Musi kończyć się na {domains}. Żaden inny adres nie zadziała i nic nie wysyłamy nigdzie indziej.',
-  'register.email.helpOne':
-    'Wpisz tylko część przed @, czyli nazwisko.imie. Resztę, {domain}, dopisujemy za Ciebie. Nic nie wysyłamy pod inny adres.',
   'register.email.label': 'Szkolny e-mail',
   'register.email.submit': 'Wyślij mi kod',
   'register.email.have': 'Masz już konto?',
@@ -273,6 +274,7 @@ const en: Dict = {
   // School addresses are surname.firstname@domain, and the server adds the
   // domain, so the field only ever asks for the first half.
   'email.placeholder': 'surname.firstname',
+  'email.suffixHint': 'is added automatically, so type only the part before @, like surname.firstname.',
 
   'landing.title': 'GorkaAPI — one account, the whole school',
   'landing.badge': 'One login for every student-built app',
@@ -314,6 +316,8 @@ const en: Dict = {
   'login.titleTo': 'Sign in to {app}',
   'login.kicker': 'sign in with your school account',
   'login.identifier': 'Username or school email',
+  'login.identifierHint':
+    'Type the whole address with the domain here, like surname.firstname@school.pl, or your username.',
   'login.password': 'Password',
   'login.submit': 'Sign in',
   'login.forgot': 'Forgot your password?',
@@ -325,8 +329,6 @@ const en: Dict = {
   'register.email.title': 'Your school email',
   'register.email.help':
     'It has to end in {domains}. No other address works, and nothing is sent anywhere else.',
-  'register.email.helpOne':
-    'Type only the part before @, so surname.firstname. We add the rest, {domain}, for you. Nothing is sent to any other address.',
   'register.email.label': 'School email',
   'register.email.submit': 'Send me a code',
   'register.email.have': 'Already have an account?',
