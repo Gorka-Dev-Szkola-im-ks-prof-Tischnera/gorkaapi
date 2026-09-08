@@ -399,4 +399,22 @@ Bugs found while doing the above, each fixed:
   each, zero divergence. 172 tests pass; `npm run lint` and
   `npm run typecheck` (only the pre-existing `tests/dev-apps.test.ts:266`
   failure) are clean.
+- **The other branch of "no consent needed" gets its own test.** Every
+  existing test that reaches `confirm_login` without a consent screen in the
+  way does so through a first-party client, where `loadExistingGrant`
+  auto-creates the grant on the spot and never sets `oidc.result.consent`
+  either. A third-party client can reach the same "nothing to ask" state a
+  different way: a grant saved by a past approval, found on a later request
+  through `session.grantIdFor(clientId)` rather than created in-request, and
+  the built-in `op_scopes_missing` check waves consent through once that
+  grant already covers what is being requested. `confirm_login`'s own check
+  only reads `oidc.result?.consent`, so nothing before this proved it does
+  not also wave itself through on this path. New test: a third-party client,
+  one full approve-and-exchange, then a second `/authorize` with the same
+  scopes, asserting it lands on the confirm screen (not straight through,
+  not back on consent). It passes, confirming the check already handles
+  this branch correctly; the gap was in coverage, not behaviour. 173 tests
+  pass; `npm run lint`, `npm run typecheck` (only the pre-existing
+  `tests/dev-apps.test.ts:266` failure) and `npm run check:env-docs` are
+  clean.
 

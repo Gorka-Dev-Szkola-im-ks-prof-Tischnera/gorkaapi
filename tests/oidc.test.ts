@@ -576,6 +576,44 @@ describe('confirming a sign-in the session answered on its own', () => {
     expect(page).toContain('Jan Kowalski');
   });
 
+  it('also asks again for a third-party client whose grant is already saved from a past approval', async () => {
+    // The first-party path above skips consent through loadExistingGrant's
+    // own auto-grant, which never sets oidc.result.consent either. This is a
+    // different path to the same "no consent needed" outcome: a real Grant
+    // saved by a past approval, found this time through
+    // session.grantIdFor(clientId) rather than created on the spot. confirm_
+    // login's check only reads oidc.result?.consent, so it must not mistake
+    // a stored grant for an in-request confirmation on this path any more
+    // than on the first-party one.
+    await createStudent();
+    await createClient({ isFirstParty: false });
+    const jar = new CookieJar();
+
+    const firstChallenge = pkce().challenge;
+    const authorize = await jar.follow(authorizeUrl(baseParams(firstChallenge)));
+    const interactionPath = new URL(authorize.url).pathname;
+    const consent = await jar.follow(
+      `${server.url}${interactionPath}/login`,
+      form({ identifier: 'jank', password: TEST_PASSWORD }),
+    );
+    expect(await consent.text()).toContain('Zezwól');
+
+    const consentPath = new URL(consent.url).pathname;
+    const approve = await jar.fetch(`${server.url}${consentPath}/confirm`, form({}));
+    const firstLocation = await followToClient(jar, approve.headers.get('location')!);
+    expect(firstLocation.searchParams.get('code')).toBeTruthy();
+
+    // Same scopes as the first request, so the saved grant already covers
+    // everything asked for and the consent prompt has nothing left to ask.
+    const second = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+    expect(second.status).toBe(200);
+    expect(new URL(second.url).pathname).toMatch(/^\/interaction\//);
+
+    const page = await second.text();
+    expect(page).toContain('Tak, zaloguj mnie');
+    expect(page).not.toContain('Zezwól');
+  });
+
   it('returns interaction_required under prompt=none, even with a live session and an existing grant', async () => {
     await createStudent();
     await createClient({ isFirstParty: true });
