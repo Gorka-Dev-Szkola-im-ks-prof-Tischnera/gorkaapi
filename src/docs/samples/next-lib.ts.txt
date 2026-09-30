@@ -52,8 +52,12 @@ const store = globalThis as typeof globalThis & { gorkaSessions?: Map<string, Se
 const sessions = (store.gorkaSessions ??= new Map()); // one Map for route handlers and pages
 
 export const createSession = (user: GorkaUser): string => {
+  const now = Date.now();
+  // Sweep sessions nobody came back for, so the Map does not grow forever.
+  for (const [key, session] of sessions) if (session.expires <= now) sessions.delete(key);
+
   const id = randomBytes(32).toString('base64url');
-  sessions.set(id, { user, expires: Date.now() + SESSION_TTL_SECONDS * 1000 });
+  sessions.set(id, { user, expires: now + SESSION_TTL_SECONDS * 1000 });
   return id;
 };
 

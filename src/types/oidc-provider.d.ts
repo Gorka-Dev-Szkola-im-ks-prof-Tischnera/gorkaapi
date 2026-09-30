@@ -73,6 +73,8 @@ declare module 'oidc-provider' {
   export interface InteractionDetails {
     uid: string;
     jti: string;
+    /** When the app's request reached us, in epoch seconds. */
+    iat: number;
     prompt: PromptDetail;
     params: Record<string, unknown>;
     session?: { accountId: string; uid: string; cookie: string };
@@ -113,6 +115,8 @@ declare module 'oidc-provider' {
 
   export interface SessionInstance {
     accountId?: string;
+    /** When the student signed in, in epoch seconds. */
+    loginTs?: number;
     /** Reader form only. The one-argument call returns the stored grant id. */
     grantIdFor(clientId: string): string | undefined;
     destroy(): Promise<void>;
@@ -192,6 +196,7 @@ declare module 'oidc-provider' {
     );
     name: string;
     requestable: boolean;
+    checks: Check[] & { add(check: Check, index?: number): void };
   }
 
   /** The ordered prompt list `interactionPolicy.base()` returns. */

@@ -9,27 +9,50 @@ export const SESSION_COOKIE = 'gorka_sid';
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
 /**
- * `ver` is the student's sessionVersion when the cookie was issued. Cookies
- * from before the field existed have none and count as version 0.
+ * `auth` is when the password behind this sign-in was typed, in epoch ms. It
+ * rides along unchanged when the cookie is reissued, so it is what a password
+ * reset and an app's max_age or prompt=login are measured against. Cookies
+ * from before it existed have none, and count as signed in at the epoch.
  */
-type SessionPayload = { sub: string; ver?: number; exp: number };
+type SessionPayload = { sub: string; auth?: number; exp: number };
 
 declare module 'express-serve-static-core' {
   interface Request {
     student?: Student;
+    /** When the student behind `req.student` last typed their password, if known. */
+    studentAuthAt?: number;
   }
 }
 
-export const startSession = (res: Response, student: Pick<Student, 'id' | 'sessionVersion'>): void => {
+const issue = (res: Response, studentId: string, auth: number | undefined): void => {
   const token = signToken({
-    sub: student.id,
-    ver: student.sessionVersion,
+    sub: studentId,
+    ...(auth === undefined ? {} : { auth }),
     exp: Date.now() + SESSION_TTL_MS,
   });
   setCookie(res, SESSION_COOKIE, token, { maxAgeMs: SESSION_TTL_MS });
 };
 
+/** Right after the password was typed: signing in, registering, a reset. */
+export const startSession = (res: Response, studentId: string): void =>
+  issue(res, studentId, Date.now());
+
 export const endSession = (res: Response): void => clearCookie(res, SESSION_COOKIE);
+
+/**
+ * Whether a sign-in made at `authMs` predates the student's last password
+ * reset. oidc-provider keeps whole seconds; its callers pass the last
+ * millisecond of that second, so the student's own sign-in right after a
+ * reset is never mistaken for an older one.
+ */
+export const signedInBeforeRevocation = (
+  student: Pick<Student, 'sessionsRevokedAt'>,
+  authMs: number | undefined,
+): boolean =>
+  student.sessionsRevokedAt !== null && (authMs ?? 0) < student.sessionsRevokedAt.getTime();
+
+/** An oidc-provider timestamp (epoch seconds) as the latest moment it can mean. */
+export const endOfSecond = (epochSeconds: number): number => epochSeconds * 1000 + 999;
 
 const readSession = (req: Request): SessionPayload | null => {
   const raw = readCookie(req, SESSION_COOKIE);
@@ -43,22 +66,22 @@ const readSession = (req: Request): SessionPayload | null => {
  * a session past its halfway point is reissued so an active student is never
  * logged out mid-flow, while an idle cookie still expires.
  *
- * The cookie is stateless, so the version is what makes it revocable: bumping
- * sessionVersion on the student turns every cookie issued before that into a
- * signed-out visitor, however long it still had to run.
+ * The cookie is stateless, so a reset cannot delete it; it is refused here
+ * instead, when the sign-in it carries is older than the reset.
  */
 export const loadSession = (): RequestHandler => async (req, res, next) => {
   const session = readSession(req);
   if (!session) return next();
 
   const student = await prisma.student.findUnique({ where: { id: session.sub } });
-  if (!student || (session.ver ?? 0) !== student.sessionVersion) {
+  if (!student || signedInBeforeRevocation(student, session.auth)) {
     endSession(res);
     return next();
   }
 
   req.student = student;
-  startSession(res, student);
+  req.studentAuthAt = session.auth;
+  if (session.exp - Date.now() < SESSION_TTL_MS / 2) issue(res, student.id, session.auth);
   next();
 };
 

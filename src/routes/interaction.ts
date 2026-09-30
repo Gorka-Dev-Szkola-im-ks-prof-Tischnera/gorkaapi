@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import type { InteractionDetails } from 'oidc-provider';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { allowFormActionTo, redirectOrigins } from '../lib/csp.js';
@@ -8,13 +9,43 @@ import { registerHref } from '../lib/return-to.js';
 import { endSession } from '../lib/session.js';
 import { CONFIRM_RESULT } from '../oidc/policy.js';
 import { describeScopes } from '../oidc/scopes.js';
-import { endOidcSession, oidcProvider } from '../oidc/provider.js';
+import { forgetOidcSession, oidcProvider } from '../oidc/provider.js';
 import { authenticate } from '../services/auth.js';
 
 const loginBody = z.object({
   identifier: z.string().trim().min(1, 'Username or email is required'),
   password: z.string().min(1, 'Password is required'),
 });
+
+/**
+ * Whether our own login cookie can stand in for the password on this login
+ * prompt. It answers each reason the prompt fired for, or none of them:
+ *
+ *   - no_session: yes, that is what it is for.
+ *   - max_age: if the password was typed within the age the app allows.
+ *   - login_prompt (prompt=login): only if the password was typed after the
+ *     app asked, which is what happens when a student registers or signs in
+ *     on our own pages in the middle of the request.
+ *
+ * Anything else (an id_token_hint naming someone, a session older than a
+ * password reset) goes to the password page. A cookie from before `auth` was
+ * recorded answers only no_session.
+ */
+const cookieAnswersLogin = (details: InteractionDetails, authAt: number | undefined): boolean =>
+  details.prompt.reasons.every((reason) => {
+    switch (reason) {
+      case 'no_session':
+        return true;
+      case 'max_age': {
+        const maxAge = Number(details.params.max_age);
+        return authAt !== undefined && Number.isFinite(maxAge) && Date.now() - authAt <= maxAge * 1000;
+      }
+      case 'login_prompt':
+        return authAt !== undefined && Math.floor(authAt / 1000) > details.iat;
+      default:
+        return false;
+    }
+  });
 
 /**
  * The interaction endpoints oidc-provider redirects to when it needs a human:
@@ -46,15 +77,20 @@ export const interactionRouter = (): Router => {
       allowFormActionTo(res, redirectOrigins(client?.redirectUris ?? []));
 
       if (details.prompt.name === 'login') {
-        // Already signed in to GorkaAPI itself: no reason to ask twice. Unless
-        // having no session is not the only reason this prompt fired: an app
-        // that sent prompt=login or max_age asked for the password to be typed
-        // again, and our cookie is no answer to that.
-        if (req.student && details.prompt.reasons.every((reason) => reason === 'no_session')) {
+        // Already signed in to GorkaAPI itself: no reason to ask twice, as long
+        // as that sign-in answers every reason this prompt fired for.
+        if (req.student && cookieAnswersLogin(details, req.studentAuthAt)) {
           await provider.interactionFinished(
             req,
             res,
-            { login: { accountId: req.student.id } },
+            {
+              login: {
+                accountId: req.student.id,
+                // When the password was really typed, so the app's auth_time
+                // and every later max_age are measured from that, not from now.
+                ...(req.studentAuthAt === undefined ? {} : { ts: Math.floor(req.studentAuthAt / 1000) }),
+              },
+            },
             { mergeWithLastSubmission: false },
           );
           return;
@@ -203,24 +239,30 @@ export const interactionRouter = (): Router => {
   );
 
   /**
-   * "Another account". Ends both sessions in this browser and starts the same
-   * authorization request over at the password page, so whoever is at the
-   * keyboard can sign in as themselves. Without it a shared computer offered
-   * only the last student's account or "Not now", for as long as that
-   * student's session lasted.
+   * "Another account". Makes this browser forget both sessions and starts the
+   * same authorization request over, so whoever is at the keyboard can sign in
+   * as themselves. Without it a shared computer offered only the last
+   * student's account or "Not now", for as long as that student's session
+   * lasted.
+   *
+   * Nothing is ended on the server: the previous student did not ask to be
+   * signed out of their apps, and a double click finds the interaction still
+   * there. Having no session is already enough to bring up the password page,
+   * so the request goes back exactly as the app sent it.
    */
   router.post(
     '/interaction/:uid/switch',
     asyncHandler(async (req, res) => {
       const details = await provider.interactionDetails(req, res);
-      await endOidcSession(req, res);
+      forgetOidcSession(req, res);
       endSession(res);
 
       const params = new URLSearchParams();
       for (const [name, value] of Object.entries(details.params)) {
-        if (typeof value === 'string') params.set(name, value);
+        for (const item of Array.isArray(value) ? value : [value]) {
+          if (typeof item === 'string') params.append(name, item);
+        }
       }
-      params.set('prompt', 'login');
 
       req.log.info({ clientId: String(details.params.client_id ?? ''), uid: details.uid }, 'account switch');
       res.redirect(303, `/authorize?${params.toString()}`);

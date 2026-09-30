@@ -423,7 +423,7 @@ const pl: DocsPage = {
         code('POST /token', 'token-response.json'),
         ul(
           '`access_token` ważny 1 godzinę. Wysyłasz go jako `Authorization: Bearer` do `/userinfo`.',
-          '`refresh_token` ważny 30 dni i rotowany: każde odświeżenie daje nowy, a stary od razu przestaje działać.',
+          '`refresh_token` ważny 30 dni i rotowany: każde odświeżenie daje nowy, a stary od razu przestaje działać. Bez `offline_access` w scope jest też związany z sesją ucznia w GorkaAPI: przestaje działać, gdy uczeń się z niej wyloguje, albo 14 dni po tym, jak ostatnio zalogował się przez nią do jakiejkolwiek apki. Jeśli odświeżasz, gdy ucznia nie ma, poproś o `offline_access` razem z `prompt=consent`: bez tego promptu standard każe ten scope pominąć.',
           '`id_token` to podpisany JWT z samym `sub`. Przydaje się, jeśli chcesz sprawdzić podpis (niżej).',
         ),
         p('Większość apek nie potrzebuje refresh tokena: logujesz ucznia, zapisujesz profil w swojej sesji i tyle. Potrzebujesz go tylko, jeśli pytasz `/userinfo` później, gdy ucznia nie ma przy komputerze.'),
@@ -760,7 +760,7 @@ const en: DocsPage = {
         code('POST /token', 'token-response.json'),
         ul(
           '`access_token` is valid for 1 hour. Send it as `Authorization: Bearer` to `/userinfo`.',
-          '`refresh_token` is valid for 30 days and rotates: every refresh gives you a new one and the old one stops working at once.',
+          '`refresh_token` is valid for 30 days and rotates: every refresh gives you a new one and the old one stops working at once. Without `offline_access` in the scope it is also tied to the student\'s GorkaAPI session: it stops when they sign out of GorkaAPI, or 14 days after they last signed in to any app through it. If you refresh while the student is away, ask for `offline_access` together with `prompt=consent`: without that prompt the standard has the scope dropped.',
           '`id_token` is a signed JWT holding just `sub`. Useful if you want to check the signature (below).',
         ),
         p('Most apps never need the refresh token: sign the student in, keep the profile in your session, done. You only need it if you call `/userinfo` later, while the student is not at the keyboard.'),

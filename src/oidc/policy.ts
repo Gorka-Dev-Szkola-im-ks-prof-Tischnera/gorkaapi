@@ -1,4 +1,6 @@
 import { interactionPolicy, type Prompt } from 'oidc-provider';
+import { prisma } from '../db.js';
+import { endOfSecond, signedInBeforeRevocation } from '../lib/session.js';
 
 const { base, Check, Prompt: PromptClass } = interactionPolicy;
 
@@ -28,6 +30,30 @@ export const CONFIRM_RESULT = 'confirmLogin';
  */
 export const buildPolicy = (): Prompt[] => {
   const policy = base();
+
+  // A session signed in before the student's last password reset is no longer
+  // proof of anything, so the login prompt fires as if there were none. The
+  // reset deletes these sessions too, but a request that loaded one just before
+  // saves it back on its way out; this is what stops that copy being used.
+  policy.get('login')?.checks.add(
+    new Check(
+      'revoked_session',
+      'the password changed after this session signed in',
+      async ({ oidc }) => {
+        const accountId = oidc.session?.accountId;
+        if (!accountId || oidc.result?.login) return Check.NO_NEED_TO_PROMPT;
+
+        const student = await prisma.student.findUnique({
+          where: { id: accountId },
+          select: { sessionsRevokedAt: true },
+        });
+        const loginMs = oidc.session.loginTs === undefined ? undefined : endOfSecond(oidc.session.loginTs);
+        return student && !signedInBeforeRevocation(student, loginMs)
+          ? Check.NO_NEED_TO_PROMPT
+          : Check.REQUEST_PROMPT;
+      },
+    ),
+  );
 
   policy.add(
     new PromptClass(

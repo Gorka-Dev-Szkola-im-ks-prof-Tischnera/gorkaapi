@@ -126,9 +126,11 @@ export const completePasswordReset = async (
 
   const passwordHash = await hashPassword(input.password);
   // A reset is how a student takes back an account someone else got into, so
-  // it ends every way in there is: the login cookie on every device (by the
-  // version bump), the sessions oidc-provider keeps, and each app's grant with
-  // all its tokens. Apps get the student back after one fresh sign-in.
+  // it ends every way in there is: the login cookie on every device, the
+  // sessions oidc-provider keeps, and each app's grant with all its tokens.
+  // The timestamp is what the cookie, the sessions and the tokens are checked
+  // against when used; deleting the rows as well makes it immediate. Apps get
+  // the student back after one fresh sign-in.
   const [, , student] = await prisma.$transaction([
     prisma.passwordReset.update({
       where: { id: record.id },
@@ -142,7 +144,7 @@ export const completePasswordReset = async (
     }),
     prisma.student.update({
       where: { id: record.studentId },
-      data: { passwordHash, sessionVersion: { increment: 1 } },
+      data: { passwordHash, sessionsRevokedAt: new Date(now) },
     }),
     revokeOidcForAccount(record.studentId),
   ]);

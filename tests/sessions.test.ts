@@ -58,21 +58,60 @@ const toClient = async (jar: CookieJar, response: Response): Promise<URL> => {
   return location;
 };
 
-/** One whole sign-in through an app, typing the password on our page. */
+/**
+ * One whole sign-in through an app, typing the password on our page, and
+ * pressing "Zezwól" when the request asks for the consent screen.
+ */
 const signInThroughApp = async (
   jar: CookieJar,
   identifier = 'jank',
+  extra: Record<string, string> = {},
 ): Promise<{ code: string; verifier: string }> => {
   const { verifier, challenge } = pkce();
-  const authorize = await jar.follow(authorizeUrl(challenge));
+  const authorize = await jar.follow(authorizeUrl(challenge, extra));
   const interactionPath = new URL(authorize.url).pathname;
   const afterLogin = await jar.fetch(
     `${server.url}${interactionPath}/login`,
     form({ identifier, password: TEST_PASSWORD }),
   );
-  const landed = await toClient(jar, afterLogin);
-  return { code: landed.searchParams.get('code')!, verifier };
+
+  let location = new URL(afterLogin.headers.get('location')!, server.url);
+  while (location.origin === server.url) {
+    const next = await jar.fetch(location.toString());
+    if (next.status === 200 && (await next.text()).includes('Zezwól')) {
+      const approved = await jar.fetch(`${server.url}${location.pathname}/confirm`, form({}));
+      location = new URL(approved.headers.get('location')!, server.url);
+      continue;
+    }
+    if (next.status < 300 || next.status >= 400) {
+      throw new Error(`stopped on a page at ${location.pathname}`);
+    }
+    location = new URL(next.headers.get('location')!, server.url);
+  }
+  return { code: location.searchParams.get('code')!, verifier };
 };
+
+/** The whole thing an app does: sign in, then trade the code for tokens. */
+const tokensFor = async (
+  jar: CookieJar,
+  secret: string,
+  extra: Record<string, string> = {},
+): Promise<Record<string, string>> => {
+  const { code, verifier } = await signInThroughApp(jar, 'jank', extra);
+  const { status, tokens } = await exchange(secret, {
+    grant_type: 'authorization_code',
+    code,
+    redirect_uri: REDIRECT_URI,
+    code_verifier: verifier,
+  });
+  expect(status).toBe(200);
+  return tokens;
+};
+
+const refresh = (secret: string, refreshToken: string) =>
+  exchange(secret, { grant_type: 'refresh_token', refresh_token: refreshToken });
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const exchange = async (
   secret: string,
@@ -129,6 +168,47 @@ describe('signing out of GorkaAPI', () => {
     expect(account.status).toBe(302);
     expect(await nextSignInShows(jar)).toBe('password');
   });
+
+  it('ends the tokens an app got without offline_access, and only those', async () => {
+    await createStudent();
+    const { secret } = await createClient({ isFirstParty: true });
+    const jar = new CookieJar();
+
+    // What the docs now say: without offline_access a refresh token lives only
+    // as long as the student's GorkaAPI session.
+    const bound = await tokensFor(jar, secret);
+    const offline = await tokensFor(jar, secret, {
+      scope: 'openid profile offline_access',
+      prompt: 'consent',
+    });
+
+    await jar.fetch(`${server.url}/logout`, form({}));
+
+    expect((await refresh(secret, bound.refresh_token!)).tokens.error).toBe('invalid_grant');
+    expect((await refresh(secret, offline.refresh_token!)).status).toBe(200);
+  });
+
+  it('signs out of our own pages too when an app sends the student to /session/end', async () => {
+    await createStudent();
+    await createClient({ isFirstParty: true });
+    const jar = new CookieJar();
+    await jar.fetch(`${server.url}/login`, form({ identifier: 'jank', password: TEST_PASSWORD }));
+    await signInThroughApp(jar);
+
+    const page = await jar.follow(`${server.url}/session/end?client_id=test-client`);
+    const xsrf = /name="xsrf" value="([^"]+)"/.exec(await page.text())?.[1];
+    expect(xsrf).toBeTruthy();
+    const ended = await jar.fetch(
+      `${server.url}/session/end/confirm`,
+      form({ xsrf: xsrf!, logout: 'yes' }),
+    );
+    expect(ended.status).toBe(303);
+
+    // Before, our cookie outlived it and answered the next app as this student.
+    const account = await jar.fetch(`${server.url}/account`, { headers: { accept: 'text/html' } });
+    expect(account.status).toBe(302);
+    expect(await nextSignInShows(jar)).toBe('password');
+  });
 });
 
 describe('the next student at a shared computer', () => {
@@ -177,6 +257,59 @@ describe('the next student at a shared computer', () => {
     ) as Record<string, unknown>;
     expect(payload.sub).toBe(other.id);
   });
+
+  it('survives a double click on "Inne konto"', async () => {
+    await createStudent();
+    await createClient({ isFirstParty: true });
+    const jar = new CookieJar();
+    await signInThroughApp(jar);
+
+    const confirm = await jar.follow(authorizeUrl(pkce().challenge));
+    const switchUrl = `${server.url}${new URL(confirm.url).pathname}/switch`;
+
+    // Both presses carry the cookies the page was loaded with.
+    const cookies = jar.header()!;
+    const press = () =>
+      fetch(switchUrl, {
+        ...form({}),
+        redirect: 'manual',
+        headers: { ...(form({}).headers as Record<string, string>), cookie: cookies },
+      });
+    const [first, second] = [await press(), await press()];
+    expect(first.status).toBe(303);
+    expect(second.status).toBe(303);
+    expect(second.headers.get('location')).toMatch(/^\/authorize\?/);
+  });
+
+  it('leaves the previous student signed in to their apps', async () => {
+    await createStudent();
+    const { secret } = await createClient({ isFirstParty: true });
+    const jar = new CookieJar();
+    const tokens = await tokensFor(jar, secret);
+
+    const confirm = await jar.follow(authorizeUrl(pkce().challenge));
+    await jar.fetch(`${server.url}${new URL(confirm.url).pathname}/switch`, form({}));
+
+    // Handing the computer over is not the previous student signing out.
+    expect((await refresh(secret, tokens.refresh_token!)).status).toBe(200);
+  });
+
+  it('sends the request back as the app wrote it', async () => {
+    await createStudent();
+    await createClient({ isFirstParty: true });
+    const jar = new CookieJar();
+    await signInThroughApp(jar);
+
+    const confirm = await jar.follow(authorizeUrl(pkce().challenge, { prompt: 'consent' }));
+    const switched = await jar.fetch(
+      `${server.url}${new URL(confirm.url).pathname}/switch`,
+      form({}),
+    );
+    const location = new URL(switched.headers.get('location')!, server.url);
+    expect(location.pathname).toBe('/authorize');
+    expect(location.searchParams.get('prompt')).toBe('consent');
+    expect(location.searchParams.get('state')).toBe('state-123');
+  });
 });
 
 describe('prompt=login', () => {
@@ -190,6 +323,48 @@ describe('prompt=login', () => {
     expect(await nextSignInShows(jar, { prompt: 'login' })).toBe('password');
     // ...while the same cookie still carries an ordinary sign-in through.
     expect(await nextSignInShows(jar)).toBe('confirm');
+  });
+
+  it('takes the cookie when the password was typed after the app asked', async () => {
+    await createStudent();
+    await createClient({ isFirstParty: true });
+    const jar = new CookieJar();
+
+    // This is the path a student takes who registers in the middle of a
+    // request: the app asks, then the password is typed on our own pages.
+    const asked = await jar.follow(authorizeUrl(pkce().challenge, { prompt: 'login' }));
+    expect(await asked.text()).toContain('name="identifier"');
+    await sleep(1100);
+    await jar.fetch(`${server.url}/login`, form({ identifier: 'jank', password: TEST_PASSWORD }));
+
+    const resumed = await jar.follow(asked.url);
+    expect(await resumed.text()).toContain('Tak, zaloguj mnie');
+  });
+});
+
+describe('max_age', () => {
+  it('lets a fresh sign-in through and asks again when it is too old', async () => {
+    await createStudent();
+    await createClient({ isFirstParty: true });
+    const jar = new CookieJar();
+    await jar.fetch(`${server.url}/login`, form({ identifier: 'jank', password: TEST_PASSWORD }));
+
+    expect(await nextSignInShows(jar, { max_age: '3600' })).toBe('confirm');
+    expect(await nextSignInShows(new CookieJar(), { max_age: '3600' })).toBe('password');
+    await sleep(1100);
+    expect(await nextSignInShows(jar, { max_age: '0' })).toBe('password');
+  });
+});
+
+describe('our own login cookie', () => {
+  it('is not sent again on every request while it is fresh', async () => {
+    await createStudent();
+    const jar = new CookieJar();
+    await jar.fetch(`${server.url}/login`, form({ identifier: 'jank', password: TEST_PASSWORD }));
+
+    const account = await jar.fetch(`${server.url}/account`, { headers: { accept: 'text/html' } });
+    expect(account.status).toBe(200);
+    expect(account.headers.getSetCookie().some((c) => c.startsWith('gorka_sid='))).toBe(false);
   });
 });
 
@@ -266,6 +441,45 @@ describe('a password reset', () => {
 
     // The session that would have offered "sign in as Jan" is gone as well.
     expect(await nextSignInShows(jar)).toBe('password');
+  });
+
+  it('refuses a session a request in flight wrote back after the reset', async () => {
+    const student = await createStudent();
+    await createClient({ isFirstParty: true });
+    const jar = new CookieJar();
+    await signInThroughApp(jar);
+
+    // oidc-provider saves every session it loaded at the end of the request,
+    // so one that was mid-request during the reset puts its row back.
+    const sessions = await prisma.oidcPayload.findMany({
+      where: { type: 'Session', payload: { path: ['accountId'], equals: student.id } },
+    });
+    expect(sessions).toHaveLength(1);
+
+    await sleep(1100);
+    await resetPassword();
+    await prisma.oidcPayload.createMany({ data: sessions.map(({ id: _id, ...row }) => row) as never });
+
+    expect(await nextSignInShows(jar)).toBe('password');
+  });
+
+  it('refuses a refresh token from before the reset, whatever rows came back', async () => {
+    const student = await createStudent();
+    const { secret } = await createClient({ isFirstParty: true });
+    const jar = new CookieJar();
+    const tokens = await tokensFor(jar, secret);
+
+    const rows = await prisma.oidcPayload.findMany({
+      where: { payload: { path: ['accountId'], equals: student.id } },
+    });
+
+    await sleep(1100);
+    await resetPassword();
+    await prisma.oidcPayload.createMany({ data: rows.map(({ id: _id, ...row }) => row) as never });
+
+    const refreshed = await refresh(secret, tokens.refresh_token!);
+    expect(refreshed.status).toBe(400);
+    expect(refreshed.tokens.error).toBe('invalid_grant');
   });
 
   it('leaves other students alone', async () => {

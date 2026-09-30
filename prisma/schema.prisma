@@ -26,9 +26,11 @@ model Student {
   role            Role      @default(STUDENT)
   graduatedAt     DateTime?
   recoveryEmail   String?
-  /// Bumped when every existing sign-in has to stop working, such as after a
-  /// password reset. The login cookie carries the value it was issued under.
-  sessionVersion  Int       @default(0)
+  /// Every sign-in made before this moment is dead: our login cookie, the
+  /// sessions oidc-provider keeps, and codes and refresh tokens. Set by a
+  /// password reset. Checked when each of them is used, not only by deleting
+  /// rows, so a request in flight during the reset cannot bring one back.
+  sessionsRevokedAt DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
