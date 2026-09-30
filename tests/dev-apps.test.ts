@@ -94,6 +94,8 @@ describe('POST /dev/apps', () => {
       'http://example.pl/cb',
       'not-a-url',
       'ftp://example.pl/cb',
+      'https://a;b.com/cb',
+      'https://a,b.com/cb',
     ]) {
       const response = await json(jar, '/dev/apps', 'POST', { name: 'Bad', redirectUris: [uri] });
       expect(response.status, uri).toBe(400);

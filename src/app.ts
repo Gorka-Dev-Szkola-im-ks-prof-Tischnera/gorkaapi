@@ -5,6 +5,8 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { env } from './config.js';
+import { cspDirectives } from './lib/csp.js';
+import { soleDomain } from './lib/email.js';
 import { allowedOrigins } from './lib/origins.js';
 import { loadSession } from './lib/session.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
@@ -49,18 +51,7 @@ export const createApp = async (): Promise<Express> => {
 
   app.use(
     helmet({
-      contentSecurityPolicy: {
-        directives: {
-          defaultSrc: ["'self'"],
-          scriptSrc: ["'none'"],
-          styleSrc: ["'self'"],
-          imgSrc: ["'self'", 'https:', 'data:'],
-          formAction: ["'self'"],
-          frameAncestors: ["'none'"],
-          objectSrc: ["'none'"],
-          baseUri: ["'self'"],
-        },
-      },
+      contentSecurityPolicy: { directives: cspDirectives },
       // Client apps live on other origins and load nothing from us.
       crossOriginResourcePolicy: { policy: 'same-site' },
       referrerPolicy: { policy: 'no-referrer' },
@@ -100,6 +91,10 @@ export const createApp = async (): Promise<Express> => {
     // relative og:image.
     res.locals.origin = config.ISSUER_URL;
     res.locals.canonicalUrl = `${config.ISSUER_URL}${req.path}`;
+    // A process-lifetime constant, so every page that takes a school address
+    // reads it from here instead of each route recomputing and forwarding it.
+    res.locals.allowedDomains = config.ALLOWED_EMAIL_DOMAINS;
+    res.locals.emailDomain = soleDomain(config.ALLOWED_EMAIL_DOMAINS);
     next();
   });
 

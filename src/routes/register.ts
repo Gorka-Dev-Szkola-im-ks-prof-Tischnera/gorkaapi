@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { env } from '../config.js';
-import { localPart, maskEmail, soleDomain } from '../lib/email.js';
+import { localPart, maskEmail } from '../lib/email.js';
 import { errorText } from '../lib/error-text.js';
 import { MAX_ATTEMPTS } from '../lib/codes.js';
 import { clearCookie, readCookie, setCookie } from '../lib/cookies.js';
@@ -83,21 +83,19 @@ const renderStepError = (
 export const registerRouter = (): Router => {
   const router = Router();
 
-  /** The locals the first step needs, whether it is fresh or replayed. */
-  const emailStep = (typed: string, returnTo: unknown): Record<string, unknown> => {
-    const allowedDomains = env().ALLOWED_EMAIL_DOMAINS;
-    const domain = soleDomain(allowedDomains);
-    return {
-      allowedDomains,
-      emailDomain: domain,
-      // With one domain the field holds the part before "@", so a value
-      // coming back from a failed submit has to lose the domain again.
-      email: localPart(typed, allowedDomains),
-      // "Already have an account?" goes back into whatever sent the student
-      // here, rather than dropping them on a /login that has forgotten it.
-      signInHref: loginHref(returnTo),
-    };
-  };
+  /**
+   * The locals the first step needs, whether it is fresh or replayed.
+   * `allowedDomains` and `emailDomain` come from `res.locals` (set once in
+   * app.ts), not from here.
+   */
+  const emailStep = (typed: string, returnTo: unknown): Record<string, unknown> => ({
+    // With one domain the field holds the part before "@", so a value
+    // coming back from a failed submit has to lose the domain again.
+    email: localPart(typed, env().ALLOWED_EMAIL_DOMAINS),
+    // "Already have an account?" goes back into whatever sent the student
+    // here, rather than dropping them on a /login that has forgotten it.
+    signInHref: loginHref(returnTo),
+  });
 
   router.get('/register', (req, res) => {
     // Arriving with nothing to carry clears what the last visit left, so a

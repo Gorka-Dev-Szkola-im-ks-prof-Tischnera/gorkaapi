@@ -138,11 +138,17 @@ declare module 'oidc-provider' {
   /**
    * What an interaction policy check is handed. The same koa context the other
    * hooks get, narrowed to the parts a check is allowed to look at.
+   *
+   * `client` and `session` are optional, not just their nested fields: the
+   * checks this app writes run before the login prompt has necessarily
+   * resolved, so `oidc.session?.accountId` and `oidc.client?.clientId` are
+   * how they are read, and the property a check actually turns a security
+   * decision on (`session`) has to agree with that.
    */
   export interface PolicyContext {
     oidc: {
-      client: ClientInstance;
-      session: SessionInstance & { accountId?: string };
+      client?: ClientInstance;
+      session?: SessionInstance;
       params: Record<string, unknown>;
       result?: InteractionResult;
       prompts: Set<string>;
@@ -155,44 +161,65 @@ declare module 'oidc-provider' {
     ctx: PolicyContext,
   ) => Record<string, unknown> | Promise<Record<string, unknown> | undefined> | undefined;
 
-  export class Check {
+  /**
+   * Not exported at the top level on purpose: the installed package has no
+   * top-level `Check` or `Prompt` export (only `interactionPolicy.Check` and
+   * `interactionPolicy.Prompt`), and a `declare module` that advertises one
+   * fails at boot for whoever imports it, not at the type-checked call site.
+   * `PromptCheck` and `InteractionPrompt` exist only to type
+   * `interactionPolicy` below and the `Prompt` type this module does export.
+   */
+  class PromptCheck {
     /** Truthy: this prompt is needed. */
     static readonly REQUEST_PROMPT: true;
     /** Falsy: nothing to ask. */
     static readonly NO_NEED_TO_PROMPT: false;
+    /**
+     * The runtime constructor (lib/helpers/interaction_policy/check.js) shifts
+     * every argument left by one when `error` is a function: the "error"
+     * position doubles as the check function whenever no error code is given,
+     * and what looks like a `check` argument in that shape is actually
+     * `details`. A single signature with `error: string | PolicyCheckFn`
+     * cannot tell these two shapes apart and accepts one the library then
+     * mis-binds; these two overloads can.
+     */
     constructor(
       reason: string,
       description: string,
-      error: string | PolicyCheckFn,
-      check?: PolicyCheckFn | PolicyDetailsFn,
+      error: string,
+      check: PolicyCheckFn,
       details?: PolicyDetailsFn,
     );
+    constructor(reason: string, description: string, check: PolicyCheckFn, details?: PolicyDetailsFn);
     reason: string;
     error?: string;
   }
 
-  export class Prompt {
+  class InteractionPrompt {
     constructor(
       info: { name: string; requestable?: boolean },
-      details?: Check | PolicyDetailsFn,
-      ...checks: Check[]
+      details?: PromptCheck | PolicyDetailsFn,
+      ...checks: PromptCheck[]
     );
     name: string;
     requestable: boolean;
   }
 
+  /** The shape `interactionPolicy.base()` returns a `Prompt[]` of. */
+  export type Prompt = InteractionPrompt;
+
   /** The ordered prompt list `interactionPolicy.base()` returns. */
-  export interface PromptList extends Array<Prompt> {
-    get(name: string): Prompt | undefined;
+  export interface PromptList extends Array<InteractionPrompt> {
+    get(name: string): InteractionPrompt | undefined;
     remove(name: string): void;
     clear(): void;
-    add(prompt: Prompt, index?: number): void;
+    add(prompt: InteractionPrompt, index?: number): void;
   }
 
   export const interactionPolicy: {
     base(): PromptList;
-    Check: typeof Check;
-    Prompt: typeof Prompt;
+    Check: typeof PromptCheck;
+    Prompt: typeof InteractionPrompt;
   };
 
   export interface ExtraClientMetadata {

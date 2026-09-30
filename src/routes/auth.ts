@@ -1,7 +1,5 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { env } from '../config.js';
-import { soleDomain } from '../lib/email.js';
 import { errorText } from '../lib/error-text.js';
 import { HttpError, asyncHandler, clientIp } from '../lib/http.js';
 import { wantsHtml } from '../lib/negotiate.js';
@@ -73,11 +71,12 @@ export const authRouter = (): Router => {
     }),
   );
 
-  /** The locals the reset form needs, whether it is fresh, refused or sent. */
-  const forgotStep = (sent: boolean): Record<string, unknown> => ({
-    sent,
-    emailDomain: soleDomain(env().ALLOWED_EMAIL_DOMAINS),
-  });
+  /**
+   * The locals the reset form needs, whether it is fresh, refused or sent.
+   * `emailDomain` comes from `res.locals` (set once in app.ts), not from
+   * here: the `sent` arm renders no form and could never have read it.
+   */
+  const forgotStep = (sent: boolean): Record<string, unknown> => ({ sent });
 
   router.get('/forgot-password', (_req, res) => {
     res.render('forgot-password', { error: null, ...forgotStep(false) });

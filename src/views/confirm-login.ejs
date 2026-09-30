@@ -13,16 +13,10 @@
       <img class="object object--sm" src="<%= logoUrl %>" alt="" width="62" height="62" />
     <% } %>
 
-    <h2><%= t('confirmLogin.titlePrefix') %> <span class="mark"><%= clientName %></span>?</h2>
+    <h1><%= t('confirmLogin.titlePrefix') %> <span class="mark"><%= clientName %></span>?</h1>
 
-    <% if (student) { %>
-      <p><%= t('confirmLogin.asYou') %></p>
-      <div class="chip-row">
-        <span class="chip"><%= student.displayName %></span>
-        <span class="chip"><%= student.username %></span>
-        <% if (student.class) { %><span class="chip"><%= student.class %></span><% } %>
-      </div>
-    <% } %>
+    <% if (student) { %><p><%= t('confirmLogin.asYou') %></p><% } %>
+    <%- include('partials/student-chips', { student }) %>
 
     <p class="hint"><%= t('confirmLogin.notYou') %></p>
 

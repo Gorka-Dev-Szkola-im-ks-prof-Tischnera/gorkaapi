@@ -4,7 +4,11 @@
   With one allowed domain the box asks for the part before "@" and prints the
   rest beside it, so a student types "nazwisko.imie" and nothing else. The
   server puts the domain back, which is what keeps this working with no
-  client side script at all: the CSP allows none.
+  client side script at all: the CSP allows none. A hint line, tied to the
+  input by aria-describedby, spells that out on every page that uses this
+  field: a label like "School email" wanting only half an address is not
+  otherwise self-explanatory, and a page that used to render this field
+  without its own extra help text left students guessing.
 
   With several allowed domains there is nothing to complete, and the field
   falls back to a plain email input for the whole address.
@@ -29,8 +33,9 @@
         required
         value="<%= value %>"
       />
-      <span class="combo__suffix" id="<%= id %>-domain">@<%= domain %></span>
+      <label class="combo__suffix" for="<%= id %>" aria-hidden="true">@<%= domain %></label>
     </div>
+    <p class="hint" id="<%= id %>-domain">@<%= domain %> <%= t('email.suffixHint') %></p>
   <% } else { %>
     <input
       id="<%= id %>"
@@ -40,6 +45,7 @@
       inputmode="email"
       autocapitalize="none"
       spellcheck="false"
+      maxlength="254"
       required
       value="<%= value %>"
     />

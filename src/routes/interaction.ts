@@ -1,9 +1,11 @@
+import type { RequestHandler, Response } from 'express';
 import { Router } from 'express';
+import helmet from 'helmet';
 import { z } from 'zod';
 import { prisma } from '../db.js';
-import { allowFormActionTo, redirectOrigins } from '../lib/csp.js';
+import { cspDirectives, redirectOrigins } from '../lib/csp.js';
 import { errorText } from '../lib/error-text.js';
-import { asyncHandler, clientIp } from '../lib/http.js';
+import { asyncHandler, badRequest, clientIp } from '../lib/http.js';
 import { registerHref } from '../lib/return-to.js';
 import { CONFIRM_RESULT } from '../oidc/policy.js';
 import { describeScopes } from '../oidc/scopes.js';
@@ -26,23 +28,99 @@ export const interactionRouter = (): Router => {
   const router = Router();
   const provider = oidcProvider();
 
-  router.use('/interaction', (_req, res, next) => {
-    res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('Pragma', 'no-cache');
-    next();
+  /**
+   * Chrome applies `form-action` to every hop of a form submission's redirect
+   * chain, not only the URL the form names, and that chain ends at the
+   * client's own origin. Under the app-wide `form-action 'self'` the last hop
+   * is silently blocked: the login succeeds, but the browser is stuck on the
+   * login page with nothing on screen to explain why.
+   *
+   * So every response under this router also allows the origins the loader
+   * below resolves onto `res.locals.formActionOrigins`, one per registered
+   * client. Paths are left off on purpose: CSP ignores them when matching a
+   * redirect. `useDefaults: false` keeps helmet's own defaults out of a
+   * policy that otherwise matches the app-wide one directive for directive.
+   */
+  const interactionCsp = helmet.contentSecurityPolicy({
+    useDefaults: false,
+    directives: {
+      ...cspDirectives,
+      formAction: [
+        "'self'",
+        // Helmet's directive function is typed against the bare Node
+        // ServerResponse, which has no `locals`; Express adds it at runtime,
+        // and the loader above has already set it by the time this runs.
+        (_req, res) => ((res as unknown as Response).locals.formActionOrigins ?? []).join(' '),
+      ],
+    },
   });
+
+  /**
+   * One loader for the whole `/interaction/:uid` prefix: the details, the
+   * client they belong to, and the origins its forms are allowed to submit
+   * to, computed once and shared by every GET and POST under it instead of
+   * being fetched again by each.
+   *
+   * The client is stored as `oauthClient`, not `client`: EJS treats a data
+   * key named `client` as its own "compile a standalone function" option
+   * (`_OPTS_PASSABLE_WITH_DATA` in ejs/lib/ejs.js), which silently drops the
+   * `include()` helper every template on this router depends on.
+   */
+  router.use(
+    '/interaction/:uid',
+    asyncHandler(async (req, res, next) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Pragma', 'no-cache');
+
+      const details = await provider.interactionDetails(req, res);
+      const clientId = String(details.params.client_id ?? '');
+      res.locals.details = details;
+      res.locals.oauthClient = await prisma.oAuthClient.findUnique({ where: { clientId } });
+      res.locals.formActionOrigins = redirectOrigins(res.locals.oauthClient?.redirectUris ?? []);
+      next();
+    }),
+    interactionCsp,
+  );
+
+  /** Guards a POST route to the one prompt it is meant to answer, so
+   * `/confirm` (consent) can never mint a code by answering `confirm_login`,
+   * and vice versa. */
+  const expectPrompt = (name: string): RequestHandler => (req, res, next) =>
+    res.locals.details.prompt.name === name
+      ? next()
+      : next(badRequest('wrong_prompt', `This step is not ${name}.`));
+
+  /** The locals the login page needs, whether it is the first render or the
+   * retry after a wrong password. */
+  const renderLogin = (
+    res: Response,
+    uid: string,
+    clientName: string | null,
+    error: string | null,
+    identifier: string,
+  ): void => {
+    res.render('login', {
+      appName: clientName,
+      error,
+      identifier,
+      returnTo: '',
+      action: `/interaction/${uid}/login`,
+      // A student with no account yet leaves for the registration flow, and
+      // this is what brings them back: the last step redirects here, where
+      // the session it just started finishes the interaction and the app
+      // gets its student. Without it registering ends on /account and the
+      // app is left waiting for an answer that never comes.
+      registerHref: registerHref(`/interaction/${uid}`),
+    });
+  };
 
   router.get(
     '/interaction/:uid',
     asyncHandler(async (req, res) => {
-      const details = await provider.interactionDetails(req, res);
+      const details = res.locals.details;
+      const client = res.locals.oauthClient;
       const clientId = String(details.params.client_id ?? '');
-      const client = await prisma.oAuthClient.findUnique({ where: { clientId } });
       const clientName = client?.name ?? clientId;
-
-      // Both pages below end in a form whose submission finishes at the
-      // client's redirect_uri. Without this the browser refuses that last hop.
-      allowFormActionTo(res, redirectOrigins(client?.redirectUris ?? []));
 
       if (details.prompt.name === 'login') {
         // Already signed in to GorkaAPI itself: no reason to ask twice.
@@ -55,54 +133,39 @@ export const interactionRouter = (): Router => {
           );
           return;
         }
-        res.render('login', {
-          appName: clientName,
-          error: null,
-          identifier: '',
-          returnTo: '',
-          action: `/interaction/${details.uid}/login`,
-          // A student with no account yet leaves for the registration flow,
-          // and this is what brings them back: the last step redirects here,
-          // where the session it just started finishes the interaction and the
-          // app gets its student. Without it registering ends on /account and
-          // the app is left waiting for an answer that never comes.
-          registerHref: registerHref(`/interaction/${details.uid}`),
-        });
+        renderLogin(res, details.uid, clientName, null, '');
         return;
       }
 
-      if (details.prompt.name === 'confirm_login') {
-        // Whose sign-in this is comes from the interaction's own session, the
-        // same way the consent screen reads it.
-        const accountId = details.session?.accountId;
-        const student = accountId
-          ? await prisma.student.findUnique({ where: { id: accountId } })
-          : null;
+      // Both branches below resolve "who is this" the same way: from the
+      // interaction's own session, not from our login cookie. Signing in
+      // through the interaction never sets that cookie, so there is no
+      // req.student fallback here: a security screen that fell back to a
+      // different person's name would be worse than one that errors, and by
+      // the time either prompt is showing, the policy check that got us here
+      // already required a session accountId.
+      const accountId = details.session?.accountId;
+      const signedInStudent = accountId
+        ? await prisma.student.findUnique({ where: { id: accountId } })
+        : null;
 
+      if (details.prompt.name === 'confirm_login') {
         res.render('confirm-login', {
           uid: details.uid,
           clientName,
           logoUrl: client?.logoUrl ?? null,
-          student: student ?? req.student ?? null,
+          student: signedInStudent,
         });
         return;
       }
 
       if (details.prompt.name === 'consent') {
-        // Whose consent this is comes from the interaction's own session, not
-        // from our login cookie: signing in through the interaction does not
-        // set one, so req.student is usually empty here.
-        const accountId = details.session?.accountId;
-        const consenting = accountId
-          ? await prisma.student.findUnique({ where: { id: accountId } })
-          : null;
-
         res.render('interaction', {
           uid: details.uid,
           clientName,
           logoUrl: client?.logoUrl ?? null,
           scopes: describeScopes(String(details.params.scope ?? '')),
-          student: consenting ?? req.student ?? null,
+          student: signedInStudent,
         });
         return;
       }
@@ -117,32 +180,25 @@ export const interactionRouter = (): Router => {
   router.post(
     '/interaction/:uid/login',
     asyncHandler(async (req, res) => {
-      const details = await provider.interactionDetails(req, res);
+      const details = res.locals.details;
       const body = loginBody.safeParse(req.body);
 
-      /**
-       * The same page again, with the message on it. It carries the form a
-       * second time, so it needs the same widened form-action as the first
-       * render, and the same heading: a student who mistyped their password
-       * must not see the app they are signing in to disappear from the page.
-       */
-      const rerender = async (message: string): Promise<void> => {
-        const clientId = String(details.params.client_id ?? '');
-        const client = await prisma.oAuthClient.findUnique({ where: { clientId } });
-        allowFormActionTo(res, redirectOrigins(client?.redirectUris ?? []));
-
-        res.status(401).render('login', {
-          appName: client?.name ?? (clientId || null),
-          error: message,
-          identifier: typeof req.body?.identifier === 'string' ? req.body.identifier : '',
-          returnTo: '',
-          action: `/interaction/${details.uid}/login`,
-          registerHref: registerHref(`/interaction/${details.uid}`),
-        });
+      // A student who mistyped their password must not see the app they are
+      // signing in to disappear from the page.
+      const rerender = (message: string): void => {
+        const clientName = res.locals.oauthClient?.name ?? (String(details.params.client_id ?? '') || null);
+        res.status(401);
+        renderLogin(
+          res,
+          details.uid,
+          clientName,
+          message,
+          typeof req.body?.identifier === 'string' ? req.body.identifier : '',
+        );
       };
 
       if (!body.success) {
-        await rerender(req.t('error.fillBoth'));
+        rerender(req.t('error.fillBoth'));
         return;
       }
 
@@ -152,17 +208,20 @@ export const interactionRouter = (): Router => {
           password: body.data.password,
           ip: clientIp(req),
         });
-        req.log.info({ studentId: student.id, uid: details.uid }, 'interaction login');
+        req.log.info(
+          { studentId: student.id, uid: details.uid, confirmedBy: 'password' },
+          'interaction login',
+        );
         await provider.interactionFinished(
           req,
           res,
           // Typing the password here is the confirmation, so confirm_login is
           // answered in the same breath rather than asked on the next screen.
-          { login: { accountId: student.id }, [CONFIRM_RESULT]: { by: 'password' } },
+          { login: { accountId: student.id }, [CONFIRM_RESULT]: true },
           { mergeWithLastSubmission: false },
         );
       } catch (err) {
-        await rerender(errorText(req.t, err));
+        rerender(errorText(req.t, err));
       }
     }),
   );
@@ -174,25 +233,18 @@ export const interactionRouter = (): Router => {
    */
   router.post(
     '/interaction/:uid/continue',
+    expectPrompt('confirm_login'),
     asyncHandler(async (req, res) => {
-      const details = await provider.interactionDetails(req, res);
-      const accountId = details.session?.accountId;
-      if (!accountId) {
-        res.status(400).render('error', {
-          title: req.t('error.cannotContinue'),
-          message: req.t('error.signInAgain'),
-        });
-        return;
-      }
+      const details = res.locals.details;
 
       req.log.info(
-        { clientId: String(details.params.client_id ?? ''), uid: details.uid },
+        { clientId: String(details.params.client_id ?? ''), uid: details.uid, confirmedBy: 'button' },
         'sign-in confirmed',
       );
       await provider.interactionFinished(
         req,
         res,
-        { [CONFIRM_RESULT]: { by: 'button' } },
+        { [CONFIRM_RESULT]: true },
         { mergeWithLastSubmission: true },
       );
     }),
@@ -200,17 +252,13 @@ export const interactionRouter = (): Router => {
 
   router.post(
     '/interaction/:uid/confirm',
+    expectPrompt('consent'),
     asyncHandler(async (req, res) => {
-      const details = await provider.interactionDetails(req, res);
-      const accountId = details.session?.accountId;
-      if (!accountId) {
-        res.status(400).render('error', {
-          title: req.t('error.cannotContinue'),
-          message: req.t('error.signInAgain'),
-        });
-        return;
-      }
-
+      const details = res.locals.details;
+      // expectPrompt guarantees the active prompt is consent, and the policy
+      // only reaches consent once the login prompt has resolved with a
+      // session account, so this is never empty.
+      const accountId: string = details.session.accountId;
       const clientId = String(details.params.client_id ?? '');
       const missingScope = details.prompt.details.missingOIDCScope as string[] | undefined;
       const missingClaims = details.prompt.details.missingOIDCClaims as string[] | undefined;

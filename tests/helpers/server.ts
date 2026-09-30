@@ -88,6 +88,38 @@ export class CookieJar {
   }
 }
 
+/**
+ * Follows redirects, via `jar`, while they stay on this server, starting
+ * from `url`, and returns the first that lands somewhere else, typically the
+ * client's own `redirect_uri`.
+ *
+ * A response that stops on a page instead of redirecting was never meant to
+ * be the end of the chase, so this throws naming where it stopped rather
+ * than continuing: `next.headers.get('location')` is `null` on a page that
+ * was not a redirect, and `new URL(null, base)` resolves to `<base>/null`,
+ * itself same-origin, so a hand-rolled copy of this loop without an explicit
+ * check does not throw there, it hangs until the test times out and reports
+ * a timeout instead of the page it actually stopped on.
+ */
+export const followToClient = async (jar: CookieJar, url: string): Promise<URL> => {
+  const home = env().ISSUER_URL;
+  let location = new URL(url, home);
+
+  while (location.origin === home) {
+    const next = await jar.fetch(location.toString());
+    if (next.status < 300 || next.status >= 400) {
+      throw new Error(`stopped on a page at ${location.pathname} with status ${next.status}`);
+    }
+    const nextLocation = next.headers.get('location');
+    if (!nextLocation) {
+      throw new Error(`redirect at ${location.pathname} carried no Location header`);
+    }
+    location = new URL(nextLocation, location);
+  }
+
+  return location;
+};
+
 export const form = (values: Record<string, string>): RequestInit => ({
   method: 'POST',
   headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'text/html' },

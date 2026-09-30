@@ -3,7 +3,7 @@ import { prisma } from '../src/db.js';
 import { resetDatabase } from './helpers/db.js';
 import { TEST_PASSWORD, basicAuth, createClient, createStudent, pkce } from './helpers/fixtures.js';
 import { captureMail, codeFrom, restoreMail, type Outbox } from './helpers/mail.js';
-import { CookieJar, form, startTestServer, type TestServer } from './helpers/server.js';
+import { CookieJar, followToClient, form, startTestServer, type TestServer } from './helpers/server.js';
 
 let server: TestServer;
 
@@ -175,14 +175,7 @@ describe('the full authorization code flow', () => {
     const approve = await jar.fetch(`${server.url}${consentPath}/confirm`, form({}));
     expect(approve.status).toBe(303);
 
-    let location = new URL(approve.headers.get('location')!, server.url);
-    while (location.origin === server.url) {
-      const next = await jar.fetch(location.toString());
-      if (next.status < 300 || next.status >= 400) {
-        throw new Error(`authorization stalled at ${location.pathname} with ${next.status}`);
-      }
-      location = new URL(next.headers.get('location')!, server.url);
-    }
+    const location = await followToClient(jar, approve.headers.get('location')!);
 
     expect(location.origin + location.pathname).toBe(REDIRECT_URI);
     expect(location.searchParams.get('state')).toBe('state-123');
@@ -271,11 +264,7 @@ describe('the full authorization code flow', () => {
     const consentPath = new URL(afterLogin.url).pathname;
     const approve = await jar.fetch(`${server.url}${consentPath}/confirm`, form({}));
 
-    let location = new URL(approve.headers.get('location')!, server.url);
-    while (location.origin === server.url) {
-      const next = await jar.fetch(location.toString());
-      location = new URL(next.headers.get('location')!, server.url);
-    }
+    const location = await followToClient(jar, approve.headers.get('location')!);
     const code = location.searchParams.get('code')!;
 
     const tokenResponse = await fetch(`${server.url}/token`, {
@@ -313,11 +302,7 @@ describe('the full authorization code flow', () => {
     const consentPath = new URL(afterLogin.url).pathname;
     const approve = await jar.fetch(`${server.url}${consentPath}/confirm`, form({}));
 
-    let location = new URL(approve.headers.get('location')!, server.url);
-    while (location.origin === server.url) {
-      const next = await jar.fetch(location.toString());
-      location = new URL(next.headers.get('location')!, server.url);
-    }
+    const location = await followToClient(jar, approve.headers.get('location')!);
     const code = location.searchParams.get('code')!;
 
     const tokenResponse = await fetch(`${server.url}/token`, {
@@ -531,6 +516,19 @@ describe('form-action on the pages that end an authorization request', () => {
     const register = await fetch(`${server.url}/register`);
     expect(formAction(register)).toBe("form-action 'self'");
   });
+
+  it('never lets a redirect origin containing a semicolon into the header', async () => {
+    // validateRedirectUri refuses this at registration; this client is
+    // written straight to the database to exercise the filter as a backstop.
+    await createStudent();
+    await createClient({ redirectUris: [REDIRECT_URI, 'https://a;b.com/cb'] });
+    const jar = new CookieJar();
+
+    const authorize = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+    expect(authorize.status).toBe(200);
+    expect(formAction(authorize)).toBe("form-action 'self' http://localhost:3001");
+    expect(authorize.headers.get('content-security-policy')).not.toContain(';b.com');
+  });
 });
 
 /**
@@ -548,15 +546,7 @@ describe('confirming a sign-in the session answered on its own', () => {
       form({ identifier: 'jank', password: TEST_PASSWORD }),
     );
 
-    let location = new URL(afterLogin.headers.get('location')!, server.url);
-    while (location.origin === server.url) {
-      const next = await jar.fetch(location.toString());
-      if (next.status < 300 || next.status >= 400) {
-        throw new Error(`stopped on a page at ${location.pathname}`);
-      }
-      location = new URL(next.headers.get('location')!, server.url);
-    }
-    return location;
+    return followToClient(jar, afterLogin.headers.get('location')!);
   };
 
   it('does not ask again when the password was just typed', async () => {
@@ -586,6 +576,62 @@ describe('confirming a sign-in the session answered on its own', () => {
     expect(page).toContain('Jan Kowalski');
   });
 
+  it('also asks again for a third-party client whose grant is already saved from a past approval', async () => {
+    // The first-party path above skips consent through loadExistingGrant's
+    // own auto-grant, which never sets oidc.result.consent either. This is a
+    // different path to the same "no consent needed" outcome: a real Grant
+    // saved by a past approval, found this time through
+    // session.grantIdFor(clientId) rather than created on the spot. confirm_
+    // login's check only reads oidc.result?.consent, so it must not mistake
+    // a stored grant for an in-request confirmation on this path any more
+    // than on the first-party one.
+    await createStudent();
+    await createClient({ isFirstParty: false });
+    const jar = new CookieJar();
+
+    const firstChallenge = pkce().challenge;
+    const authorize = await jar.follow(authorizeUrl(baseParams(firstChallenge)));
+    const interactionPath = new URL(authorize.url).pathname;
+    const consent = await jar.follow(
+      `${server.url}${interactionPath}/login`,
+      form({ identifier: 'jank', password: TEST_PASSWORD }),
+    );
+    expect(await consent.text()).toContain('Zezwól');
+
+    const consentPath = new URL(consent.url).pathname;
+    const approve = await jar.fetch(`${server.url}${consentPath}/confirm`, form({}));
+    const firstLocation = await followToClient(jar, approve.headers.get('location')!);
+    expect(firstLocation.searchParams.get('code')).toBeTruthy();
+
+    // Same scopes as the first request, so the saved grant already covers
+    // everything asked for and the consent prompt has nothing left to ask.
+    const second = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+    expect(second.status).toBe(200);
+    expect(new URL(second.url).pathname).toMatch(/^\/interaction\//);
+
+    const page = await second.text();
+    expect(page).toContain('Tak, zaloguj mnie');
+    expect(page).not.toContain('Zezwól');
+  });
+
+  it('returns interaction_required under prompt=none, even with a live session and an existing grant', async () => {
+    await createStudent();
+    await createClient({ isFirstParty: true });
+    const jar = new CookieJar();
+    await signInOnce(jar);
+
+    // confirm_login is requestable: false, so the provider cannot show it to
+    // answer a prompt=none request. It has to error instead.
+    const params = { ...baseParams(pkce().challenge), prompt: 'none' };
+    const response = await jar.fetch(authorizeUrl(params));
+    expect(response.status).toBe(303);
+
+    const location = new URL(response.headers.get('location')!, server.url);
+    expect(location.origin + location.pathname).toBe(REDIRECT_URI);
+    expect(location.searchParams.get('error')).toBe('interaction_required');
+    expect(location.searchParams.get('code')).toBeNull();
+  });
+
   it('goes through once the student presses the button', async () => {
     const student = await createStudent();
     const { secret } = await createClient({ isFirstParty: true });
@@ -599,14 +645,7 @@ describe('confirming a sign-in the session answered on its own', () => {
     const confirmed = await jar.fetch(`${server.url}${interactionPath}/continue`, form({}));
     expect(confirmed.status).toBe(303);
 
-    let location = new URL(confirmed.headers.get('location')!, server.url);
-    while (location.origin === server.url) {
-      const next = await jar.fetch(location.toString());
-      if (next.status < 300 || next.status >= 400) {
-        throw new Error(`stopped on a page at ${location.pathname}`);
-      }
-      location = new URL(next.headers.get('location')!, server.url);
-    }
+    const location = await followToClient(jar, confirmed.headers.get('location')!);
 
     expect(location.origin + location.pathname).toBe(REDIRECT_URI);
     const code = location.searchParams.get('code');
@@ -644,15 +683,26 @@ describe('confirming a sign-in the session answered on its own', () => {
     const interactionPath = new URL(second.url).pathname;
 
     const aborted = await jar.fetch(`${server.url}${interactionPath}/abort`, form({}));
-    let location = new URL(aborted.headers.get('location')!, server.url);
-    while (location.origin === server.url) {
-      const next = await jar.fetch(location.toString());
-      location = new URL(next.headers.get('location')!, server.url);
-    }
+    const location = await followToClient(jar, aborted.headers.get('location')!);
 
     expect(location.origin + location.pathname).toBe(REDIRECT_URI);
     expect(location.searchParams.get('error')).toBe('access_denied');
     expect(location.searchParams.get('code')).toBeNull();
+  });
+
+  it('cannot be answered by POSTing to /confirm, the consent route', async () => {
+    await createStudent();
+    await createClient({ isFirstParty: true });
+    const jar = new CookieJar();
+    await signInOnce(jar);
+
+    const second = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+    const interactionPath = new URL(second.url).pathname;
+    expect(await second.text()).toContain('Tak, zaloguj mnie');
+
+    const response = await jar.fetch(`${server.url}${interactionPath}/confirm`, form({}));
+    expect(response.status).toBe(400);
+    expect(response.headers.get('location')).toBeNull();
   });
 
   it('lets the consent screen stand in for it, so an app is never approved twice in a row', async () => {
@@ -673,14 +723,7 @@ describe('confirming a sign-in the session answered on its own', () => {
 
     // Straight to the client: pressing Zezwól is the confirmation, so the
     // confirm screen must not appear behind it.
-    let location = new URL(approve.headers.get('location')!, server.url);
-    while (location.origin === server.url) {
-      const next = await jar.fetch(location.toString());
-      if (next.status < 300 || next.status >= 400) {
-        throw new Error(`stopped on a page at ${location.pathname}`);
-      }
-      location = new URL(next.headers.get('location')!, server.url);
-    }
+    const location = await followToClient(jar, approve.headers.get('location')!);
     expect(location.origin + location.pathname).toBe(REDIRECT_URI);
     expect(location.searchParams.get('code')).toBeTruthy();
   });
@@ -767,14 +810,7 @@ describe('registering from a sign-in prompt', () => {
     const confirmed = await jar.fetch(`${server.url}${confirmPath}/continue`, form({}));
     expect(confirmed.status).toBe(303);
 
-    let location = new URL(confirmed.headers.get('location')!, server.url);
-    while (location.origin === server.url) {
-      const next = await jar.fetch(location.toString());
-      if (next.status < 300 || next.status >= 400) {
-        throw new Error(`registration stalled at ${location.pathname} with ${next.status}`);
-      }
-      location = new URL(next.headers.get('location')!, server.url);
-    }
+    const location = await followToClient(jar, confirmed.headers.get('location')!);
 
     expect(location.origin + location.pathname).toBe(REDIRECT_URI);
     expect(location.searchParams.get('state')).toBe('state-123');

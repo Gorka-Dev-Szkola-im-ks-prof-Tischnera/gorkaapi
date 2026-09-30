@@ -51,6 +51,12 @@ export const validateRedirectUri = (raw: string): string => {
   if (url.hash) {
     throw badRequest('invalid_redirect_uri', `A redirect URI cannot have a fragment: ${value}`);
   }
+  if (/[\s;,]/.test(url.host)) {
+    throw badRequest(
+      'invalid_redirect_uri',
+      `The host cannot contain whitespace, ";" or ",": ${value}`,
+    );
+  }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
     throw badRequest('invalid_redirect_uri', `Only http and https are supported: ${value}`);
   }

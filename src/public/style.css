@@ -431,15 +431,16 @@ input.combo__input:focus {
   box-shadow: none;
 }
 
-/* Dimmer than what is typed, because it is not the answer, and selectable in
-   one click for anyone who wants to copy the whole address out. */
+/* Dimmer than what is typed, because it is not the answer. It is a <label>
+   for the field beside it, not decoration: a tap here focuses the input the
+   same as a tap on the visible label above it, instead of landing on dead
+   space in a 52px control that otherwise looks like one input. */
 .combo__suffix {
   font-family: var(--mono);
   font-size: 13px;
   font-weight: 500;
   color: rgba(17, 17, 17, 0.65);
   white-space: nowrap;
-  user-select: all;
 }
 
 /* The six digit code gets its own treatment: mono, tracked wide, centred. */

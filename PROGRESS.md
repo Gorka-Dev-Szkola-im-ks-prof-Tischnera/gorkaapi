@@ -202,6 +202,221 @@ Bugs found while doing the above, each fixed:
   second test starts a registration from a prompt, abandons it, starts another
   from the front page, and asserts that one still ends on `/account`: a stale
   cookie must not hijack a registration that was nobody's request.
+- **Sign-in audit, phase 1: close the contract and the guards.** `confirm_login`
+  being `requestable: false` means `prompt=none` has always returned
+  `interaction_required` unconditionally, silently, for every client; that is
+  now written down in the README, in the doc block above `buildPolicy`, and
+  pinned by a test that signs in once, then issues `prompt=none` and asserts
+  the client gets `error=interaction_required` with no `code`. Separately,
+  `validateRedirectUri` now refuses a redirect URI host containing whitespace,
+  `;` or `,` at registration time (`new URL('https://a;b.com/cb').origin` is
+  `'https://a;b.com'` and used to sail through), instead of relying only on the
+  same filter already living in `csp.ts`, whose comment claimed a fact that a
+  one-line repro disproves; the comment now says what the filter actually
+  guards against and the filter itself stays as a backstop. Two new POST
+  routes, `/interaction/:uid/continue` and `/interaction/:uid/confirm`, are now
+  guarded by an `expectPrompt(name)` middleware so consent's route can never
+  mint a code by answering `confirm_login` or vice versa; that used to hold by
+  convention only, and a live-server repro showed `/confirm` minting a code
+  while `confirm_login` was still pending. 168 tests pass, including the three
+  new ones above; `npm run lint`, `npm run typecheck` (only the pre-existing
+  `tests/dev-apps.test.ts:266` failure) and `npm run check:env-docs` are clean.
+- **Sign-in audit, phase 2: the CSP module stops doing string surgery.**
+  `allowFormActionTo` used to re-parse a header helmet had just serialised,
+  edit it by regex, and write it back, with three fail-open paths
+  (`!sources.length`, a non-string header, a missed `findIndex`) any one of
+  which silently restored the exact invisible-login bug this header exists to
+  fix, with nothing to catch it. `src/lib/csp.ts` now exports `cspDirectives`,
+  the one policy object `src/app.ts`'s global `helmet()` call and a new
+  route-scoped `helmet.contentSecurityPolicy(...)` instance in
+  `src/routes/interaction.ts` both build on, so a bad origin now becomes a
+  loud helmet validation error instead of a quietly injected header.
+  `src/routes/interaction.ts` gained one loader,
+  `router.use('/interaction/:uid', ...)`, that calls
+  `interactionDetails` once and looks up the client once for the whole
+  prefix (GET, `/login`, `/continue`, `/confirm`, `/abort` all share it, so
+  `/abort` now runs `interactionDetails` too, which it never needed before
+  but is harmless since `interactionFinished` needs the interaction anyway),
+  in place of five separate `interactionDetails` calls and two separate
+  client lookups whose fallback expressions had already drifted from each
+  other. The two login-page renders were unified into one `renderLogin`
+  helper so both always carry `registerHref`, which `login.ejs` has required
+  since PR #4. One sharp edge, found by running the suite rather than by
+  reading the diff: the loader named the client `res.locals.client`, and EJS
+  treats a data key literally named `client` as its own "compile a
+  standalone function" option (`_OPTS_PASSABLE_WITH_DATA` in `ejs/lib/ejs.js`),
+  which silently drops the `include()` helper every page on this router
+  calls in its first line; every request under `/interaction/:uid` 500'd
+  until it was renamed to `oauthClient`. 168 tests pass; `npm run lint`,
+  `npm run typecheck` (only the pre-existing `tests/dev-apps.test.ts:266`
+  failure) and `npm run check:env-docs` are clean.
+- **Sign-in audit, phase 3: the email completion feature reaches every form
+  that takes a school address, and the single-domain shape is actually
+  tested.** `/register` had the completing `.combo` field, help text and all;
+  `/forgot-password` had the same field but no explanation anywhere on the
+  page, a required box labelled "School email" that silently wanted half an
+  address; `/login` had neither, by a decision recorded in this task: adding
+  completion to `authenticate()` would let one student's username block
+  another student's sign-in, since the username and email-local-part
+  character sets overlap exactly. The explanation now lives in
+  `partials/email-field.ejs` itself, tied to the input by the
+  `aria-describedby` the combo suffix chip already carried, so every page
+  using the field inherits it instead of opting in with its own help
+  paragraph; `register-email.ejs` keeps a help paragraph only for the
+  multi-domain case, where the field has nothing to complete and listing the
+  allowed domains is the only way a student learns them; `login.ejs` gets a
+  hint line under "Username or school email" so a student who typed only
+  `nowak.jan` at registration knows this box wants the whole address.
+  `authenticate()` itself is untouched.
+
+  `soleDomain(env().ALLOWED_EMAIL_DOMAINS)` is a process-lifetime constant
+  that three call sites in two routers were recomputing and forwarding on
+  every request, one of them into the `sent: true` arm of
+  `forgot-password.ejs`, which renders no form and could never have read it.
+  `app.ts` now sets `res.locals.allowedDomains` and `res.locals.emailDomain`
+  once, next to `assetVersion` and `origin`, which it already does the same
+  thing for; `emailStep` and `forgotStep` dropped those fields, and
+  `soleDomain` is no longer imported into any route file.
+
+  Every existing route test runs with two configured domains
+  (`tests/setup.ts`), so `soleDomain` was always null there and every one of
+  them rendered the plain `<input type="email">` fallback. The single-domain
+  shape, the only one the school actually deploys, was covered only by leaf
+  unit tests of `completeSchoolEmail` and one hand-built `ejs.render` of the
+  partial in isolation, nothing proving the pieces compose. New file
+  `tests/single-domain.test.ts` boots its own app with exactly one configured
+  domain (env reset, provider reset, fresh `createApp()`, all three restored
+  in `afterAll` so the next file does not inherit it) and asserts `/register`
+  and `/forgot-password` both render `.combo`, and that posting `nowak.jan`
+  to either one reaches the service as
+  `nowak.jan@lo2rabka.nowotarski.edu.pl`, the second case read back out of
+  the captured mail since a password reset request answers identically
+  whether or not the address has an account. 171 tests pass; `npm run lint`,
+  `npm run typecheck` (only the pre-existing `tests/dev-apps.test.ts:266`
+  failure) and `npm run check:env-docs` are clean.
+- **Sign-in audit, phase 4a: three dead or duplicated writes.** `origins.ts`
+  and `csp.ts` each had their own copy of "the origin a redirect URI points
+  at", and disagreed on it: `origins.ts`'s let the opaque `"null"` origin and
+  a host containing `;`/`,`/whitespace into the CORS allowlist, `csp.ts`
+  filtered both out of the CSP header. `originOf` is now exported once from
+  `origins.ts`, filtered, and `csp.ts`'s `redirectOrigins` calls it, so the
+  CORS path now gets the same filter the CSP path already had.
+  `confirm_login`'s `Prompt` had a `details` callback computing
+  `{ accountId, clientId }` that nothing ever read (`interaction.ts` already
+  gets both from `details.session`/`details.params.client_id` the same way
+  for every prompt, not just this one), so it is deleted; the library
+  defaults it to a no-op when omitted. `CONFIRM_RESULT`'s `{ by: 'password' }`
+  / `{ by: 'button' }` payload was written into the interaction result twice
+  and read nowhere, not even a log line: the payload is now a plain `true`
+  the policy check already only tested for truthiness, and `confirmedBy` is
+  logged instead, at both sites that were already logging something. Finally,
+  the confirm/consent screens' `signedInStudent ?? req.student ?? null`
+  fallback is gone: interaction login never sets the `req.student` cookie
+  (checked through the whole flow, only `_interaction` and `_session` show up
+  in the jar), so the fallback could only ever have shown a different
+  person's name on a security screen, never fixed a real gap.
+- **Sign-in audit, phase 4b: the redirect-chase loop that hangs instead of
+  failing.** Eight copies of the same "follow redirects until the client's
+  own origin" loop lived in `tests/oidc.test.ts`; three of them had no guard
+  for a response that stops on a page instead of redirecting. `next.headers
+  .get('location')` is `null` there, and `new URL(null, base)` resolves to
+  `<base>/null`, still same-origin, so the loop does not throw, it hangs
+  until the 60 second test timeout and reports a timeout instead of the page
+  it actually stopped on. `tests/helpers/server.ts` gained
+  `followToClient(jar, url)`, which throws naming the path and status the
+  moment a hop is not a redirect (or a redirect with no `Location`), and
+  every one of the eight copies was replaced with a call to it. One further
+  copy, in the first-party test that deliberately captures whatever page
+  renders along the way instead of failing outright, already had its own
+  guard and was left as is: throwing there would lose the page content the
+  test wants to show on failure. 171 tests pass (unchanged in count, this
+  phase touched no behaviour); `npm run lint` and `npm run typecheck` (only
+  the pre-existing `tests/dev-apps.test.ts:266` failure) are clean.
+- **Sign-in audit, phase 4c: drift on the new screens.** `confirm-login.ejs`
+  and `interaction.ejs` (the consent screen) both opened on `<h2>` with no
+  `<h1>` anywhere on the page; every other page uses `<h1>`, and `h1`/`h2`
+  are styled very differently (a 30-40px display face vs. a 20px section
+  title), so the two security screens, of all pages, were the ones rendering
+  smaller and off-brand. Both now use `<h1>`. The two screens also disagreed
+  on what they showed about the account: consent showed display name and
+  class, confirm showed display name, username and class. The chip row is
+  now `partials/student-chips.ejs`, shared by both, showing all three, since
+  a security decision screen benefits from more identifying detail, not
+  less. `.combo__suffix`'s `user-select: all` is gone: a document selection
+  cannot extend into an adjacent `<input>`'s value, so it never selected
+  "the whole address" the way its comment claimed, only the `@domain` text
+  itself, while the property made the right half of a 52px control that
+  looks like one input a dead zone for taps. The suffix is now a second
+  `<label for>` instead, a real (if `aria-hidden`, since the accessible
+  description already lives in the hint paragraph from phase 3) tap target
+  that focuses the field the way the visible label above it already does.
+  Finally, `maxlength` drifted on its first commit: `64` on the arm holding a
+  local part (correct, RFC 5321) but nothing on the arm holding a whole
+  address, which now carries `254`. 172 tests pass (one more than before:
+  `views.test.ts` picked up the new partial in its "every template compiles"
+  sweep); `npm run lint` and `npm run typecheck` (only the pre-existing
+  `tests/dev-apps.test.ts:266` failure) are clean. Both screens and the
+  single-domain combo field were also checked by hand against a running
+  server.
+- **Sign-in audit, phase 4d: the hand-written `oidc-provider` types stop
+  advertising exports the package does not have.** `src/types/oidc-provider
+  .d.ts` declared `export class Check` and `export class Prompt` at the top
+  level of the `declare module` block; the installed package's real top-level
+  exports are `ExternalSigningKey, Provider, default, errors,
+  interactionPolicy`, no `Check` or `Prompt` among them. `interactionPolicy
+  .Check`/`.Prompt` is the only real path to either, so a hand-written
+  `import { Check, Prompt } from 'oidc-provider'` used to typecheck clean and
+  then fail at boot with `SyntaxError: The requested module 'oidc-provider'
+  does not provide an export named 'Check'`, exactly the failure a
+  hand-written boundary declaration exists to prevent. Both classes are now
+  declared module-private (`PromptCheck`, `InteractionPrompt`), reachable
+  only through `interactionPolicy`; the module still exports a `Prompt`
+  *type* (an alias for `InteractionPrompt`), which is all `src/oidc/policy.ts`
+  ever needed, and does not export `Check` at all, matching the runtime.
+  Verified: `import { Check } from 'oidc-provider'` now fails at
+  `npm run typecheck` with "has no exported member 'Check'", and
+  `new Prompt(...)` through the same fake import fails with "'Prompt' only
+  refers to a type". Two more fixes in the same file: `PolicyContext.oidc
+  .session`/`.client` are now optional, matching `policy.ts`'s own
+  `oidc.session?.accountId` and `oidc.client?.clientId`, since the property
+  the two disagreed on, `session`, is the one `confirm_login`'s security
+  decision turns on; and `Check`'s constructor is now two overloads instead
+  of one loose union, matching the real constructor
+  (`lib/helpers/interaction_policy/check.js`), which shifts every argument
+  left by one when `error` is a function, a shape the old single signature
+  could not tell apart from the one where `error` is a string. 172 tests
+  pass; `npm run lint` and `npm run typecheck` (only the pre-existing
+  `tests/dev-apps.test.ts:266` failure) are clean.
+- **The i18n key-parity test stops being a tautology.** "has an English entry
+  for every Polish key, and the reverse" checked two hardcoded probe keys and
+  asserted `2 > 0`, because `pl` and `en` were module-private and
+  `translate()` was the only export, so the test could not enumerate them.
+  `translate` also masks a missing key twice
+  (`DICTS[lang][key] ?? DICTS.en[key] ?? key`), so a hole on the Polish side
+  would have shipped English text on the default language of a Polish
+  school, invisibly. `src/lib/i18n.ts` now exports `keys(lang)`, and the test
+  compares the full key sets both ways. Parity currently holds: 191 keys
+  each, zero divergence. 172 tests pass; `npm run lint` and
+  `npm run typecheck` (only the pre-existing `tests/dev-apps.test.ts:266`
+  failure) are clean.
+- **The other branch of "no consent needed" gets its own test.** Every
+  existing test that reaches `confirm_login` without a consent screen in the
+  way does so through a first-party client, where `loadExistingGrant`
+  auto-creates the grant on the spot and never sets `oidc.result.consent`
+  either. A third-party client can reach the same "nothing to ask" state a
+  different way: a grant saved by a past approval, found on a later request
+  through `session.grantIdFor(clientId)` rather than created in-request, and
+  the built-in `op_scopes_missing` check waves consent through once that
+  grant already covers what is being requested. `confirm_login`'s own check
+  only reads `oidc.result?.consent`, so nothing before this proved it does
+  not also wave itself through on this path. New test: a third-party client,
+  one full approve-and-exchange, then a second `/authorize` with the same
+  scopes, asserting it lands on the confirm screen (not straight through,
+  not back on consent). It passes, confirming the check already handles
+  this branch correctly; the gap was in coverage, not behaviour. 173 tests
+  pass; `npm run lint`, `npm run typecheck` (only the pre-existing
+  `tests/dev-apps.test.ts:266` failure) and `npm run check:env-docs` are
+  clean.
 
 - **Developer docs at `/docs`.** One bilingual page covering the flow, app
   registration, scopes and claims, what to store (with PostgreSQL, MySQL and
