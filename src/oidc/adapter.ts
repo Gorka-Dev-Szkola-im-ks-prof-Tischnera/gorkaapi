@@ -160,3 +160,23 @@ export const pruneExpiredOidcPayloads = async (): Promise<number> => {
   });
   return count;
 };
+
+/**
+ * Every oidc-provider row that speaks for one student: their sessions here,
+ * the grants they gave apps, and every code and token minted from those. The
+ * interactions go too, because one that already holds a login result would
+ * start a fresh session the moment it resumed.
+ *
+ * Returned unawaited so it can ride in the same transaction as whatever made
+ * the revocation necessary.
+ */
+export const revokeOidcForAccount = (accountId: string) =>
+  prisma.oidcPayload.deleteMany({
+    where: {
+      OR: [
+        { payload: { path: ['accountId'], equals: accountId } },
+        { type: 'Interaction', payload: { path: ['session', 'accountId'], equals: accountId } },
+        { type: 'Interaction', payload: { path: ['result', 'login', 'accountId'], equals: accountId } },
+      ],
+    },
+  });

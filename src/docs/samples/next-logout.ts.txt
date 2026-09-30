@@ -1,0 +1,13 @@
+// app/api/auth/logout/route.ts
+import { NextResponse, type NextRequest } from 'next/server';
+import { destroySession } from '@/lib/gorkaapi';
+
+export const runtime = 'nodejs';
+
+// POST, so a link or an image on somebody else's page cannot sign anyone out.
+export async function POST(request: NextRequest) {
+  destroySession(request.cookies.get('gorka_session')?.value);
+  const res = NextResponse.redirect(new URL('/', request.nextUrl.origin), 303);
+  res.cookies.delete('gorka_session');
+  return res;
+}

@@ -1,9 +1,9 @@
-// app/page.tsx: a Server Component, so it reads the cookie directly
+// app/page.tsx: a Server Component, so it reads the session directly
 import { cookies } from 'next/headers';
-import { readUser } from '@/lib/gorkaapi';
+import { readSession } from '@/lib/gorkaapi';
 
 export default async function Home() {
-  const user = readUser((await cookies()).get('gorka_session')?.value);
+  const user = readSession((await cookies()).get('gorka_session')?.value);
 
   if (!user) return <a href="/api/auth/login">Sign in with GorkaAPI</a>;
 
@@ -13,6 +13,9 @@ export default async function Home() {
       <p>
         @{user.username} · class {user.class ?? 'none'}
       </p>
+      <form action="/api/auth/logout" method="post">
+        <button>Sign out</button>
+      </form>
     </main>
   );
 }

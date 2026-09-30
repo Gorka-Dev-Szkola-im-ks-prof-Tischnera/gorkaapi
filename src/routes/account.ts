@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { env } from '../config.js';
 import { asyncHandler } from '../lib/http.js';
 import { endSession, requireStudentPage } from '../lib/session.js';
+import { endOidcSession } from '../oidc/provider.js';
 
 /**
  * The smallest page that proves you are signed in and links to the developer
@@ -30,10 +31,21 @@ export const accountRouter = (): Router => {
     }),
   );
 
-  router.post('/logout', (_req, res) => {
-    endSession(res);
-    res.redirect(303, '/login');
-  });
+  router.post(
+    '/logout',
+    asyncHandler(async (req, res) => {
+      // Our own cookie first, and whatever happens to the second session, the
+      // student still leaves signed out of this one: pressing "Sign out" on a
+      // shared computer must never end on an error page that left it running.
+      endSession(res);
+      try {
+        await endOidcSession(req, res);
+      } catch (err) {
+        req.log.error({ err }, 'could not end the oidc session on sign-out');
+      }
+      res.redirect(303, '/login');
+    }),
+  );
 
   return router;
 };

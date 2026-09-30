@@ -1,7 +1,9 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import argon2 from 'argon2';
-import { Provider, type ClientInstance, type Configuration } from 'oidc-provider';
+import { Provider, type ClientInstance, type Configuration, type NodeContext } from 'oidc-provider';
 import { env, loadJwksFromEnv } from '../config.js';
 import { prisma } from '../db.js';
+import { SESSION_COOKIE, endOfSecond, signedInBeforeRevocation } from '../lib/session.js';
 import { logger } from '../logger.js';
 import { prismaAdapter } from './adapter.js';
 import { buildPolicy } from './policy.js';
@@ -30,6 +32,40 @@ export const oidcProvider = (): Provider => {
 /** Test seam: drop the memoised provider so a new configuration takes effect. */
 export const resetProvider = (): void => {
   cached = null;
+};
+
+const cookieOptions = () =>
+  ({ signed: true, httpOnly: true, sameSite: 'lax', secure: env().cookieSecure }) as const;
+
+/**
+ * Ends the session oidc-provider keeps in this browser: the one that answers
+ * the login prompt when an app sends the student here. It is separate from our
+ * own login cookie, and signing out of GorkaAPI has to end both, or the next
+ * person at a shared school computer lands on "sign in as <the last student>"
+ * one button away from their account.
+ *
+ * Grants survive, but every token an app got without asking for
+ * offline_access is bound to this session and stops working with it: that is
+ * oidc-provider's default, and what signing out of the identity provider
+ * means. Apps that asked for offline_access keep their refresh tokens.
+ */
+export const endOidcSession = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+  const provider = oidcProvider();
+  const ctx = provider.createContext(req, res);
+  const session = await provider.Session.get(ctx);
+  if (session.accountId) await session.destroy();
+  ctx.cookies.set(provider.cookieName('session'), null, cookieOptions());
+};
+
+/**
+ * Makes this browser forget the session without ending it, for handing a
+ * shared computer to someone else. The session row lives on untouched, so the
+ * previous student's apps keep their tokens, and a second press of the same
+ * button still finds the interaction it belongs to.
+ */
+export const forgetOidcSession = (req: IncomingMessage, res: ServerResponse): void => {
+  const provider = oidcProvider();
+  provider.createContext(req, res).cookies.set(provider.cookieName('session'), null, cookieOptions());
 };
 
 const buildProvider = (): Provider => {
@@ -79,8 +115,8 @@ const buildProvider = (): Provider => {
 
     cookies: {
       keys: [config.SESSION_SECRET],
-      long: { signed: true, httpOnly: true, sameSite: 'lax', secure: config.cookieSecure },
-      short: { signed: true, httpOnly: true, sameSite: 'lax', secure: config.cookieSecure },
+      long: cookieOptions(),
+      short: cookieOptions(),
     },
 
     ttl: {
@@ -160,9 +196,17 @@ const buildProvider = (): Provider => {
       });
     },
 
-    findAccount: async (_ctx, sub) => {
+    findAccount: async (_ctx, sub, token) => {
       const student = await prisma.student.findUnique({ where: { id: sub } });
       if (!student) return undefined;
+
+      // A code or refresh token carries the time of the sign-in it came from.
+      // One from before a password reset is refused here, whatever rows a
+      // request in flight during the reset managed to write back.
+      const authTime = (token as { authTime?: unknown } | undefined)?.authTime;
+      if (typeof authTime === 'number' && signedInBeforeRevocation(student, endOfSecond(authTime))) {
+        return undefined;
+      }
 
       return {
         accountId: student.id,
@@ -217,6 +261,20 @@ const buildProvider = (): Provider => {
       return false;
     }
   };
+
+  // An app sending the student to /session/end is asking for them to be
+  // signed out of GorkaAPI, and our own login cookie is part of that: left
+  // behind, it answers the next app's login prompt as this student.
+  provider.on('end_session.success', (ctx: NodeContext & { oidc: { params: { logout?: unknown } } }) => {
+    if (!ctx.oidc.params.logout) return;
+    ctx.cookies.set(SESSION_COOKIE, null, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: config.cookieSecure,
+      path: '/',
+      signed: false,
+    });
+  });
 
   provider.on('server_error', (_ctx: unknown, err: unknown) => {
     logger.error({ err }, 'oidc provider error');

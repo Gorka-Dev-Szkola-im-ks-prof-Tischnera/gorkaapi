@@ -219,3 +219,47 @@ Bugs found while doing the above, each fixed:
   produced. `/session/end` takes no `post_logout_redirect_uri` yet, because no
   client registers one, and the page says so.
 
+
+- **Signing out, switching accounts and resetting a password close every door.**
+  Prompted by an outside review, then by a code review of the fix itself.
+  A password reset changed the hash and nothing else: the stateless `gorka_sid`
+  cookie on another device kept rolling, and oidc-provider's 14 day session,
+  every app grant and every refresh token kept working. It now stamps
+  `sessionsRevokedAt` on the student and deletes, in the same transaction,
+  every oidc row whose payload names them. Deleting is not enough on its own,
+  because oidc-provider saves every session it loaded at the end of the
+  request, so one in flight during the reset writes its row back. The stamp is
+  therefore also checked where each thing is used: `loadSession` for our cookie
+  (which now records `auth`, when the password was typed), a `revoked_session`
+  check on the login prompt for oidc sessions, and `findAccount` for codes and
+  refresh tokens, by their `authTime`.
+
+  "Wyloguj się" cleared only our own cookie, so on a shared school computer the
+  next app sign-in still offered "Tak, zaloguj mnie" as the last student. It
+  now ends the oidc session too, and cannot fail halfway: our cookie goes
+  first. `/session/end` from an app now clears our cookie as well. The confirm
+  screen gets "Inne konto", which only makes the browser forget both sessions
+  and sends the app's request back unchanged, so the previous student's apps
+  keep their tokens and a double click still works. Our cookie now answers an
+  app's login prompt reason by reason: `prompt=login` only when the password
+  was typed after the app asked (a registration mid-request), `max_age` only
+  when the password is young enough, and it passes the real sign-in time on as
+  `ts`, so `auth_time` is honest. It is also reissued only past its halfway
+  point, as its comment always said.
+
+  The docs said a refresh token lasts 30 days. Without `offline_access` (which
+  oidc-provider drops unless `prompt=consent` is sent too) it is bound to the
+  student's session and ends with it; the page now says so, and a test pins it.
+
+  The Next.js example kept the whole userinfo profile in a signed cookie with
+  no expiry inside the signature, signed with the same helper as the PKCE
+  cookie, so a copied `gorka_pkce` value read back as a truthy "user" with no
+  `sub`. The browser now holds a random session id, the profile stays on the
+  server in a Map that sweeps expired entries, and a POST-only logout route
+  ends it. It was built with `next build` on Next.js 15 and driven through a
+  real sign-in against a local provider: "Hello Jan Kowalski", an opaque 43
+  character cookie, and after logout the same cookie replayed by hand no
+  longer signs anyone in.
+
+  221 tests pass. The 18 in `tests/sessions.test.ts` were each checked by
+  switching the fix they cover back off and watching that test go red.

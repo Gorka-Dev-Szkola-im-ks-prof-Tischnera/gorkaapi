@@ -1,6 +1,15 @@
 // app/api/auth/callback/route.ts
 import { NextResponse, type NextRequest } from 'next/server';
-import { REDIRECT_URI, basicAuth, getDiscovery, sign, unsign, type GorkaUser } from '@/lib/gorkaapi';
+import {
+  REDIRECT_URI,
+  SESSION_TTL_SECONDS,
+  basicAuth,
+  createSession,
+  destroySession,
+  getDiscovery,
+  unsign,
+  type GorkaUser,
+} from '@/lib/gorkaapi';
 
 export const runtime = 'nodejs';
 
@@ -28,19 +37,23 @@ export async function GET(request: NextRequest) {
   if (!tokenRes.ok) return NextResponse.redirect(new URL('/?login=failed', home));
   const tokens = await tokenRes.json();
 
-  const user: GorkaUser = await fetch(oidc.userinfo_endpoint, {
+  const infoRes = await fetch(oidc.userinfo_endpoint, {
     headers: { authorization: `Bearer ${tokens.access_token}` },
     cache: 'no-store',
-  }).then((r) => r.json());
+  });
+  if (!infoRes.ok) return NextResponse.redirect(new URL('/?login=failed', home));
+  const user: GorkaUser = await infoRes.json();
 
-  // In a real app: upsert your users row by user.sub and keep only your own session id here.
+  // A new session id on every sign-in, so a planted cookie cannot ride along.
+  // In a real app: upsert your users row by user.sub first.
+  destroySession(request.cookies.get('gorka_session')?.value);
   const res = NextResponse.redirect(home);
-  res.cookies.set('gorka_session', sign(JSON.stringify(user)), {
+  res.cookies.set('gorka_session', createSession(user), {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
     path: '/',
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: SESSION_TTL_SECONDS,
   });
   res.cookies.delete('gorka_pkce');
   return res;
