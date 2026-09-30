@@ -204,8 +204,13 @@ sample is a file in `src/docs/samples`, shared by both languages, with
 Router, plain PHP, Flask, and the refresh and revoke helpers) were each driven
 through a real sign-in against a local provider. Change a sample, run it again.
 
-The language tabs are radio buttons and CSS, so the page carries no script and
-`script-src 'none'` stays.
+The page is laid out like a docs site: a sticky sidebar of sections (a
+collapsible menu on a phone), the reading column, and a quick links column on
+wide screens. Code is coloured on the server by `src/lib/highlight.ts`, a small
+tokenizer for the languages the samples use, and `tests/highlight.test.ts`
+checks that every sample comes back character for character once the colour
+is stripped. The few tabs left are radio buttons and CSS, so the page carries
+no script and `script-src 'none'` stays.
 
 ## Legal pages and accessibility
 

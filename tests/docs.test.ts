@@ -2,8 +2,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { prisma } from '../src/db.js';
 import {
   DOCS,
+  EXAMPLE_LANGS,
   SAMPLE_NAMES,
   docsPage,
+  orderedSections,
   renderInline,
   sampleCode,
   type DocsBlock,
@@ -47,6 +49,21 @@ describe('the docs content', () => {
     expect(sampleCode('express.mjs', 'https://gorkaapi.pl')).toContain("const ISSUER = 'https://gorkaapi.pl';");
   });
 
+  it('puts every section in exactly one sidebar group, in both languages', () => {
+    for (const page of [DOCS.pl, DOCS.en]) {
+      const grouped = page.groups.flatMap((group) => group.ids).sort();
+      expect(grouped).toEqual(page.sections.map((section) => section.id).sort());
+      expect(orderedSections(page)).toHaveLength(page.sections.length);
+    }
+  });
+
+  it('has a heading for every language button to land on', () => {
+    const ids = DOCS.en.sections.flatMap((section) =>
+      section.blocks.flatMap((block) => (block.kind === 'h3' && block.id ? [block.id] : [])),
+    );
+    for (const lang of EXAMPLE_LANGS) expect(ids).toContain(lang.id);
+  });
+
   it('never tells anyone to put the secret in the browser', () => {
     // The React example is the one most likely to be "simplified" into a
     // front-end token exchange. It must keep talking to its own backend.
@@ -88,18 +105,26 @@ describe('GET /docs', () => {
       expect(response.status).toBe(200);
       const html = await response.text();
       expect(html).toContain(heading);
-      expect(html).toContain(`const ISSUER = &#39;${server.url}&#39;;`);
+      // Coloured on the server, and still exactly the sample underneath.
+      expect(html).toContain(
+        `<span class="tok-k">const</span> ISSUER = <span class="tok-s">&#39;${server.url}&#39;</span>;`,
+      );
       expect(html).not.toContain('{{ISSUER}}');
       expect(html).not.toMatch(/<script/i);
 
       // Exactly one checked radio per tab group, so each group opens on a panel.
       const groups = new Set([...html.matchAll(/name="(tabs-[^"]+)"/g)].map((m) => m[1]));
-      expect(groups.size).toBe(3);
+      expect(groups.size).toBe(2);
       expect((html.match(/\schecked\s*\/>/g) ?? []).length).toBe(groups.size);
 
       // Every id on the page is unique, or the labels would switch the wrong tab.
       const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
       expect(new Set(ids).size).toBe(ids.length);
+
+      // Every in-page link lands somewhere: sidebar, tiles, language buttons.
+      for (const [, target] of html.matchAll(/href="#([^"]+)"/g)) {
+        expect(ids, `#${target}`).toContain(target);
+      }
     }
   });
 });

@@ -1,6 +1,10 @@
-<%# One code sample with its file name above it. No copy button: there is no  %>
-<%# script on this site, and a selectable <pre> copies fine by hand.          %>
+<%# One code sample with its file name above it. code() returns HTML that is   %>
+<%# already escaped and coloured by src/lib/highlight.ts. No copy button: the  %>
+<%# site runs no script, and a selectable pre copies fine by hand.            %>
 <figure class="docs__file">
-  <figcaption class="docs__filename"><%= file.label %></figcaption>
-  <pre tabindex="0"><code><%= code(file.sample) %></code></pre>
+  <figcaption class="docs__filename">
+    <span class="docs__filedots" aria-hidden="true"><span></span><span></span><span></span></span>
+    <span><%= file.label %></span>
+  </figcaption>
+  <pre tabindex="0"><code><%- code(file.sample) %></code></pre>
 </figure>
