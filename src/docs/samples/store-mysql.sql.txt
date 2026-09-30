@@ -1,0 +1,22 @@
+-- MySQL / MariaDB (XAMPP, most PHP hosting)
+CREATE TABLE users (
+  id            INT AUTO_INCREMENT PRIMARY KEY,
+  gorka_sub     VARCHAR(64) NOT NULL UNIQUE,  -- the key. Never email, never username.
+  username      VARCHAR(64) NOT NULL,
+  display_name  VARCHAR(120) NOT NULL,
+  class         VARCHAR(16) NULL,             -- changes every September
+  role          VARCHAR(16) NOT NULL DEFAULT 'STUDENT',
+  graduated     BOOLEAN NOT NULL DEFAULT FALSE,
+  last_login_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Run on EVERY sign in (PDO with ? placeholders).
+INSERT INTO users (gorka_sub, username, display_name, class, role, graduated)
+VALUES (?, ?, ?, ?, ?, ?)
+ON DUPLICATE KEY UPDATE
+  username      = VALUES(username),
+  display_name  = VALUES(display_name),
+  class         = VALUES(class),
+  role          = VALUES(role),
+  graduated     = VALUES(graduated),
+  last_login_at = CURRENT_TIMESTAMP;

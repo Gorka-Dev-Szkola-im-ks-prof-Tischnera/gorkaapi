@@ -1,0 +1,34 @@
+// app/api/auth/login/route.ts
+import { createHash, randomBytes } from 'node:crypto';
+import { NextResponse } from 'next/server';
+import { CLIENT_ID, REDIRECT_URI, getDiscovery, sign } from '@/lib/gorkaapi';
+
+export const runtime = 'nodejs'; // node:crypto needs the Node runtime
+
+export async function GET() {
+  const oidc = await getDiscovery();
+  const verifier = randomBytes(32).toString('base64url');
+  const state = randomBytes(16).toString('base64url');
+
+  const url = new URL(oidc.authorization_endpoint);
+  url.search = new URLSearchParams({
+    client_id: CLIENT_ID,
+    response_type: 'code',
+    redirect_uri: REDIRECT_URI,
+    scope: 'openid profile email class',
+    state,
+    code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+    code_challenge_method: 'S256',
+  }).toString();
+
+  const res = NextResponse.redirect(url);
+  // No server storage needed: state and verifier ride in a signed cookie for 10 minutes.
+  res.cookies.set('gorka_pkce', sign(JSON.stringify({ state, verifier })), {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 600,
+  });
+  return res;
+}

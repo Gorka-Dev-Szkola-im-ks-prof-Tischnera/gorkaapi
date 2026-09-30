@@ -1,0 +1,96 @@
+# app.py
+# pip install flask requests
+#
+#   GORKA_CLIENT_ID=app_... GORKA_CLIENT_SECRET=... FLASK_SECRET=... python app.py
+import base64
+import hashlib
+import os
+import secrets
+from urllib.parse import quote, urlencode
+
+import requests
+from flask import Flask, abort, redirect, request, session
+
+ISSUER = "{{ISSUER}}"
+CLIENT_ID = os.environ["GORKA_CLIENT_ID"]
+CLIENT_SECRET = os.environ["GORKA_CLIENT_SECRET"]
+REDIRECT_URI = "http://localhost:3006/callback"  # byte for byte as registered
+
+oidc = requests.get(f"{ISSUER}/.well-known/openid-configuration", timeout=10).json()
+
+app = Flask(__name__)
+app.secret_key = os.environ["FLASK_SECRET"]
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+
+
+def b64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+@app.get("/")
+def home():
+    user = session.get("user")
+    if not user:
+        return '<a href="/login">Sign in with GorkaAPI</a>'
+    return f"Hello {user['displayName']} ({user.get('class')}) <a href='/logout'>Sign out</a>"
+
+
+@app.get("/login")
+def login():
+    verifier = secrets.token_urlsafe(32)
+    state = secrets.token_urlsafe(16)
+    session["pending"] = {"verifier": verifier, "state": state}
+
+    params = {
+        "client_id": CLIENT_ID,
+        "response_type": "code",
+        "redirect_uri": REDIRECT_URI,
+        "scope": "openid profile email class",
+        "state": state,
+        "code_challenge": b64url(hashlib.sha256(verifier.encode()).digest()),
+        "code_challenge_method": "S256",
+    }
+    return redirect(f"{oidc['authorization_endpoint']}?{urlencode(params)}")
+
+
+@app.get("/callback")
+def callback():
+    pending = session.pop("pending", None)
+    if "error" in request.args or not pending or request.args.get("state") != pending["state"]:
+        abort(400, "Sign in failed, start again.")
+
+    # Server to server. The secret never reaches the browser.
+    res = requests.post(
+        oidc["token_endpoint"],
+        auth=(quote(CLIENT_ID, safe=""), quote(CLIENT_SECRET, safe="")),
+        data={
+            "grant_type": "authorization_code",
+            "code": request.args["code"],
+            "redirect_uri": REDIRECT_URI,
+            "code_verifier": pending["verifier"],
+        },
+        timeout=10,
+    )
+    if not res.ok:
+        abort(400, f"Token exchange failed: {res.json().get('error')}")
+    tokens = res.json()
+
+    user = requests.get(
+        oidc["userinfo_endpoint"],
+        headers={"Authorization": f"Bearer {tokens['access_token']}"},
+        timeout=10,
+    ).json()
+
+    session.clear()
+    session["user"] = user  # in a real app: upsert your users row by user["sub"]
+    return redirect("/")
+
+
+@app.get("/logout")
+def logout():
+    session.clear()
+    return redirect("/")
+
+
+if __name__ == "__main__":
+    app.run(port=3006)

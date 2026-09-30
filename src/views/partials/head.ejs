@@ -1,6 +1,7 @@
 <%
-  // shell: 'narrow' (auth cards), 'wide' (lists), 'landing' (front page, which
-  // brings its own header instead of the shared masthead).
+  // shell: 'narrow' (auth cards), 'wide' (lists), 'docs' (the developer docs,
+  // wider for code), 'landing' (front page, which brings its own header
+  // instead of the shared masthead).
   // Read through `locals` so an unset value is undefined rather than a throw.
   const shellName = locals.shell || (locals.wide ? 'wide' : 'narrow');
   const metaDescription = locals.description || t('meta.description');
@@ -50,7 +51,7 @@
     <%# One Tab, one Enter, past the masthead and the landing nav. %>
     <a class="skip" href="#main"><%= t('a11y.skip') %></a>
     <% if (shellName !== 'landing') { %>
-      <header class="masthead<%= shellName === 'wide' ? ' wide' : '' %>">
+      <header class="masthead<%= shellName === 'wide' || shellName === 'docs' ? ' wide' : '' %>">
         <a href="/"><img src="/img/gorka_logo_01.png" alt="GorkaAPI" width="340" height="125" /></a>
       </header>
     <% } %>

@@ -1,0 +1,8 @@
+{
+  "access_token": "Xx2NUQnQ3-N2oGr7vM4O...",
+  "expires_in": 3600,
+  "id_token": "eyJhbGciOiJSUzI1NiIs...",
+  "refresh_token": "t2cTeGj7DkDkQgJoC-iN...",
+  "scope": "openid profile email class",
+  "token_type": "Bearer"
+}

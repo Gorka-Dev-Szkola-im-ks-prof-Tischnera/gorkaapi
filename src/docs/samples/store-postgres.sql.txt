@@ -1,0 +1,24 @@
+-- PostgreSQL (SQLite accepts the same ON CONFLICT upsert)
+CREATE TABLE users (
+  id            SERIAL PRIMARY KEY,
+  gorka_sub     TEXT NOT NULL UNIQUE,   -- the key. Never email, never username.
+  username      TEXT NOT NULL,
+  display_name  TEXT NOT NULL,
+  class         TEXT,                   -- can be NULL, changes every September
+  role          TEXT NOT NULL DEFAULT 'STUDENT',
+  graduated     BOOLEAN NOT NULL DEFAULT FALSE,
+  last_login_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  -- your own columns: points, settings, avatar, ...
+);
+
+-- Run on EVERY sign in, so names and classes stay fresh.
+INSERT INTO users (gorka_sub, username, display_name, class, role, graduated)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (gorka_sub) DO UPDATE SET
+  username      = EXCLUDED.username,
+  display_name  = EXCLUDED.display_name,
+  class         = EXCLUDED.class,
+  role          = EXCLUDED.role,
+  graduated     = EXCLUDED.graduated,
+  last_login_at = now()
+RETURNING id;

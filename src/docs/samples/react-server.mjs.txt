@@ -1,0 +1,95 @@
+// server/index.mjs: the small backend your React app talks to
+// npm install express express-session
+//
+// Vite serves React on :5173 and proxies /api here (see vite.config.js),
+// so the browser only ever sees one origin and the cookie just works.
+import { createHash, randomBytes } from 'node:crypto';
+import express from 'express';
+import session from 'express-session';
+
+const ISSUER = '{{ISSUER}}';
+const CLIENT_ID = process.env.GORKA_CLIENT_ID;
+const CLIENT_SECRET = process.env.GORKA_CLIENT_SECRET;
+// Register this exact URI. In production: https://yourapp.pl/api/auth/callback
+const REDIRECT_URI = process.env.REDIRECT_URI ?? 'http://localhost:5173/api/auth/callback';
+
+const oidc = await fetch(`${ISSUER}/.well-known/openid-configuration`).then((r) => r.json());
+const basicAuth = () =>
+  'Basic ' +
+  Buffer.from(`${encodeURIComponent(CLIENT_ID)}:${encodeURIComponent(CLIENT_SECRET)}`).toString('base64');
+
+const app = express();
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' },
+  }),
+);
+
+// React asks "who is signed in?" here. No token ever reaches the browser.
+app.get('/api/me', (req, res) => {
+  if (!req.session.user) return res.status(401).json({ error: 'not signed in' });
+  res.json(req.session.user);
+});
+
+app.get('/api/auth/login', (req, res) => {
+  const verifier = randomBytes(32).toString('base64url');
+  const state = randomBytes(16).toString('base64url');
+  req.session.pending = { verifier, state };
+
+  const url = new URL(oidc.authorization_endpoint);
+  url.search = new URLSearchParams({
+    client_id: CLIENT_ID,
+    response_type: 'code',
+    redirect_uri: REDIRECT_URI,
+    scope: 'openid profile class',
+    state,
+    code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+    code_challenge_method: 'S256',
+  });
+  res.redirect(url.href);
+});
+
+app.get('/api/auth/callback', async (req, res) => {
+  const pending = req.session.pending;
+  delete req.session.pending;
+  if (req.query.error || !pending || req.query.state !== pending.state) {
+    return res.redirect('/?login=failed');
+  }
+
+  const tokenRes = await fetch(oidc.token_endpoint, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', authorization: basicAuth() },
+    body: new URLSearchParams({
+      grant_type: 'authorization_code',
+      code: req.query.code,
+      redirect_uri: REDIRECT_URI,
+      code_verifier: pending.verifier,
+    }),
+  });
+  if (!tokenRes.ok) return res.redirect('/?login=failed');
+  const tokens = await tokenRes.json();
+
+  const info = await fetch(oidc.userinfo_endpoint, {
+    headers: { authorization: `Bearer ${tokens.access_token}` },
+  }).then((r) => r.json());
+
+  req.session.regenerate((err) => {
+    if (err) return res.redirect('/?login=failed');
+    // Keep only what the UI needs.
+    req.session.user = {
+      id: info.sub,
+      username: info.username,
+      displayName: info.displayName,
+      class: info.class,
+      role: info.role,
+    };
+    res.redirect('/');
+  });
+});
+
+app.post('/api/auth/logout', (req, res) => req.session.destroy(() => res.redirect('/')));
+
+app.listen(3004, () => console.log('API on http://localhost:3004'));

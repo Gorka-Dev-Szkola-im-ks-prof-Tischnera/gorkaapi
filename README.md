@@ -189,6 +189,24 @@ Completion never widens what is accepted:
 database answers, and `503` when it does not. Railway is configured to use it
 as the deploy health check.
 
+## Developer docs
+
+`/docs` is the integration guide for students building apps, in Polish and
+English: the flow, registering an app, scopes and claims, what to store and
+how, refresh tokens and sign-out, id token verification, endpoints, limits,
+common errors and a pre-launch checklist.
+
+The prose lives in `src/lib/docs.ts`, in both languages, and
+`tests/docs.test.ts` fails if the two drift apart. The code does not: every
+sample is a file in `src/docs/samples`, shared by both languages, with
+`{{ISSUER}}` replaced by `ISSUER_URL` at render time. The runnable ones
+(Express, React with a small Express backend behind a Vite proxy, Next.js App
+Router, plain PHP, Flask, and the refresh and revoke helpers) were each driven
+through a real sign-in against a local provider. Change a sample, run it again.
+
+The language tabs are radio buttons and CSS, so the page carries no script and
+`script-src 'none'` stays.
+
 ## Legal pages and accessibility
 
 Four documents are served from `src/lib/legal.ts`, in Polish and English, all
@@ -329,6 +347,7 @@ src/
   oidc/          node-oidc-provider setup and the Prisma adapter
   views/         EJS pages
   public/        the one small stylesheet
+  docs/samples/  code samples shown on /docs
 examples/test-client/   the reference client app on port 3001
 tests/           vitest suites
 ```

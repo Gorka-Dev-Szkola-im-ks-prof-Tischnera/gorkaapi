@@ -1,0 +1,24 @@
+# 1. Discovery: every endpoint, in one JSON document
+curl {{ISSUER}}/.well-known/openid-configuration
+
+# 2. Send the student's browser here (one line, split up to read it)
+{{ISSUER}}/authorize
+  ?client_id=app_...
+  &response_type=code
+  &redirect_uri=https://yourapp.pl/callback
+  &scope=openid%20profile%20email%20class
+  &state=RANDOM_STRING_YOU_CHECK_LATER
+  &code_challenge=BASE64URL_SHA256_OF_VERIFIER
+  &code_challenge_method=S256
+
+# 3. They come back to https://yourapp.pl/callback?code=...&state=...&iss=...
+#    From your SERVER, within 5 minutes, swap the code for tokens
+curl -X POST {{ISSUER}}/token \
+  -u "app_...:YOUR_CLIENT_SECRET" \
+  -d grant_type=authorization_code \
+  -d code=THE_CODE \
+  -d redirect_uri=https://yourapp.pl/callback \
+  -d code_verifier=THE_VERIFIER
+
+# 4. Ask who it is
+curl {{ISSUER}}/userinfo -H "Authorization: Bearer ACCESS_TOKEN"

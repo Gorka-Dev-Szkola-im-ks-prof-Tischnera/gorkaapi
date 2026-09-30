@@ -1,0 +1,90 @@
+// server.mjs
+// npm install express express-session
+//
+// GORKA_CLIENT_ID=app_... GORKA_CLIENT_SECRET=... SESSION_SECRET=... node server.mjs
+import { createHash, randomBytes } from 'node:crypto';
+import express from 'express';
+import session from 'express-session';
+
+const ISSUER = '{{ISSUER}}';
+const CLIENT_ID = process.env.GORKA_CLIENT_ID;
+const CLIENT_SECRET = process.env.GORKA_CLIENT_SECRET;
+const REDIRECT_URI = 'http://localhost:3001/callback'; // byte for byte as registered
+
+// Every endpoint comes from discovery. Only the issuer is hardcoded.
+const oidc = await fetch(`${ISSUER}/.well-known/openid-configuration`).then((r) => r.json());
+
+const basicAuth = () =>
+  'Basic ' +
+  Buffer.from(`${encodeURIComponent(CLIENT_ID)}:${encodeURIComponent(CLIENT_SECRET)}`).toString('base64');
+
+const app = express();
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: { httpOnly: true, sameSite: 'lax' }, // Lax, not Strict: see "Common errors"
+  }),
+);
+
+app.get('/', (req, res) => {
+  const user = req.session.user;
+  if (!user) return res.send('<a href="/login">Sign in with GorkaAPI</a>');
+  res.send(`Hello ${user.displayName} (${user.class ?? 'no class'}) <a href="/logout">Sign out</a>`);
+});
+
+app.get('/login', (req, res) => {
+  const verifier = randomBytes(32).toString('base64url');
+  const state = randomBytes(16).toString('base64url');
+  req.session.pending = { verifier, state };
+
+  const url = new URL(oidc.authorization_endpoint);
+  url.search = new URLSearchParams({
+    client_id: CLIENT_ID,
+    response_type: 'code',
+    redirect_uri: REDIRECT_URI,
+    scope: 'openid profile email class',
+    state,
+    code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+    code_challenge_method: 'S256',
+  });
+  res.redirect(url.href);
+});
+
+app.get('/callback', async (req, res) => {
+  const pending = req.session.pending;
+  delete req.session.pending;
+
+  if (req.query.error) return res.status(400).send(`Sign in cancelled: ${req.query.error}`);
+  if (!pending || req.query.state !== pending.state) return res.status(400).send('Bad state, start again');
+
+  // Server to server. The secret never reaches the browser.
+  const tokenRes = await fetch(oidc.token_endpoint, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', authorization: basicAuth() },
+    body: new URLSearchParams({
+      grant_type: 'authorization_code',
+      code: req.query.code,
+      redirect_uri: REDIRECT_URI,
+      code_verifier: pending.verifier,
+    }),
+  });
+  const tokens = await tokenRes.json();
+  if (!tokenRes.ok) return res.status(400).json(tokens);
+
+  const user = await fetch(oidc.userinfo_endpoint, {
+    headers: { authorization: `Bearer ${tokens.access_token}` },
+  }).then((r) => r.json());
+
+  // New session id after login, so a planted cookie cannot ride along.
+  req.session.regenerate((err) => {
+    if (err) return res.status(500).send('Session error');
+    req.session.user = user; // in a real app: upsert your users row by user.sub
+    res.redirect('/');
+  });
+});
+
+app.get('/logout', (req, res) => req.session.destroy(() => res.redirect('/')));
+
+app.listen(3001, () => console.log('http://localhost:3001'));

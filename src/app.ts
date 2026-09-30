@@ -15,6 +15,7 @@ import { isOidcPath, oidcProvider } from './oidc/provider.js';
 import { accountRouter } from './routes/account.js';
 import { authRouter } from './routes/auth.js';
 import { devRouter } from './routes/dev.js';
+import { docsRouter } from './routes/docs.js';
 import { healthRouter } from './routes/health.js';
 import { interactionRouter } from './routes/interaction.js';
 import { legalRouter } from './routes/legal.js';
@@ -116,6 +117,7 @@ export const createApp = async (): Promise<Express> => {
   app.use(devRouter());
   app.use(interactionRouter());
   app.use(legalRouter());
+  app.use(docsRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);

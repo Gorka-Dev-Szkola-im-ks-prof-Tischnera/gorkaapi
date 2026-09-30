@@ -30,6 +30,7 @@ const pl: Dict = {
   'nav.how': 'Jak działa',
   'nav.dev': 'Dla devów',
   'nav.signin': 'Zaloguj',
+  'nav.docs': 'Dokumentacja',
   'common.back': 'Wróć',
   'common.backToSignIn': 'Wróć do logowania',
   // Szkolne adresy mają postać nazwisko.imie@domena, a domenę dopisuje serwer.
@@ -70,6 +71,7 @@ const pl: Dict = {
   'landing.dev.chip2': 'PKCE wymagane',
   'landing.dev.chip3': 'darmowe',
   'landing.dev.cta': 'Zarejestruj apkę',
+  'landing.dev.docs': 'Czytaj dokumentację',
   'landing.dev.snippetLabel': 'discovery',
 
   // login
@@ -235,6 +237,12 @@ const pl: Dict = {
   'legal.updated': 'Aktualizacja',
   'legal.contents': 'Spis treści',
   'legal.related': 'Zobacz też',
+
+  // docs
+  'docs.contents': 'Spis treści',
+  'docs.tabsLabel': 'Wybierz język',
+  'docs.backToTop': 'Na górę',
+  'dev.docsLink': 'Jak podłączyć apkę? Przykłady w Node, React, Next.js, PHP i Pythonie są w dokumentacji.',
   'legal.cookieName': 'nazwa',
   'legal.cookiePurpose': 'do czego',
   'legal.cookieLife': 'jak długo',
@@ -268,6 +276,7 @@ const en: Dict = {
   'nav.how': 'How it works',
   'nav.dev': 'For devs',
   'nav.signin': 'Sign in',
+  'nav.docs': 'Docs',
   'common.back': 'Back',
   'common.backToSignIn': 'Back to sign in',
   // School addresses are surname.firstname@domain, and the server adds the
@@ -308,6 +317,7 @@ const en: Dict = {
   'landing.dev.chip2': 'PKCE required',
   'landing.dev.chip3': 'free',
   'landing.dev.cta': 'Register an app',
+  'landing.dev.docs': 'Read the docs',
   'landing.dev.snippetLabel': 'discovery',
 
   'login.title': 'Sign in',
@@ -464,6 +474,12 @@ const en: Dict = {
   'legal.updated': 'Updated',
   'legal.contents': 'Contents',
   'legal.related': 'See also',
+
+  // docs
+  'docs.contents': 'Contents',
+  'docs.tabsLabel': 'Pick a language',
+  'docs.backToTop': 'Back to top',
+  'dev.docsLink': 'How do you connect an app? Examples in Node, React, Next.js, PHP and Python are in the docs.',
   'legal.cookieName': 'name',
   'legal.cookiePurpose': 'what for',
   'legal.cookieLife': 'how long',

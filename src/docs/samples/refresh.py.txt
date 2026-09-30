@@ -1,0 +1,25 @@
+# Python: uses oidc, CLIENT_ID and CLIENT_SECRET from the Flask example above.
+from urllib.parse import quote
+
+AUTH = (quote(CLIENT_ID, safe=""), quote(CLIENT_SECRET, safe=""))
+
+
+def refresh_tokens(refresh_token: str) -> dict | None:
+    res = requests.post(
+        oidc["token_endpoint"],
+        auth=AUTH,
+        data={"grant_type": "refresh_token", "refresh_token": refresh_token},
+        timeout=10,
+    )
+    # None: expired, revoked or already used. Send the student to /login.
+    # Otherwise save res.json()["refresh_token"]: the old one is dead now.
+    return res.json() if res.ok else None
+
+
+def revoke_token(refresh_token: str) -> None:
+    requests.post(
+        oidc["revocation_endpoint"],
+        auth=AUTH,
+        data={"token": refresh_token, "token_type_hint": "refresh_token"},
+        timeout=10,
+    )

@@ -1,0 +1,92 @@
+<?php
+// index.php: plain PHP 8, no Composer, needs only the curl extension.
+//
+//   GORKA_CLIENT_ID=app_... GORKA_CLIENT_SECRET=... php -S localhost:3003
+//
+// Register http://localhost:3003/index.php/callback as the redirect URI.
+declare(strict_types=1);
+session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Lax']);
+
+const ISSUER = '{{ISSUER}}';
+const REDIRECT_URI = 'http://localhost:3003/index.php/callback';
+$clientId = getenv('GORKA_CLIENT_ID');
+$clientSecret = getenv('GORKA_CLIENT_SECRET');
+
+function b64url(string $bytes): string {
+    return rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
+}
+
+function http(string $url, array $opts = []): array {
+    $ch = curl_init($url);
+    curl_setopt_array($ch, $opts + [CURLOPT_RETURNTRANSFER => true]);
+    $body = curl_exec($ch);
+    $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    return [$status, json_decode((string) $body, true) ?? []];
+}
+
+[, $oidc] = http(ISSUER . '/.well-known/openid-configuration');
+
+switch ($_SERVER['PATH_INFO'] ?? '/') {
+    case '/login':
+        $verifier = b64url(random_bytes(32));
+        $state = b64url(random_bytes(16));
+        $_SESSION['pending'] = ['verifier' => $verifier, 'state' => $state];
+
+        header('Location: ' . $oidc['authorization_endpoint'] . '?' . http_build_query([
+            'client_id' => $clientId,
+            'response_type' => 'code',
+            'redirect_uri' => REDIRECT_URI,
+            'scope' => 'openid profile email class',
+            'state' => $state,
+            'code_challenge' => b64url(hash('sha256', $verifier, true)),
+            'code_challenge_method' => 'S256',
+        ]));
+        exit;
+
+    case '/callback':
+        $pending = $_SESSION['pending'] ?? null;
+        unset($_SESSION['pending']);
+        if (isset($_GET['error']) || !$pending || !hash_equals($pending['state'], $_GET['state'] ?? '')) {
+            http_response_code(400);
+            exit('Sign in failed, start again.');
+        }
+
+        // Server to server. The secret never reaches the browser.
+        [$status, $tokens] = http($oidc['token_endpoint'], [
+            CURLOPT_POST => true,
+            CURLOPT_USERPWD => rawurlencode($clientId) . ':' . rawurlencode($clientSecret),
+            CURLOPT_POSTFIELDS => http_build_query([
+                'grant_type' => 'authorization_code',
+                'code' => $_GET['code'] ?? '',
+                'redirect_uri' => REDIRECT_URI,
+                'code_verifier' => $pending['verifier'],
+            ]),
+        ]);
+        if ($status !== 200) {
+            http_response_code(400);
+            exit('Token exchange failed: ' . htmlspecialchars($tokens['error'] ?? 'unknown'));
+        }
+
+        [, $user] = http($oidc['userinfo_endpoint'], [
+            CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $tokens['access_token']],
+        ]);
+
+        session_regenerate_id(true);
+        $_SESSION['user'] = $user; // in a real app: upsert your users row by $user['sub']
+        header('Location: /index.php');
+        exit;
+
+    case '/logout':
+        session_destroy();
+        header('Location: /index.php');
+        exit;
+
+    default:
+        $user = $_SESSION['user'] ?? null;
+        if (!$user) {
+            echo '<a href="/index.php/login">Sign in with GorkaAPI</a>';
+        } else {
+            echo 'Hello ' . htmlspecialchars($user['displayName']) . ' (' . htmlspecialchars($user['class'] ?? '') . ')';
+            echo ' <a href="/index.php/logout">Sign out</a>';
+        }
+}
