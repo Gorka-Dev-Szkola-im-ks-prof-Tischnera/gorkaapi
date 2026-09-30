@@ -1,0 +1,14 @@
+// vite.config.js
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    // Everything under /api goes to server/index.mjs on :3004.
+    proxy: { '/api': 'http://localhost:3004' },
+  },
+});
+
+// In production, build React (npm run build) and serve dist/ from the same
+// Express app with app.use(express.static('dist')), so it stays one origin.

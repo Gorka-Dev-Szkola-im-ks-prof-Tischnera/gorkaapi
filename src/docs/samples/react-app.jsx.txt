@@ -1,0 +1,32 @@
+// src/App.jsx
+import { useEffect, useState } from 'react';
+
+export default function App() {
+  // undefined = still asking, null = signed out, object = signed in
+  const [user, setUser] = useState(undefined);
+
+  useEffect(() => {
+    fetch('/api/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setUser)
+      .catch(() => setUser(null));
+  }, []);
+
+  if (user === undefined) return <p>Loading...</p>;
+
+  // A plain link, not fetch(): signing in is a full page navigation.
+  if (!user) return <a href="/api/auth/login">Sign in with GorkaAPI</a>;
+
+  return (
+    <main>
+      <h1>Hello {user.displayName}</h1>
+      <p>
+        @{user.username} · class {user.class ?? 'none'}
+      </p>
+      {user.role === 'TEACHER' && <p>Teacher tools go here.</p>}
+      <form method="post" action="/api/auth/logout">
+        <button>Sign out</button>
+      </form>
+    </main>
+  );
+}

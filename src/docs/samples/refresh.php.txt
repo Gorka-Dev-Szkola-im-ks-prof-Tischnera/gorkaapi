@@ -1,0 +1,29 @@
+<?php
+// PHP: uses $oidc, http(), $clientId and $clientSecret from the PHP example above.
+
+function refresh_tokens(string $refreshToken): ?array {
+    global $oidc, $clientId, $clientSecret;
+    [$status, $tokens] = http($oidc['token_endpoint'], [
+        CURLOPT_POST => true,
+        CURLOPT_USERPWD => rawurlencode($clientId) . ':' . rawurlencode($clientSecret),
+        CURLOPT_POSTFIELDS => http_build_query([
+            'grant_type' => 'refresh_token',
+            'refresh_token' => $refreshToken,
+        ]),
+    ]);
+    // null: expired, revoked or already used. Send the student to /login.
+    // Otherwise save $tokens['refresh_token']: the old one is dead now.
+    return $status === 200 ? $tokens : null;
+}
+
+function revoke_token(string $refreshToken): void {
+    global $oidc, $clientId, $clientSecret;
+    http($oidc['revocation_endpoint'], [
+        CURLOPT_POST => true,
+        CURLOPT_USERPWD => rawurlencode($clientId) . ':' . rawurlencode($clientSecret),
+        CURLOPT_POSTFIELDS => http_build_query([
+            'token' => $refreshToken,
+            'token_type_hint' => 'refresh_token',
+        ]),
+    ]);
+}

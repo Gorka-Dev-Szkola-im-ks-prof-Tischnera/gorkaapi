@@ -1,0 +1,47 @@
+// app/api/auth/callback/route.ts
+import { NextResponse, type NextRequest } from 'next/server';
+import { REDIRECT_URI, basicAuth, getDiscovery, sign, unsign, type GorkaUser } from '@/lib/gorkaapi';
+
+export const runtime = 'nodejs';
+
+export async function GET(request: NextRequest) {
+  const params = request.nextUrl.searchParams;
+  const pending = unsign(request.cookies.get('gorka_pkce')?.value);
+  const home = new URL('/', request.nextUrl.origin);
+
+  if (params.get('error') || !pending) return NextResponse.redirect(new URL('/?login=failed', home));
+  const { state, verifier } = JSON.parse(pending) as { state: string; verifier: string };
+  if (params.get('state') !== state) return NextResponse.redirect(new URL('/?login=failed', home));
+
+  const oidc = await getDiscovery();
+  const tokenRes = await fetch(oidc.token_endpoint, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', authorization: basicAuth() },
+    body: new URLSearchParams({
+      grant_type: 'authorization_code',
+      code: params.get('code') ?? '',
+      redirect_uri: REDIRECT_URI,
+      code_verifier: verifier,
+    }),
+    cache: 'no-store',
+  });
+  if (!tokenRes.ok) return NextResponse.redirect(new URL('/?login=failed', home));
+  const tokens = await tokenRes.json();
+
+  const user: GorkaUser = await fetch(oidc.userinfo_endpoint, {
+    headers: { authorization: `Bearer ${tokens.access_token}` },
+    cache: 'no-store',
+  }).then((r) => r.json());
+
+  // In a real app: upsert your users row by user.sub and keep only your own session id here.
+  const res = NextResponse.redirect(home);
+  res.cookies.set('gorka_session', sign(JSON.stringify(user)), {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 60 * 60 * 24 * 7,
+  });
+  res.cookies.delete('gorka_pkce');
+  return res;
+}

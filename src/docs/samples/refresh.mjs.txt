@@ -1,0 +1,24 @@
+// Node: uses oidc and basicAuth() from the Express example above.
+
+// 1. Access token expired (after 1 hour)? Trade the refresh token for a new pair.
+async function refreshTokens(refreshToken) {
+  const res = await fetch(oidc.token_endpoint, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', authorization: basicAuth() },
+    body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: refreshToken }),
+  });
+  if (!res.ok) return null; // expired, revoked or already used: send the student to /login
+  // { access_token, refresh_token, id_token, expires_in, ... }
+  // The refresh token ROTATES: save the new one, the one you just sent is dead.
+  return res.json();
+}
+
+// 2. Signing out for good? Kill the refresh token so it cannot be used again.
+async function revokeToken(refreshToken) {
+  await fetch(oidc.revocation_endpoint, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', authorization: basicAuth() },
+    body: new URLSearchParams({ token: refreshToken, token_type_hint: 'refresh_token' }),
+  });
+  // Always 200, even for a token that was already dead.
+}

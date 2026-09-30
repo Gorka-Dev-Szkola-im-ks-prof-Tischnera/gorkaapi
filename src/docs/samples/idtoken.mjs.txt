@@ -1,0 +1,15 @@
+// npm install jose
+import { createRemoteJWKSet, jwtVerify } from 'jose';
+
+// Downloaded once and cached by jose; refetched when GorkaAPI rotates keys.
+const JWKS = createRemoteJWKSet(new URL(oidc.jwks_uri));
+
+const { payload } = await jwtVerify(tokens.id_token, JWKS, {
+  issuer: ISSUER, // exactly '{{ISSUER}}'
+  audience: CLIENT_ID,
+  algorithms: ['RS256'],
+});
+
+payload.sub; // the same sub /userinfo gives you
+// The id token carries only sub, aud, iss, iat and exp. Names, class and
+// email come from /userinfo, never from here.

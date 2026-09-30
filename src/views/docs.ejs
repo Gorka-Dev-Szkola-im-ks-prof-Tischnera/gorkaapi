@@ -1,0 +1,122 @@
+<%# The developer docs. Content comes from src/lib/docs.ts as blocks, code from  %>
+<%# src/docs/samples. Prose goes through rich(), which escapes everything and   %>
+<%# only turns `code` and [links](/x) into markup. Code is always escaped.     %>
+<%# The language tabs are radio buttons: no script, and arrow keys switch them.  %>
+<%- include('partials/head', { title: page.title, shell: 'docs', description: page.intro }) %>
+
+<div class="card" id="top">
+  <div class="card__head card__head--yellow">
+    <span class="dots"><span></span><span></span><span></span></span>
+    <span class="kicker"><%= page.kicker %></span>
+  </div>
+  <div class="card__body">
+    <h1><%= page.title %></h1>
+    <p><%= page.intro %></p>
+    <div class="chip-row">
+      <% page.chips.forEach(function (chip, index) { %>
+        <span class="chip<%= index === 1 ? ' chip--magenta' : '' %>"><%= chip %></span>
+      <% }); %>
+    </div>
+
+    <nav class="docs__toc" aria-label="<%= t('docs.contents') %>">
+      <p class="kicker"><%= t('docs.contents') %></p>
+      <ol>
+        <% page.sections.forEach(function (section) { %>
+          <li><a href="#<%= section.id %>"><%= section.title %></a></li>
+        <% }); %>
+      </ol>
+    </nav>
+  </div>
+</div>
+
+<% page.sections.forEach(function (section, index) { %>
+  <section class="card docs__section" id="<%= section.id %>" aria-labelledby="<%= section.id %>-title">
+    <div class="card__head<%= index === 0 ? ' card__head--lime' : '' %>">
+      <span class="dots"><span></span><span></span><span></span></span>
+      <span class="kicker"><%= String(index + 1).padStart(2, '0') %> · <%= section.kicker %></span>
+    </div>
+    <div class="card__body">
+      <h2 id="<%= section.id %>-title"><%= section.title %></h2>
+
+      <% section.blocks.forEach(function (block) { %>
+        <% if (block.kind === 'p') { %>
+          <p><%- rich(block.text) %></p>
+
+        <% } else if (block.kind === 'h3') { %>
+          <h3><%= block.text %></h3>
+
+        <% } else if (block.kind === 'ul' || block.kind === 'ol') { %>
+          <<%= block.kind %> class="docs__list">
+            <% block.items.forEach(function (item) { %>
+              <li><%- rich(item) %></li>
+            <% }); %>
+          </<%= block.kind %>>
+
+        <% } else if (block.kind === 'note') { %>
+          <div class="docs__note docs__note--<%= block.tone %>">
+            <p class="docs__notetitle"><%= block.title %></p>
+            <p><%- rich(block.text) %></p>
+          </div>
+
+        <% } else if (block.kind === 'code') { %>
+          <%- include('partials/docs-file', { file: block.file, code: code }) %>
+
+        <% } else if (block.kind === 'tabs') { %>
+          <div class="tabs" role="group" aria-label="<%= t('docs.tabsLabel') %>">
+            <% block.tabs.forEach(function (tab, tabIndex) { %>
+              <% const tabId = 'tab-' + section.id + '-' + block.id + '-' + tab.id; %>
+              <input
+                class="tabs__radio"
+                type="radio"
+                name="tabs-<%= section.id %>-<%= block.id %>"
+                id="<%= tabId %>"
+                <%= tabIndex === 0 ? 'checked' : '' %>
+              />
+              <label class="tabs__tab" for="<%= tabId %>"><%= tab.label %></label>
+              <div class="tabs__panel">
+                <% if (tab.intro) { %><p><%- rich(tab.intro) %></p><% } %>
+                <% tab.files.forEach(function (file) { %>
+                  <%- include('partials/docs-file', { file: file, code: code }) %>
+                <% }); %>
+              </div>
+            <% }); %>
+          </div>
+
+        <% } else if (block.kind === 'table') { %>
+          <%# Scrolls sideways inside its own frame on a phone rather than  %>
+          <%# pushing the whole page wider.                                  %>
+          <div class="docs__tablewrap" tabindex="0" role="region" aria-label="<%= section.title %>">
+            <table class="docs__table docs__table--<%= block.head.length %>">
+              <thead>
+                <tr>
+                  <% block.head.forEach(function (cell) { %><th scope="col"><%= cell %></th><% }); %>
+                </tr>
+              </thead>
+              <tbody>
+                <% block.rows.forEach(function (row) { %>
+                  <tr>
+                    <% row.forEach(function (cell) { %><td><%- rich(cell) %></td><% }); %>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+
+        <% } else if (block.kind === 'cards') { %>
+          <ul class="docs__cards">
+            <% block.items.forEach(function (item) { %>
+              <li>
+                <h3><%= item.title %></h3>
+                <p class="hint"><%- rich(item.text) %></p>
+              </li>
+            <% }); %>
+          </ul>
+        <% } %>
+      <% }); %>
+
+      <p class="docs__top"><a href="#top"><%= t('docs.backToTop') %></a></p>
+    </div>
+  </section>
+<% }); %>
+
+<%- include('partials/foot') %>

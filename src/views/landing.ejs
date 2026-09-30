@@ -11,6 +11,7 @@
   <nav class="topbar__nav">
     <a class="navlink" href="#how"><%= t('nav.how') %></a>
     <a class="navlink navlink--lime" href="#dev"><%= t('nav.dev') %></a>
+    <a class="navlink" href="/docs"><%= t('nav.docs') %></a>
     <% if (student) { %>
       <a class="navlink navlink--ink" href="/account">
         <img class="navlink__mark" src="/img/gorka_obj_01.png" alt="" width="220" height="245" />
@@ -149,7 +150,10 @@
         <span class="chip"><%= t('landing.dev.chip2') %></span>
         <span class="chip chip--magenta"><%= t('landing.dev.chip3') %></span>
       </div>
-      <a class="btn-secondary" href="/dev/apps"><%= t('landing.dev.cta') %></a>
+      <div class="btn-row">
+        <a class="btn-secondary" href="/dev/apps"><%= t('landing.dev.cta') %></a>
+        <a class="btn-secondary" href="/docs"><%= t('landing.dev.docs') %></a>
+      </div>
     </div>
 
     <%# The real integration, not a marketing snippet. Every endpoint is read %>

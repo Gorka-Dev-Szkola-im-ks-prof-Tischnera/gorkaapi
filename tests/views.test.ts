@@ -94,6 +94,7 @@ describe('every page renders', () => {
     ['/privacy', [200]],
     ['/cookies', [200]],
     ['/accessibility', [200]],
+    ['/docs', [200]],
     ['/nie-ma-takiej-strony', [404]],
   ];
 

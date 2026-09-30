@@ -203,3 +203,19 @@ Bugs found while doing the above, each fixed:
   from the front page, and asserts that one still ends on `/account`: a stale
   cookie must not hijack a registration that was nobody's request.
 
+- **Developer docs at `/docs`.** One bilingual page covering the flow, app
+  registration, scopes and claims, what to store (with PostgreSQL, MySQL and
+  Prisma upserts keyed on `sub`), refresh, revoke and sign-out, id token
+  verification, endpoints, limits, common errors and a launch checklist, with
+  examples for Express, React, Next.js, PHP and Python behind CSS-only tabs.
+  Every runnable sample was driven through a full sign-in against a local
+  provider and printed Anna Nowak back: Express on 3001, React through a Vite
+  proxy to its Express backend (and `vite build` passes), Next.js 15 after
+  `next build`, PHP 8.4 under `php -S`, Flask. The refresh helpers were run in
+  Node, PHP and Python on one rotating chain, and revoke left the last token
+  dead. Two facts on the page were found by running rather than assumed: the
+  id token carries only `sub`, `aud`, `iss`, `iat` and `exp`, and reusing a
+  spent refresh token revokes the whole grant, including the tokens it had just
+  produced. `/session/end` takes no `post_logout_redirect_uri` yet, because no
+  client registers one, and the page says so.
+

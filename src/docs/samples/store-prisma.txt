@@ -1,0 +1,26 @@
+// schema.prisma
+model User {
+  id          Int      @id @default(autoincrement())
+  gorkaSub    String   @unique // the key. Never email, never username.
+  username    String
+  displayName String
+  class       String?
+  role        String   @default("STUDENT")
+  graduated   Boolean  @default(false)
+  lastLoginAt DateTime @default(now())
+}
+
+// In your callback, right after /userinfo:
+const profile = {
+  username: info.username,
+  displayName: info.displayName,
+  class: info.class ?? null,
+  role: info.role,
+  graduated: info.graduated,
+  lastLoginAt: new Date(),
+};
+const user = await prisma.user.upsert({
+  where: { gorkaSub: info.sub },
+  create: { gorkaSub: info.sub, ...profile },
+  update: profile,
+});

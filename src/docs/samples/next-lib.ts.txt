@@ -1,0 +1,46 @@
+// lib/gorkaapi.ts
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+export const ISSUER = '{{ISSUER}}';
+export const CLIENT_ID = process.env.GORKA_CLIENT_ID!;
+const CLIENT_SECRET = process.env.GORKA_CLIENT_SECRET!;
+const COOKIE_SECRET = process.env.SESSION_SECRET!; // 32+ random characters
+export const REDIRECT_URI = process.env.REDIRECT_URI ?? 'http://localhost:3000/api/auth/callback';
+
+export type GorkaUser = {
+  sub: string;
+  username?: string;
+  displayName?: string;
+  email?: string;
+  class?: string | null;
+  role?: 'STUDENT' | 'TEACHER' | 'ADMIN';
+  graduated?: boolean;
+};
+
+let discovery: Promise<Record<string, string>> | null = null;
+export const getDiscovery = () =>
+  (discovery ??= fetch(`${ISSUER}/.well-known/openid-configuration`).then((r) => r.json()));
+
+export const basicAuth = () =>
+  'Basic ' +
+  Buffer.from(`${encodeURIComponent(CLIENT_ID)}:${encodeURIComponent(CLIENT_SECRET)}`).toString('base64');
+
+// A signed (not encrypted) cookie value: the browser can read it but not change it.
+export const sign = (value: string) => {
+  const body = Buffer.from(value).toString('base64url');
+  return `${body}.${createHmac('sha256', COOKIE_SECRET).update(body).digest('base64url')}`;
+};
+
+export const unsign = (signed?: string): string | null => {
+  const [body, mac] = (signed ?? '').split('.');
+  if (!body || !mac) return null;
+  const expected = createHmac('sha256', COOKIE_SECRET).update(body).digest();
+  const given = Buffer.from(mac, 'base64url');
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  return Buffer.from(body, 'base64url').toString('utf8');
+};
+
+export const readUser = (cookie?: string): GorkaUser | null => {
+  const raw = unsign(cookie);
+  return raw ? (JSON.parse(raw) as GorkaUser) : null;
+};
