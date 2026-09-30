@@ -12,6 +12,7 @@
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { highlight, langOf } from './highlight.js';
 import type { Lang } from './i18n.js';
 
 export const SAMPLE_NAMES = [
@@ -70,7 +71,7 @@ export interface DocsTab {
 
 export type DocsBlock =
   | { kind: 'p'; text: string }
-  | { kind: 'h3'; text: string }
+  | { kind: 'h3'; text: string; id?: string }
   | { kind: 'ul'; items: string[] }
   | { kind: 'ol'; items: string[] }
   | { kind: 'note'; tone: 'info' | 'warn'; title: string; text: string }
@@ -86,13 +87,41 @@ export interface DocsSection {
   blocks: DocsBlock[];
 }
 
+/** A tile in the quick links grid at the top of the page. */
+export interface DocsQuick {
+  href: string;
+  title: string;
+  text: string;
+  /** One of the site's 3D objects in /img, purely decorative. */
+  img: string;
+}
+
+/** A group of sections in the sidebar, in page order. */
+export interface DocsGroup {
+  title: string;
+  ids: string[];
+}
+
 export interface DocsPage {
   title: string;
   kicker: string;
   intro: string;
   chips: string[];
+  quick: DocsQuick[];
+  /** Label above the row of language buttons. */
+  langsLabel: string;
+  groups: DocsGroup[];
   sections: DocsSection[];
 }
+
+/** The example languages, in the order the page shows them. */
+export const EXAMPLE_LANGS = [
+  { id: 'examples-node', label: 'Node.js' },
+  { id: 'examples-react', label: 'React' },
+  { id: 'examples-next', label: 'Next.js' },
+  { id: 'examples-php', label: 'PHP' },
+  { id: 'examples-python', label: 'Python' },
+] as const;
 
 /**
  * Inline markup for prose: `code` and [label](href). Nothing else, because
@@ -133,44 +162,39 @@ const cards = (...items: Array<[string, string]>): DocsBlock => ({
 });
 const file = (label: string, sample: SampleName): DocsFile => ({ label, sample });
 
-/** The example tabs are the same code in both languages; only the intros move. */
-const exampleTabs = (intro: {
+/**
+ * The examples are the same code in both languages; only the intros move.
+ * Each language is its own sub-heading with an id rather than a tab, so the
+ * sidebar and the language buttons can link straight to it.
+ */
+const exampleBlocks = (intro: {
   node: string;
   react: string;
   next: string;
   php: string;
   python: string;
-}): DocsBlock => ({
-  kind: 'tabs',
-  id: 'examples',
-  label: 'Examples',
-  tabs: [
-    { id: 'node', label: 'Node.js · Express', intro: intro.node, files: [file('server.mjs', 'express.mjs')] },
-    {
-      id: 'react',
-      label: 'React',
-      intro: intro.react,
-      files: [
-        file('server/index.mjs', 'react-server.mjs'),
-        file('src/App.jsx', 'react-app.jsx'),
-        file('vite.config.js', 'react-vite.js'),
-      ],
-    },
-    {
-      id: 'next',
-      label: 'Next.js',
-      intro: intro.next,
-      files: [
-        file('lib/gorkaapi.ts', 'next-lib.ts'),
-        file('app/api/auth/login/route.ts', 'next-login.ts'),
-        file('app/api/auth/callback/route.ts', 'next-callback.ts'),
-        file('app/page.tsx', 'next-page.tsx'),
-      ],
-    },
-    { id: 'php', label: 'PHP', intro: intro.php, files: [file('index.php', 'php.php')] },
-    { id: 'python', label: 'Python · Flask', intro: intro.python, files: [file('app.py', 'python.py')] },
-  ],
-});
+}): DocsBlock[] => [
+  { kind: 'h3', id: 'examples-node', text: 'Node.js · Express' },
+  p(intro.node),
+  code('server.mjs', 'express.mjs'),
+  { kind: 'h3', id: 'examples-react', text: 'React' },
+  p(intro.react),
+  code('server/index.mjs', 'react-server.mjs'),
+  code('src/App.jsx', 'react-app.jsx'),
+  code('vite.config.js', 'react-vite.js'),
+  { kind: 'h3', id: 'examples-next', text: 'Next.js · App Router' },
+  p(intro.next),
+  code('lib/gorkaapi.ts', 'next-lib.ts'),
+  code('app/api/auth/login/route.ts', 'next-login.ts'),
+  code('app/api/auth/callback/route.ts', 'next-callback.ts'),
+  code('app/page.tsx', 'next-page.tsx'),
+  { kind: 'h3', id: 'examples-php', text: 'PHP' },
+  p(intro.php),
+  code('index.php', 'php.php'),
+  { kind: 'h3', id: 'examples-python', text: 'Python · Flask' },
+  p(intro.python),
+  code('app.py', 'python.py'),
+];
 
 const refreshTabs: DocsBlock = {
   kind: 'tabs',
@@ -199,7 +223,22 @@ const pl: DocsPage = {
   kicker: 'dla developerów',
   intro:
     'Wszystko, czego potrzebujesz, żeby dodać do swojej apki przycisk „Zaloguj przez GorkaAPI”: jak to działa, gotowy kod w kilku językach, co dostajesz o uczniu i co warto zapisać u siebie.',
-  chips: ['OAuth 2.0 · OpenID Connect', 'PKCE wymagane', 'Node · React · Next.js · PHP · Python'],
+  chips: ['OAuth 2.0 · OpenID Connect', 'PKCE wymagane', 'darmowe i open source'],
+  quick: [
+    { href: '#start', title: 'Szybki start', text: 'Działające logowanie w 5 minut.', img: 'gorka_obj_35.png' },
+    { href: '#examples', title: 'Przykłady kodu', text: 'Node, React, Next.js, PHP, Python.', img: 'gorka_obj_09.png' },
+    { href: '/dev/apps', title: 'Zarejestruj apkę', text: 'Dostań `client_id` i sekret.', img: 'gorka_obj_04.png' },
+    { href: '#data', title: 'Co dostajesz', text: 'Imię, klasa, rola, e-mail.', img: 'gorka_obj_07.png' },
+    { href: '#storage', title: 'Co zapisywać', text: 'Tabela `users` i upsert po `sub`.', img: 'gorka_obj_12.png' },
+    { href: '#errors', title: 'Typowe błędy', text: 'Co znaczy błąd i jak go naprawić.', img: 'gorka_obj_43.png' },
+  ],
+  langsLabel: 'Skocz do przykładu',
+  groups: [
+    { title: 'Zacznij tutaj', ids: ['start', 'flow', 'register'] },
+    { title: 'Integracja', ids: ['data', 'examples', 'storage', 'tokens', 'idtoken'] },
+    { title: 'Referencja', ids: ['endpoints', 'limits', 'errors'] },
+    { title: 'Więcej', ids: ['security', 'ideas', 'faq'] },
+  ],
   sections: [
     {
       id: 'start',
@@ -317,7 +356,7 @@ const pl: DocsPage = {
       kicker: 'gotowy kod',
       blocks: [
         p('Każdy przykład to kompletna, działająca apka: przycisk logowania, callback, wymiana kodu, `/userinfo` i wylogowanie. Wszystkie zostały przetestowane pełnym logowaniem. Bez bibliotek OAuth, żeby było widać każdy krok.'),
-        exampleTabs({
+        ...exampleBlocks({
           node: 'Express z `express-session`. Najkrótsza droga do działającego logowania.',
           react:
             'React działa w przeglądarce, więc nie może trzymać sekretu. Mały serwer Express robi logowanie, a React pyta tylko `/api/me`. Vite przekierowuje `/api` do serwera, więc wszystko jest na jednym originie i ciasteczko działa samo. Tokeny nigdy nie trafiają do przeglądarki.',
@@ -521,7 +560,22 @@ const en: DocsPage = {
   kicker: 'for developers',
   intro:
     'Everything you need to add a "Sign in with GorkaAPI" button to your app: how it works, ready code in several languages, what you learn about the student and what is worth saving on your side.',
-  chips: ['OAuth 2.0 · OpenID Connect', 'PKCE required', 'Node · React · Next.js · PHP · Python'],
+  chips: ['OAuth 2.0 · OpenID Connect', 'PKCE required', 'free and open source'],
+  quick: [
+    { href: '#start', title: 'Quick start', text: 'A working sign-in in 5 minutes.', img: 'gorka_obj_35.png' },
+    { href: '#examples', title: 'Code examples', text: 'Node, React, Next.js, PHP, Python.', img: 'gorka_obj_09.png' },
+    { href: '/dev/apps', title: 'Register an app', text: 'Get a `client_id` and a secret.', img: 'gorka_obj_04.png' },
+    { href: '#data', title: 'What you get', text: 'Name, class, role, email.', img: 'gorka_obj_07.png' },
+    { href: '#storage', title: 'What to save', text: 'A `users` table, upserted by `sub`.', img: 'gorka_obj_12.png' },
+    { href: '#errors', title: 'Common errors', text: 'What an error means and how to fix it.', img: 'gorka_obj_43.png' },
+  ],
+  langsLabel: 'Jump to an example',
+  groups: [
+    { title: 'Start here', ids: ['start', 'flow', 'register'] },
+    { title: 'Integration', ids: ['data', 'examples', 'storage', 'tokens', 'idtoken'] },
+    { title: 'Reference', ids: ['endpoints', 'limits', 'errors'] },
+    { title: 'More', ids: ['security', 'ideas', 'faq'] },
+  ],
   sections: [
     {
       id: 'start',
@@ -639,7 +693,7 @@ const en: DocsPage = {
       kicker: 'ready code',
       blocks: [
         p('Each example is a complete, working app: a sign-in button, the callback, the code exchange, `/userinfo` and sign-out. Every one of them was tested with a full sign-in. No OAuth libraries, so you can see every step.'),
-        exampleTabs({
+        ...exampleBlocks({
           node: 'Express with `express-session`. The shortest route to a working sign-in.',
           react:
             'React runs in the browser, so it cannot hold a secret. A small Express server does the sign-in and React only asks `/api/me`. Vite proxies `/api` to that server, so everything is one origin and the cookie just works. Tokens never reach the browser.',
@@ -853,6 +907,10 @@ export const docsPage = (lang: Lang, issuer: string): DocsPage => {
 export const sampleCode = (name: SampleName, issuer: string): string =>
   (samples().get(name) ?? '').split('{{ISSUER}}').join(issuer);
 
+/** The same, coloured and escaped, ready for <%- %>. */
+export const sampleHtml = (name: SampleName, issuer: string): string =>
+  highlight(sampleCode(name, issuer), langOf(name));
+
 const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
@@ -874,3 +932,17 @@ export const renderInline = (source: string): string =>
       return escapeHtml(segment.text);
     })
     .join('');
+
+/** Sections in sidebar order, which is the order the page reads in. */
+export const orderedSections = (page: DocsPage): DocsSection[] =>
+  page.groups.flatMap((group) =>
+    group.ids.map((id) => {
+      const section = page.sections.find((candidate) => candidate.id === id);
+      if (!section) throw new Error(`docs group names a missing section: ${id}`);
+      return section;
+    }),
+  );
+
+/** The sub-headings with an id inside a section, for the sidebar. */
+export const subheadings = (section: DocsSection): Array<{ id: string; text: string }> =>
+  section.blocks.flatMap((block) => (block.kind === 'h3' && block.id ? [{ id: block.id, text: block.text }] : []));
