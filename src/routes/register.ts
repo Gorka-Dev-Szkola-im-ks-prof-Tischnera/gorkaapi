@@ -232,7 +232,7 @@ export const registerRouter = (): Router => {
         const returnTo = safeReturnTo(readCookie(req, RETURN_COOKIE));
         clearCookie(res, REGISTRATION_COOKIE);
         clearCookie(res, RETURN_COOKIE, RETURN_COOKIE_PATH);
-        startSession(res, student.id);
+        startSession(res, student);
 
         if (html) {
           res.redirect(303, returnTo);

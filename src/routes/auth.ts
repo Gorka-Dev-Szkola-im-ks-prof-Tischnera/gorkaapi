@@ -52,7 +52,7 @@ export const authRouter = (): Router => {
           ip: clientIp(req),
         });
         req.log.info({ studentId: student.id }, 'student signed in');
-        startSession(res, student.id);
+        startSession(res, student);
 
         if (html) {
           res.redirect(303, returnTo);
@@ -137,7 +137,7 @@ export const authRouter = (): Router => {
       try {
         const student = await completePasswordReset(parsed.data);
         req.log.info({ studentId: student.id }, 'password reset completed');
-        startSession(res, student.id);
+        startSession(res, student);
 
         if (html) {
           res.redirect(303, '/account');

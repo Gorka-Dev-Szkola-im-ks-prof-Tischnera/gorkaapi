@@ -1,3 +1,4 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import argon2 from 'argon2';
 import { Provider, type ClientInstance, type Configuration } from 'oidc-provider';
 import { env, loadJwksFromEnv } from '../config.js';
@@ -30,6 +31,27 @@ export const oidcProvider = (): Provider => {
 /** Test seam: drop the memoised provider so a new configuration takes effect. */
 export const resetProvider = (): void => {
   cached = null;
+};
+
+const cookieOptions = () =>
+  ({ signed: true, httpOnly: true, sameSite: 'lax', secure: env().cookieSecure }) as const;
+
+/**
+ * Ends the session oidc-provider keeps in this browser: the one that answers
+ * the login prompt when an app sends the student here. It is separate from our
+ * own login cookie, and signing out of GorkaAPI has to end both, or the next
+ * person at a shared school computer lands on "sign in as <the last student>"
+ * one button away from their account.
+ *
+ * Grants are left alone. Apps keep their refresh tokens, exactly as when a
+ * student closes the browser; a password reset is what revokes those.
+ */
+export const endOidcSession = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+  const provider = oidcProvider();
+  const ctx = provider.createContext(req, res);
+  const session = await provider.Session.get(ctx);
+  if (session.accountId) await session.destroy();
+  ctx.cookies.set(provider.cookieName('session'), null, cookieOptions());
 };
 
 const buildProvider = (): Provider => {
@@ -79,8 +101,8 @@ const buildProvider = (): Provider => {
 
     cookies: {
       keys: [config.SESSION_SECRET],
-      long: { signed: true, httpOnly: true, sameSite: 'lax', secure: config.cookieSecure },
-      short: { signed: true, httpOnly: true, sameSite: 'lax', secure: config.cookieSecure },
+      long: cookieOptions(),
+      short: cookieOptions(),
     },
 
     ttl: {

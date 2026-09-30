@@ -30,6 +30,9 @@
       <form method="post" action="/interaction/<%= uid %>/continue">
         <button class="btn" type="submit"><%= t('confirmLogin.continue') %></button>
       </form>
+      <form method="post" action="/interaction/<%= uid %>/switch">
+        <button class="btn-secondary" type="submit"><%= t('confirmLogin.switch') %></button>
+      </form>
       <form method="post" action="/interaction/<%= uid %>/abort">
         <button class="btn-secondary btn-secondary--danger" type="submit">
           <%= t('confirmLogin.cancel') %>

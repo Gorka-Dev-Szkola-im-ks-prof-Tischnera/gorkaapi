@@ -5,9 +5,10 @@ import { allowFormActionTo, redirectOrigins } from '../lib/csp.js';
 import { errorText } from '../lib/error-text.js';
 import { asyncHandler, clientIp } from '../lib/http.js';
 import { registerHref } from '../lib/return-to.js';
+import { endSession } from '../lib/session.js';
 import { CONFIRM_RESULT } from '../oidc/policy.js';
 import { describeScopes } from '../oidc/scopes.js';
-import { oidcProvider } from '../oidc/provider.js';
+import { endOidcSession, oidcProvider } from '../oidc/provider.js';
 import { authenticate } from '../services/auth.js';
 
 const loginBody = z.object({
@@ -45,8 +46,11 @@ export const interactionRouter = (): Router => {
       allowFormActionTo(res, redirectOrigins(client?.redirectUris ?? []));
 
       if (details.prompt.name === 'login') {
-        // Already signed in to GorkaAPI itself: no reason to ask twice.
-        if (req.student) {
+        // Already signed in to GorkaAPI itself: no reason to ask twice. Unless
+        // having no session is not the only reason this prompt fired: an app
+        // that sent prompt=login or max_age asked for the password to be typed
+        // again, and our cookie is no answer to that.
+        if (req.student && details.prompt.reasons.every((reason) => reason === 'no_session')) {
           await provider.interactionFinished(
             req,
             res,
@@ -195,6 +199,31 @@ export const interactionRouter = (): Router => {
         { [CONFIRM_RESULT]: { by: 'button' } },
         { mergeWithLastSubmission: true },
       );
+    }),
+  );
+
+  /**
+   * "Another account". Ends both sessions in this browser and starts the same
+   * authorization request over at the password page, so whoever is at the
+   * keyboard can sign in as themselves. Without it a shared computer offered
+   * only the last student's account or "Not now", for as long as that
+   * student's session lasted.
+   */
+  router.post(
+    '/interaction/:uid/switch',
+    asyncHandler(async (req, res) => {
+      const details = await provider.interactionDetails(req, res);
+      await endOidcSession(req, res);
+      endSession(res);
+
+      const params = new URLSearchParams();
+      for (const [name, value] of Object.entries(details.params)) {
+        if (typeof value === 'string') params.set(name, value);
+      }
+      params.set('prompt', 'login');
+
+      req.log.info({ clientId: String(details.params.client_id ?? ''), uid: details.uid }, 'account switch');
+      res.redirect(303, `/authorize?${params.toString()}`);
     }),
   );
 

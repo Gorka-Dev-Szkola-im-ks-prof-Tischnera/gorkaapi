@@ -1,5 +1,5 @@
 // lib/gorkaapi.ts
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 export const ISSUER = '{{ISSUER}}';
 export const CLIENT_ID = process.env.GORKA_CLIENT_ID!;
@@ -25,7 +25,8 @@ export const basicAuth = () =>
   'Basic ' +
   Buffer.from(`${encodeURIComponent(CLIENT_ID)}:${encodeURIComponent(CLIENT_SECRET)}`).toString('base64');
 
-// A signed (not encrypted) cookie value: the browser can read it but not change it.
+// Only for the 10 minute PKCE cookie. Signed, not encrypted: the browser can
+// read it but not change it, which is fine for a state and a verifier.
 export const sign = (value: string) => {
   const body = Buffer.from(value).toString('base64url');
   return `${body}.${createHmac('sha256', COOKIE_SECRET).update(body).digest('base64url')}`;
@@ -40,7 +41,32 @@ export const unsign = (signed?: string): string | null => {
   return Buffer.from(body, 'base64url').toString('utf8');
 };
 
-export const readUser = (cookie?: string): GorkaUser | null => {
-  const raw = unsign(cookie);
-  return raw ? (JSON.parse(raw) as GorkaUser) : null;
+// The session lives on the server. The browser holds a random id and nothing
+// else, so it never sees the profile, and signing out really ends the session.
+// A Map is enough for `next dev` and a single `next start`. With several
+// instances or serverless, keep these three functions and back them with a
+// sessions table or Redis instead.
+export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
+type Session = { user: GorkaUser; expires: number };
+const store = globalThis as typeof globalThis & { gorkaSessions?: Map<string, Session> };
+const sessions = (store.gorkaSessions ??= new Map()); // one Map for route handlers and pages
+
+export const createSession = (user: GorkaUser): string => {
+  const id = randomBytes(32).toString('base64url');
+  sessions.set(id, { user, expires: Date.now() + SESSION_TTL_SECONDS * 1000 });
+  return id;
+};
+
+export const readSession = (id?: string): GorkaUser | null => {
+  const session = id ? sessions.get(id) : undefined;
+  if (!session) return null;
+  if (session.expires <= Date.now()) {
+    sessions.delete(id!);
+    return null;
+  }
+  return session.user;
+};
+
+export const destroySession = (id?: string) => {
+  if (id) sessions.delete(id);
 };

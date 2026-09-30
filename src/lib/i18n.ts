@@ -133,8 +133,9 @@ const pl: Dict = {
   'confirmLogin.titlePrefix': 'Zalogować Cię do',
   'confirmLogin.asYou': 'Zalogujesz się jako:',
   'confirmLogin.notYou':
-    'To nie Ty albo nie klikałeś w nic takiego? Naciśnij „Nie teraz”. Nic nie zostanie przekazane.',
+    'To nie Ty? Wybierz „Inne konto”. Nie klikałeś w nic takiego? Naciśnij „Nie teraz”. Nic nie zostanie przekazane.',
   'confirmLogin.continue': 'Tak, zaloguj mnie',
+  'confirmLogin.switch': 'Inne konto',
   'confirmLogin.cancel': 'Nie teraz',
 
   // scopes
@@ -387,8 +388,9 @@ const en: Dict = {
   'confirmLogin.titlePrefix': 'Sign you in to',
   'confirmLogin.asYou': 'You will sign in as:',
   'confirmLogin.notYou':
-    'Not you, or you did not click anything like this? Press "Not now". Nothing will be shared.',
+    'Not you? Choose "Another account". Did not click anything like this? Press "Not now". Nothing will be shared.',
   'confirmLogin.continue': 'Yes, sign me in',
+  'confirmLogin.switch': 'Another account',
   'confirmLogin.cancel': 'Not now',
 
   'scope.openid': 'Know that this is you, using an anonymous account number',

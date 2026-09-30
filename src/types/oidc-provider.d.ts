@@ -115,6 +115,19 @@ declare module 'oidc-provider' {
     accountId?: string;
     /** Reader form only. The one-argument call returns the stored grant id. */
     grantIdFor(clientId: string): string | undefined;
+    destroy(): Promise<void>;
+  }
+
+  /** The koa context `createContext` builds around a plain node request. */
+  export interface NodeContext {
+    cookies: {
+      set(name: string, value: string | null, options?: Record<string, unknown>): void;
+    };
+  }
+
+  export interface SessionConstructor {
+    /** The session this request's cookie names, or a new empty one. Never throws for a miss. */
+    get(ctx: NodeContext): Promise<SessionInstance>;
   }
 
   /**
@@ -251,7 +264,10 @@ declare module 'oidc-provider' {
       options?: { mergeWithLastSubmission?: boolean },
     ): Promise<string>;
     on(event: string, listener: (...args: any[]) => void): this;
+    createContext(req: IncomingMessage, res: ServerResponse): NodeContext;
+    cookieName(type: 'session' | 'interaction' | 'resume' | 'state'): string;
     proxy: boolean;
+    readonly Session: SessionConstructor;
     readonly Grant: GrantConstructor;
     readonly Client: ClientConstructor;
     readonly issuer: string;

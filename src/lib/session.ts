@@ -8,7 +8,11 @@ import { signToken, verifyToken } from './tokens.js';
 export const SESSION_COOKIE = 'gorka_sid';
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
-type SessionPayload = { sub: string; exp: number };
+/**
+ * `ver` is the student's sessionVersion when the cookie was issued. Cookies
+ * from before the field existed have none and count as version 0.
+ */
+type SessionPayload = { sub: string; ver?: number; exp: number };
 
 declare module 'express-serve-static-core' {
   interface Request {
@@ -16,37 +20,45 @@ declare module 'express-serve-static-core' {
   }
 }
 
-export const startSession = (res: Response, studentId: string): void => {
-  const token = signToken({ sub: studentId, exp: Date.now() + SESSION_TTL_MS });
+export const startSession = (res: Response, student: Pick<Student, 'id' | 'sessionVersion'>): void => {
+  const token = signToken({
+    sub: student.id,
+    ver: student.sessionVersion,
+    exp: Date.now() + SESSION_TTL_MS,
+  });
   setCookie(res, SESSION_COOKIE, token, { maxAgeMs: SESSION_TTL_MS });
 };
 
 export const endSession = (res: Response): void => clearCookie(res, SESSION_COOKIE);
 
-export const sessionStudentId = (req: Request): string | null => {
+const readSession = (req: Request): SessionPayload | null => {
   const raw = readCookie(req, SESSION_COOKIE);
   if (!raw) return null;
   const payload = verifyToken<SessionPayload>(raw);
-  return payload && typeof payload.sub === 'string' ? payload.sub : null;
+  return payload && typeof payload.sub === 'string' ? payload : null;
 };
 
 /**
  * Loads the signed-in student onto the request when there is one. Rolling:
  * a session past its halfway point is reissued so an active student is never
  * logged out mid-flow, while an idle cookie still expires.
+ *
+ * The cookie is stateless, so the version is what makes it revocable: bumping
+ * sessionVersion on the student turns every cookie issued before that into a
+ * signed-out visitor, however long it still had to run.
  */
 export const loadSession = (): RequestHandler => async (req, res, next) => {
-  const studentId = sessionStudentId(req);
-  if (!studentId) return next();
+  const session = readSession(req);
+  if (!session) return next();
 
-  const student = await prisma.student.findUnique({ where: { id: studentId } });
-  if (!student) {
+  const student = await prisma.student.findUnique({ where: { id: session.sub } });
+  if (!student || (session.ver ?? 0) !== student.sessionVersion) {
     endSession(res);
     return next();
   }
 
   req.student = student;
-  startSession(res, student.id);
+  startSession(res, student);
   next();
 };
 

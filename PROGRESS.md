@@ -219,3 +219,32 @@ Bugs found while doing the above, each fixed:
   produced. `/session/end` takes no `post_logout_redirect_uri` yet, because no
   client registers one, and the page says so.
 
+
+- **Signing out, switching accounts and resetting a password close every door.**
+  Prompted by an outside review. Three ways into an account outlived the thing
+  that should have ended them. A password reset changed the hash and nothing
+  else: the stateless `gorka_sid` cookie on another device kept rolling, and
+  oidc-provider's 14 day session, every app grant and every refresh token kept
+  working. It now bumps a new `sessionVersion` on the student, which the login
+  cookie carries and `loadSession` checks, and deletes in the same transaction
+  every oidc row whose payload names the student. "Wyloguj się" cleared only our
+  own cookie, so on a shared school computer the next app sign-in still offered
+  "Tak, zaloguj mnie" as the last student; it now ends the oidc session too.
+  The confirm screen gets "Inne konto", which ends both sessions and restarts
+  the same authorization request at the password page. And an app sending
+  `prompt=login` was answered by our cookie with a button instead of a password;
+  the cookie now only stands in when having no session is the only reason the
+  prompt fired.
+
+  The Next.js example kept the whole userinfo profile in a signed cookie with
+  no expiry inside the signature, signed with the same helper as the PKCE
+  cookie, so a copied `gorka_pkce` value read back as a truthy "user" with no
+  `sub`. The browser now holds a random session id, the profile stays on the
+  server, and a POST-only logout route ends it. It was built with `next build`
+  on Next.js 15 and driven through a real sign-in against a local provider:
+  "Hello Jan Kowalski", an opaque 43 character cookie, and after logout the
+  same cookie replayed by hand no longer signs anyone in.
+
+  211 tests pass. The eight new ones in `tests/sessions.test.ts` fail six ways
+  against the previous code; the two that pass there are the ones checking
+  that another student's sessions are left alone.

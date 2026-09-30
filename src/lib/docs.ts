@@ -28,6 +28,7 @@ export const SAMPLE_NAMES = [
   'next-lib.ts',
   'next-login.ts',
   'next-callback.ts',
+  'next-logout.ts',
   'next-page.tsx',
   'php.php',
   'python.py',
@@ -187,6 +188,7 @@ const exampleBlocks = (intro: {
   code('lib/gorkaapi.ts', 'next-lib.ts'),
   code('app/api/auth/login/route.ts', 'next-login.ts'),
   code('app/api/auth/callback/route.ts', 'next-callback.ts'),
+  code('app/api/auth/logout/route.ts', 'next-logout.ts'),
   code('app/page.tsx', 'next-page.tsx'),
   { kind: 'h3', id: 'examples-php', text: 'PHP' },
   p(intro.php),
@@ -360,7 +362,7 @@ const pl: DocsPage = {
           node: 'Express z `express-session`. Najkrótsza droga do działającego logowania.',
           react:
             'React działa w przeglądarce, więc nie może trzymać sekretu. Mały serwer Express robi logowanie, a React pyta tylko `/api/me`. Vite przekierowuje `/api` do serwera, więc wszystko jest na jednym originie i ciasteczko działa samo. Tokeny nigdy nie trafiają do przeglądarki.',
-          next: 'App Router, route handlers. Stan i verifier jadą w podpisanym ciasteczku, więc nie potrzebujesz bazy na sesje logowania. Redirect URI: `http://localhost:3000/api/auth/callback`.',
+          next: 'App Router, route handlers. Stan i verifier jadą przez 10 minut w podpisanym ciasteczku. Po zalogowaniu przeglądarka dostaje tylko losowy identyfikator sesji, a profil zostaje na serwerze, więc uczeń go nie odczyta, a wylogowanie naprawdę kończy sesję. Redirect URI: `http://localhost:3000/api/auth/callback`.',
           php: 'Czysty PHP 8 z rozszerzeniem curl, bez Composera i frameworka. Jeden plik. Działa też na XAMPP i zwykłym hostingu.',
           python: 'Flask i `requests`. Uwaga: domyślna sesja Flaska to podpisane (nie szyfrowane) ciasteczko, więc nie trzymaj w niej tokenów.',
         }),
@@ -697,7 +699,7 @@ const en: DocsPage = {
           node: 'Express with `express-session`. The shortest route to a working sign-in.',
           react:
             'React runs in the browser, so it cannot hold a secret. A small Express server does the sign-in and React only asks `/api/me`. Vite proxies `/api` to that server, so everything is one origin and the cookie just works. Tokens never reach the browser.',
-          next: 'App Router route handlers. The state and verifier ride in a signed cookie, so you need no database for pending sign-ins. Redirect URI: `http://localhost:3000/api/auth/callback`.',
+          next: 'App Router route handlers. The state and verifier ride in a signed cookie for 10 minutes. After sign-in the browser gets only a random session id and the profile stays on the server, so the student cannot read it and signing out really ends the session. Redirect URI: `http://localhost:3000/api/auth/callback`.',
           php: 'Plain PHP 8 with the curl extension, no Composer, no framework. One file. Works on XAMPP and ordinary hosting too.',
           python: 'Flask and `requests`. Note that Flask\'s default session is a signed (not encrypted) cookie, so do not keep tokens in it.',
         }),

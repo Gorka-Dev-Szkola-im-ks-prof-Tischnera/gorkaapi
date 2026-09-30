@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { env } from '../config.js';
 import { asyncHandler } from '../lib/http.js';
 import { endSession, requireStudentPage } from '../lib/session.js';
+import { endOidcSession } from '../oidc/provider.js';
 
 /**
  * The smallest page that proves you are signed in and links to the developer
@@ -30,10 +31,14 @@ export const accountRouter = (): Router => {
     }),
   );
 
-  router.post('/logout', (_req, res) => {
-    endSession(res);
-    res.redirect(303, '/login');
-  });
+  router.post(
+    '/logout',
+    asyncHandler(async (req, res) => {
+      await endOidcSession(req, res);
+      endSession(res);
+      res.redirect(303, '/login');
+    }),
+  );
 
   return router;
 };
