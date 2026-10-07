@@ -1,92 +1,220 @@
-<%- include('partials/head', { title: t('dev.title'), wide: true }) %>
+<%# The developer console. Same header and the same calm ink-and-paper sheet  %>
+<%# as the docs: the apps on the left as cards, the register form and the    %>
+<%# integration links in a column on the right. On a phone that column      %>
+<%# drops below the list. No script anywhere, so every action is a form.     %>
+<%#                                                                           %>
+<%# The create and rotate forms post to `#result`. Whatever answers carries   %>
+<%# that id on the thing worth reading, the new secret or the form's error,   %>
+<%# so the browser lands on it instead of at the top of a long page.          %>
+<%- include('partials/head', { title: t('dev.title'), shell: 'console' }) %>
 
-<% if (created) { %>
-  <div class="card">
-    <div class="card__head card__head--lime">
-      <span class="dots"><span></span><span></span><span></span></span>
-      <span class="kicker"><%= t('dev.secretKicker') %></span>
-    </div>
-    <div class="card__body">
-      <h2><%= t('dev.secretTitle') %></h2>
-      <p class="alert alert--warn"><%= t('dev.secretWarn') %></p>
-      <ul class="facts">
-        <li><span class="k">client_id</span><span class="v mono"><%= created.clientId %></span></li>
-        <li><span class="k">client_secret</span><span class="v mono"><%= created.clientSecret %></span></li>
-      </ul>
-    </div>
-  </div>
-<% } %>
+<%
+  const dateFormat = new Intl.DateTimeFormat(lang === 'pl' ? 'pl-PL' : 'en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  const isAdmin = student.role === 'ADMIN';
+%>
 
-<div class="card">
-  <div class="card__head">
-    <span class="dots"><span></span><span></span><span></span></span>
-    <span class="kicker"><%= t('dev.headKicker') %></span>
-  </div>
-  <div class="card__body">
-    <h1><%= t('dev.title') %></h1>
-    <p class="hint"><a href="/account"><%= t('dev.back') %></a></p>
-    <p class="hint"><a href="/docs"><%= t('dev.docsLink') %></a></p>
+<%- include('partials/devbar', { current: 'apps', badge: 'dev' }) %>
 
-    <% if (error) { %><p class="alert"><%= error %></p><% } %>
+<div class="console">
+  <div class="console__main">
+    <header class="console__hero">
+      <img class="console__heroimg" src="/img/gorka_obj_04.png" alt="" width="200" height="111" />
+      <p class="docs__kicker"><%= t('dev.headKicker') %></p>
+      <h1><%= t('dev.title') %></h1>
+      <p class="console__lede"><%= t('dev.lede') %></p>
+    </header>
 
-    <h3><%= t('dev.newTitle') %></h3>
-    <form method="post" action="/dev/apps">
-      <div class="field">
-        <label for="name"><%= t('dev.name') %></label>
-        <input id="name" name="name" type="text" maxlength="80" required />
-      </div>
+    <% if (error) { %><p class="alert" role="alert"><%= error %></p><% } %>
 
-      <div class="field">
-        <label for="logoUrl"><%= t('dev.logo') %></label>
-        <input id="logoUrl" name="logoUrl" type="url" inputmode="url" autocapitalize="none" spellcheck="false" />
-      </div>
+    <% if (created) { %>
+      <section class="secret" id="result" aria-labelledby="secret-title">
+        <div class="secret__head">
+          <img class="secret__lock" src="/img/gorka_obj_03.png" alt="" width="48" height="46" />
+          <span class="kicker"><%= t('dev.secretKicker') %></span>
+        </div>
+        <div class="secret__body">
+          <h2 id="secret-title"><%= t('dev.secretTitle') %></h2>
+          <p class="hint"><%= t('dev.secretFor') %> <strong><%= created.name %></strong></p>
+          <p class="alert alert--warn"><%= t('dev.secretWarn') %></p>
 
-      <div class="field">
-        <label for="redirectUris"><%= t('dev.redirectUris', { max: maxRedirectUris }) %></label>
-        <textarea id="redirectUris" name="redirectUris" rows="4" required spellcheck="false"></textarea>
-      </div>
-
-      <button class="btn" type="submit"><%= t('dev.submit') %></button>
-    </form>
-  </div>
-</div>
-
-<div class="card">
-  <div class="card__head card__head--cyan">
-    <span class="dots"><span></span><span></span><span></span></span>
-    <span class="kicker"><%= t('dev.registeredKicker') %></span>
-  </div>
-  <div class="card__body">
-    <% if (apps.length === 0) { %>
-      <p class="hint"><%= t('dev.none') %></p>
-    <% } else { %>
-      <ul class="app-list">
-        <% apps.forEach(function (app) { %>
-          <li>
-            <h3><%= app.name %></h3>
-            <p class="mono"><%= app.clientId %></p>
-            <ul class="uris">
-              <% app.redirectUris.forEach(function (uri) { %>
-                <li><code><%= uri %></code></li>
-              <% }); %>
-            </ul>
-            <div class="btn-row">
-              <form method="post" action="/dev/apps/<%= app.id %>/rotate-secret">
-                <button class="btn-secondary" type="submit"><%= t('dev.rotate') %></button>
-              </form>
-              <%# Posts without `confirm`, so this lands on the confirmation
-                  page rather than deleting the app on the first click. %>
-              <form method="post" action="/dev/apps/<%= app.id %>/delete">
-                <button class="btn-secondary btn-secondary--danger" type="submit">
-                  <%= t('dev.delete') %>
-                </button>
-              </form>
+          <div class="secret__fields">
+            <div class="secret__field">
+              <span class="secret__label">client_id</span>
+              <code class="secret__value"><%= created.clientId %></code>
             </div>
-          </li>
-        <% }); %>
-      </ul>
+            <div class="secret__field">
+              <span class="secret__label">client_secret</span>
+              <code class="secret__value secret__value--hot"><%= created.clientSecret %></code>
+            </div>
+          </div>
+
+          <p class="hint"><%= t('dev.envHint') %></p>
+          <figure class="docs__file">
+            <figcaption class="docs__filename">
+              <span class="docs__filedots" aria-hidden="true"><span></span><span></span><span></span></span>
+              <span>.env</span>
+            </figcaption>
+            <pre tabindex="0"><code><%- envHtml %></code></pre>
+          </figure>
+        </div>
+      </section>
     <% } %>
+
+    <section class="console__list" aria-labelledby="apps-title">
+      <div class="console__listhead">
+        <h2 id="apps-title"><%= t('dev.registeredKicker') %></h2>
+        <span class="chip"><%= apps.length %></span>
+      </div>
+
+      <% if (apps.length === 0) { %>
+        <div class="console__empty">
+          <img src="/img/gorka_obj_36.png" alt="" width="240" height="226" />
+          <h3><%= t('dev.none') %></h3>
+          <p><%= t('dev.noneBody') %></p>
+          <a class="btn-secondary console__jump" href="#register"><%= t('dev.newTitle') %></a>
+        </div>
+      <% } else { %>
+        <ul class="appgrid">
+          <% apps.forEach(function (app) { %>
+            <li class="appcard">
+              <div class="appcard__top">
+                <%- include('partials/app-avatar', { app: app }) %>
+                <div class="appcard__title">
+                  <h3><%= app.name %></h3>
+                  <p class="appcard__meta">
+                    <%= t('dev.added') %>
+                    <time datetime="<%= app.createdAt %>"><%= dateFormat.format(new Date(app.createdAt)) %></time>
+                  </p>
+                  <% if (app.isFirstParty) { %>
+                    <span class="chip chip--cyan appcard__badge"><%= t('dev.firstParty') %></span>
+                  <% } %>
+                </div>
+              </div>
+
+              <dl class="appcard__facts">
+                <div>
+                  <dt>client_id</dt>
+                  <dd><code class="appcard__id"><%= app.clientId %></code></dd>
+                </div>
+                <div>
+                  <dt>redirect uri · <%= app.redirectUris.length %></dt>
+                  <dd>
+                    <ul class="appcard__uris">
+                      <% app.redirectUris.forEach(function (uri) { %>
+                        <li><%- include('partials/uri', { uri: uri }) %></li>
+                      <% }); %>
+                    </ul>
+                  </dd>
+                </div>
+              </dl>
+
+              <div class="appcard__actions">
+                <form method="post" action="/dev/apps/<%= app.id %>/rotate-secret#result">
+                  <button class="btn-secondary btn-secondary--sm" type="submit"><%= t('dev.rotate') %></button>
+                </form>
+                <% if (!app.isFirstParty || isAdmin) { %>
+                  <%# Posts without `confirm`, so this lands on the confirmation
+                      page rather than deleting the app on the first click. %>
+                  <form method="post" action="/dev/apps/<%= app.id %>/delete">
+                    <button class="btn-secondary btn-secondary--sm btn-secondary--danger" type="submit">
+                      <%= t('dev.delete') %>
+                    </button>
+                  </form>
+                <% } else { %>
+                  <%# The server refuses anyway; a button that can only fail
+                      is worse than saying so up front. %>
+                  <span class="appcard__locked"><%= t('dev.firstPartyLocked') %></span>
+                <% } %>
+              </div>
+            </li>
+          <% }); %>
+        </ul>
+      <% } %>
+    </section>
   </div>
+
+  <aside class="console__side">
+    <section class="console__box console__new" id="register" aria-labelledby="register-title">
+      <p class="docs__kicker"><%= t('dev.newKicker') %></p>
+      <h2 id="register-title"><%= t('dev.newTitle') %></h2>
+
+      <% if (formError) { %>
+        <p class="alert" role="alert" id="result"><%= formError %></p>
+      <% } %>
+
+      <form method="post" action="/dev/apps#result">
+        <div class="field">
+          <label for="name"><%= t('dev.name') %></label>
+          <input
+            id="name"
+            name="name"
+            type="text"
+            maxlength="80"
+            required
+            value="<%= draft.name %>"
+            placeholder="<%= t('dev.namePlaceholder') %>"
+            aria-describedby="name-hint"
+          />
+          <p class="field__hint" id="name-hint"><%= t('dev.nameHint') %></p>
+        </div>
+
+        <div class="field">
+          <label for="logoUrl"><%= t('dev.logo') %></label>
+          <input
+            id="logoUrl"
+            name="logoUrl"
+            type="url"
+            inputmode="url"
+            autocapitalize="none"
+            spellcheck="false"
+            value="<%= draft.logoUrl %>"
+            placeholder="https://…/logo.png"
+            aria-describedby="logo-hint"
+          />
+          <p class="field__hint" id="logo-hint"><%= t('dev.logoHint') %></p>
+        </div>
+
+        <div class="field">
+          <label for="redirectUris"><%= t('dev.redirectUris', { max: maxRedirectUris }) %></label>
+          <textarea
+            id="redirectUris"
+            name="redirectUris"
+            rows="4"
+            required
+            spellcheck="false"
+            autocapitalize="none"
+            placeholder="<%= t('dev.redirectPlaceholder') %>"
+            aria-describedby="uris-hint"
+          ><%= draft.redirectUris %></textarea>
+          <p class="field__hint" id="uris-hint"><%= t('dev.redirectHint') %></p>
+        </div>
+
+        <button class="btn btn--ink" type="submit"><%= t('dev.submit') %></button>
+      </form>
+    </section>
+
+    <section class="console__box" aria-labelledby="howto-title">
+      <p class="docs__kicker" id="howto-title"><%= t('dev.howtoKicker') %></p>
+      <ol class="console__steps">
+        <li><%= t('dev.howto1') %></li>
+        <li><%= t('dev.howto2') %></li>
+        <li><%= t('dev.howto3') %></li>
+      </ol>
+      <a class="docs__btn docs__btn--ink" href="/docs#start"><%= t('dev.quickStart') %></a>
+      <a class="docs__btn" href="/docs#examples"><%= t('docs.seeExamples') %></a>
+      <a class="docs__btn" href="/docs#errors"><%= t('docs.errors') %></a>
+    </section>
+
+    <section class="console__box" aria-labelledby="issuer-title">
+      <p class="docs__kicker" id="issuer-title"><%= t('docs.issuer') %></p>
+      <code class="docs__issuer"><%= issuer %></code>
+      <p class="hint"><%= t('docs.issuerHint') %></p>
+    </section>
+  </aside>
 </div>
 
 <%- include('partials/foot') %>

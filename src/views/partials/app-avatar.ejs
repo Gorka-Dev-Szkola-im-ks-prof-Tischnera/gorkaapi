@@ -1,0 +1,17 @@
+<%# An app's tile: its first letter on a colour picked from its client_id, so  %>
+<%# it stays the same across reloads. A logo, when there is one on https,    %>
+<%# sits on top of the letter; if it fails to load, an empty alt leaves the  %>
+<%# letter showing instead of a broken image. Plain http would be blocked by %>
+<%# img-src anyway, so it is not even tried.                                 %>
+<%
+  let hash = 0;
+  for (const ch of app.clientId) hash = (hash * 31 + ch.codePointAt(0)) % 1000003;
+  const letter = (Array.from(app.name.trim())[0] || '?').toUpperCase();
+  const logo = app.logoUrl && app.logoUrl.startsWith('https://') ? app.logoUrl : null;
+%>
+<span class="avatar avatar--<%= hash % 4 %>" aria-hidden="true">
+  <span class="avatar__letter"><%= letter %></span>
+  <% if (logo) { %>
+    <img class="avatar__img" src="<%= logo %>" alt="" width="56" height="56" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+  <% } %>
+</span>

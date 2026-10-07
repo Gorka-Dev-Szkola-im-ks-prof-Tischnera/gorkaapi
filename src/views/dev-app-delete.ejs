@@ -1,38 +1,59 @@
-<%- include('partials/head', { title: t('dev.deleteTitle', { name: app.name }) }) %>
+<%- include('partials/head', { title: t('dev.deleteTitle', { name: app.name }), shell: 'console' }) %>
 
 <%#
   A page of its own rather than a button that deletes on the spot. There is no
   client-side JavaScript on this site, so `confirm()` is not available, and
   deleting an app is the one action here that cannot be undone: the client_id
   and secret die with the row, and every login through them stops.
+
+  The safe choice is the big button. Deleting is the plain red one beside it.
 %>
-<div class="card">
-  <div class="card__head card__head--lime">
-    <span class="dots"><span></span><span></span><span></span></span>
-    <span class="kicker"><%= t('dev.deleteKicker') %></span>
-  </div>
-  <div class="card__body">
-    <h1><%= t('dev.deleteTitle', { name: app.name }) %></h1>
-    <p class="alert alert--warn"><%= t('dev.deleteWarn') %></p>
+<%- include('partials/devbar', { current: 'apps', badge: 'dev' }) %>
 
-    <ul class="facts">
-      <li><span class="k">client_id</span><span class="v mono"><%= app.clientId %></span></li>
-      <% app.redirectUris.forEach(function (uri) { %>
-        <li><span class="k">redirect_uri</span><span class="v mono"><%= uri %></span></li>
-      <% }); %>
-    </ul>
-
-    <div class="btn-row">
-      <form method="post" action="/dev/apps/<%= app.id %>/delete">
-        <%# The whole point of this page. Without it the post lands back here. %>
-        <input type="hidden" name="confirm" value="1" />
-        <button class="btn-secondary btn-secondary--danger" type="submit">
-          <%= t('dev.deleteConfirm') %>
-        </button>
-      </form>
-      <a class="btn" href="/dev/apps"><%= t('dev.deleteCancel') %></a>
+<div class="console console--single">
+  <section class="card" aria-labelledby="delete-title">
+    <div class="card__head card__head--yellow">
+      <span class="dots"><span></span><span></span><span></span></span>
+      <span class="kicker"><%= t('dev.deleteKicker') %></span>
     </div>
-  </div>
+    <div class="card__body">
+      <div class="appcard__top">
+        <%- include('partials/app-avatar', { app: app }) %>
+        <div class="appcard__title">
+          <p class="docs__kicker"><%= t('dev.deleteAbout') %></p>
+          <h1 id="delete-title"><%= t('dev.deleteTitle', { name: app.name }) %></h1>
+        </div>
+      </div>
+
+      <p class="alert alert--warn"><%= t('dev.deleteWarn') %></p>
+
+      <dl class="appcard__facts">
+        <div>
+          <dt>client_id</dt>
+          <dd><code class="appcard__id"><%= app.clientId %></code></dd>
+        </div>
+        <div>
+          <dt>redirect uri · <%= app.redirectUris.length %></dt>
+          <dd>
+            <ul class="appcard__uris">
+              <% app.redirectUris.forEach(function (uri) { %>
+                <li><%- include('partials/uri', { uri: uri }) %></li>
+              <% }); %>
+            </ul>
+          </dd>
+        </div>
+      </dl>
+
+      <div class="btn-row confirm__actions">
+        <a class="btn" href="/dev/apps"><%= t('dev.deleteCancel') %></a>
+        <form method="post" action="/dev/apps/<%= app.id %>/delete">
+          <%# The whole point of this page. Without it the post lands back here. %>
+          <input type="hidden" name="confirm" value="1" />
+          <button class="btn-danger" type="submit"><%= t('dev.deleteConfirm') %></button>
+        </form>
+      </div>
+    </div>
+  </section>
 </div>
 
 <%- include('partials/foot') %>

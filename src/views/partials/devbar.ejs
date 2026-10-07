@@ -1,0 +1,26 @@
+<%# The header the developer pages share: the docs and the app console. One  %>
+<%# set of links on both, so moving between them never changes the bar, and  %>
+<%# `current` ('docs' or 'apps') marks the page you are on. `badge` is the    %>
+<%# pill beside the logo. `locals.` because the docs render it signed out.   %>
+<%
+  const here = function (name) { return current === name ? ' aria-current="page"' : ''; };
+  const signedIn = Boolean(locals.student);
+%>
+<header class="docsbar">
+  <a class="docsbar__logo" href="/">
+    <img src="/img/gorka_logo_01.png" alt="GorkaAPI" width="340" height="125" />
+  </a>
+  <span class="docsbar__badge"><%= badge %></span>
+  <nav class="docsbar__nav" aria-label="<%= t('docs.topNav') %>">
+    <%# The logo already goes home, so a phone drops this one to save a row. %>
+    <a class="navlink navlink--home" href="/"><%= t('docs.home') %></a>
+    <a class="navlink" href="/docs"<%- here('docs') %>><%= t('nav.docs') %></a>
+    <a class="navlink navlink--lime" href="/dev/apps"<%- here('apps') %>><%= t('docs.yourApps') %></a>
+    <a class="navlink" href="<%= switchLangUrl %>" hreflang="<%= otherLang %>"><%= t('lang.switchTo') %></a>
+    <% if (signedIn) { %>
+      <a class="navlink navlink--ink" href="/account"><%= t('account.headKicker') %></a>
+    <% } else { %>
+      <a class="navlink navlink--ink" href="/login?returnTo=<%= encodeURIComponent(current === 'apps' ? '/dev/apps' : '/docs') %>"><%= t('nav.signin') %></a>
+    <% } %>
+  </nav>
+</header>

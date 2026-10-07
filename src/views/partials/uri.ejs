@@ -1,0 +1,4 @@
+<%# A URL that may wrap, but only after a slash, so a narrow card breaks it  %>
+<%# into readable pieces instead of cutting a word in half. <wbr> adds no    %>
+<%# character, so a copied URL is still exactly the registered one.         %>
+<% const parts = uri.split('/'); %><% parts.forEach(function (part, index) { %><%= part %><% if (index < parts.length - 1) { %>/<wbr><% } %><% }); %>
