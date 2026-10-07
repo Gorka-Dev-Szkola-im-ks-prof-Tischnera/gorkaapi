@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import argon2 from 'argon2';
 import { prisma } from '../src/db.js';
+import { translate, type Lang } from '../src/lib/i18n.js';
+import { MAX_REDIRECT_URIS } from '../src/services/apps.js';
 import { resetDatabase } from './helpers/db.js';
 import { TEST_PASSWORD, createStudent, pkce } from './helpers/fixtures.js';
 import { CookieJar, form, startTestServer, type TestServer } from './helpers/server.js';
@@ -101,6 +103,134 @@ describe('POST /dev/apps', () => {
 
     const none = await json(jar, '/dev/apps', 'POST', { name: 'Bad', redirectUris: [] });
     expect(none.status).toBe(400);
+  });
+
+  /**
+   * The panel translates each refusal, but the JSON answer is the API: the
+   * same code and English message as always, and nothing added beside them.
+   */
+  it('answers a refused redirect URI with the code and the English message only', async () => {
+    const jar = await signIn();
+    const tooMany = Array.from(
+      { length: MAX_REDIRECT_URIS + 1 },
+      (_, i) => `https://example.pl/cb${i}`,
+    );
+
+    const cases: [string[], string][] = [
+      [['https://example.pl/*'], 'Wildcards are not allowed: https://example.pl/*'],
+      [['not-a-url'], 'Not an absolute URL: not-a-url'],
+      [
+        ['https://example.pl/cb#frag'],
+        'A redirect URI cannot have a fragment: https://example.pl/cb#frag',
+      ],
+      [['ftp://example.pl/cb'], 'Only http and https are supported: ftp://example.pl/cb'],
+      [
+        ['http://zla.example.pl/cb'],
+        'Plain http is only allowed on localhost. Use https for zla.example.pl.',
+      ],
+      [[], 'Register at least one redirect URI.'],
+      [tooMany, `At most ${MAX_REDIRECT_URIS} redirect URIs.`],
+      [['https://example.pl/cb', 'https://example.pl/cb'], 'The same redirect URI is listed twice.'],
+    ];
+
+    for (const [redirectUris, message] of cases) {
+      const response = await json(jar, '/dev/apps', 'POST', { name: 'Bad', redirectUris });
+      expect(response.status, message).toBe(400);
+      expect(await response.json(), message).toEqual({ error: 'invalid_redirect_uri', message });
+    }
+  });
+});
+
+describe('refusing the register form in the page language', () => {
+  /** Posts the panel's form as a browser would and returns the alert's text. */
+  const refused = async (
+    jar: CookieJar,
+    lang: Lang,
+    fields: Record<string, string>,
+  ): Promise<string | undefined> => {
+    const response = await jar.fetch(`${server.url}/dev/apps?lang=${lang}`, form(fields));
+    expect(response.status).toBe(400);
+    return /<p class="alert">([^<]*)<\/p>/.exec(await response.text())?.[1];
+  };
+
+  /**
+   * The Polish line, and not the English one: a missing Polish entry falls
+   * back to English and would otherwise pass unnoticed.
+   */
+  const expectPolish = (
+    alert: string | undefined,
+    key: string,
+    params?: Record<string, string | number>,
+  ): void => {
+    expect(alert, key).toBe(translate('pl', key, params));
+    expect(alert, key).not.toBe(translate('en', key, params));
+  };
+
+  it('explains plain http in Polish on the Polish page', async () => {
+    const jar = await signIn();
+
+    const alert = await refused(jar, 'pl', {
+      name: 'Zła apka',
+      redirectUris: 'http://zla.example.pl/cb',
+    });
+    expect(alert).toBe('Zwykłe http jest dozwolone tylko na localhost. Użyj https dla zla.example.pl.');
+  });
+
+  it('has a Polish line for every reason a redirect URI is refused', async () => {
+    const jar = await signIn();
+    const lines = (...uris: string[]): string => uris.join('\r\n');
+    const tooMany = Array.from(
+      { length: MAX_REDIRECT_URIS + 1 },
+      (_, i) => `https://example.pl/cb${i}`,
+    );
+
+    const cases: [string, string, Record<string, string | number>?][] = [
+      ['https://example.pl/*', 'wildcard', { uri: 'https://example.pl/*' }],
+      ['not-a-url', 'not_absolute', { uri: 'not-a-url' }],
+      ['https://example.pl/cb#frag', 'fragment', { uri: 'https://example.pl/cb#frag' }],
+      ['ftp://example.pl/cb', 'scheme', { uri: 'ftp://example.pl/cb' }],
+      ['http://zla.example.pl/cb', 'plain_http', { host: 'zla.example.pl' }],
+      ['', 'none'],
+      [lines(...tooMany), 'too_many', { max: MAX_REDIRECT_URIS }],
+      [lines('https://example.pl/cb', 'https://example.pl/cb'), 'duplicate'],
+    ];
+
+    for (const [redirectUris, reason, params] of cases) {
+      const alert = await refused(jar, 'pl', { name: 'Zła apka', redirectUris });
+      expectPolish(alert, `error.invalid_redirect_uri.${reason}`, params);
+    }
+    expect(await prisma.oAuthClient.count()).toBe(0);
+  });
+
+  it('says what is wrong with the other fields in Polish too', async () => {
+    const jar = await signIn();
+    const good = 'https://example.pl/cb';
+
+    expectPolish(await refused(jar, 'pl', { name: '   ', redirectUris: good }), 'dev.nameRequired');
+    // A hand-made post can leave a field out entirely.
+    expectPolish(await refused(jar, 'pl', { redirectUris: good }), 'dev.nameRequired');
+    expectPolish(
+      await refused(jar, 'pl', { name: 'x'.repeat(81), redirectUris: good }),
+      'dev.nameTooLong',
+      { max: 80 },
+    );
+    expectPolish(
+      await refused(jar, 'pl', { name: 'Apka', logoUrl: 'nie-url', redirectUris: good }),
+      'dev.logoInvalid',
+    );
+    expectPolish(await refused(jar, 'pl', { name: 'Apka' }), 'error.invalid_redirect_uri.none');
+    expect(await prisma.oAuthClient.count()).toBe(0);
+  });
+
+  it('stays in English on the English page', async () => {
+    const jar = await signIn();
+
+    expect(
+      await refused(jar, 'en', { name: 'Bad app', redirectUris: 'http://zla.example.pl/cb' }),
+    ).toBe('Plain http is only allowed on localhost. Use https for zla.example.pl.');
+    expect(await refused(jar, 'en', { name: '', redirectUris: 'https://example.pl/cb' })).toBe(
+      'Give the app a name.',
+    );
   });
 });
 
@@ -260,7 +390,7 @@ describe('deleting an app from the panel', () => {
     expect(action).toBe(`/dev/apps/${app.id}/delete`);
 
     const fields: Record<string, string> = {};
-    for (const [, name, value] of page.matchAll(
+    for (const [, name = '', value = ''] of page.matchAll(
       /<input[^>]*type="hidden"[^>]*name="([^"]+)"[^>]*value="([^"]*)"/g,
     )) {
       fields[name] = value;

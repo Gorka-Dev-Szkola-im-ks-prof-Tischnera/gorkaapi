@@ -263,3 +263,23 @@ Bugs found while doing the above, each fixed:
 
   221 tests pass. The 18 in `tests/sessions.test.ts` were each checked by
   switching the fix they cover back off and watching that test go red.
+- **The register form refuses in the page's language.** On the Polish panel,
+  `http://zla.example.pl/cb` was refused with "Plain http is only allowed on
+  localhost. Use https for zla.example.pl.", because all eight redirect URI
+  refusals share the code `invalid_redirect_uri` and there was no entry for it,
+  and the form's own checks showed zod's English message. Each refusal now
+  carries a reason (`wildcard`, `not_absolute`, `fragment`, `scheme`,
+  `plain_http`, `none`, `too_many`, `duplicate`) and `errorText` tries
+  `error.invalid_redirect_uri.<reason>` first. The reason rides on a new
+  `HttpError.reason` field rather than `details`, because `details` is sent to
+  JSON callers and this had to leave the API as it was. The form's name, logo
+  and missing-field checks map to their own Polish and English lines instead
+  of `issue.message`.
+
+  227 tests pass. New ones post the real form with `?lang=pl` for every reason
+  and every form check, and assert the alert is the Polish line and not the
+  English one, so a missing Polish entry cannot hide behind the fallback; all
+  of them fail on the old code. A JSON test pins the exact
+  `{ error, message }` body for all eight reasons and passes before and after.
+  `npm run typecheck` also failed before this change, on a regex capture in
+  `tests/dev-apps.test.ts` typed `string | undefined`; it now passes.

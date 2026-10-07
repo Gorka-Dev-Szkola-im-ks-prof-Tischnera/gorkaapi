@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LANG, fromAcceptLanguage, isLang, translate } from '../src/lib/i18n.js';
+import { errorText } from '../src/lib/error-text.js';
+import { HttpError } from '../src/lib/http.js';
+import {
+  DEFAULT_LANG,
+  fromAcceptLanguage,
+  isLang,
+  translate,
+  type Translator,
+} from '../src/lib/i18n.js';
 
 describe('language selection', () => {
   it('defaults to Polish', () => {
@@ -48,5 +56,25 @@ describe('translation', () => {
     };
     expect(keysOf('pl').length).toBeGreaterThan(0);
     expect(keysOf('en').length).toBeGreaterThan(0);
+  });
+});
+
+describe('error text', () => {
+  const t: Translator = (key, params) => translate('pl', key, params);
+
+  it('prefers the reason’s line, then the code’s, then the English message', () => {
+    const reasoned = new HttpError(400, 'invalid_redirect_uri', 'English', undefined, {
+      name: 'plain_http',
+      params: { host: 'zla.example.pl' },
+    });
+    expect(errorText(t, reasoned)).toBe(
+      'Zwykłe http jest dozwolone tylko na localhost. Użyj https dla zla.example.pl.',
+    );
+
+    const unknownReason = new HttpError(400, 'invalid_code', 'English', { left: 2 }, { name: 'nope' });
+    expect(errorText(t, unknownReason)).toBe(translate('pl', 'error.invalid_code', { left: 2 }));
+
+    const unknownCode = new HttpError(400, 'no_such_code', 'English', undefined, { name: 'nope' });
+    expect(errorText(t, unknownCode)).toBe('English');
   });
 });

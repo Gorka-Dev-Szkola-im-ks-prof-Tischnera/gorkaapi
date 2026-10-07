@@ -10,11 +10,20 @@ import type { Translator } from './i18n.js';
  */
 export const errorText = (t: Translator, err: unknown): string => {
   if (err instanceof HttpError) {
-    const key = `error.${err.code}`;
-    const params = (err.details ?? {}) as Record<string, string | number>;
-    const text = t(key, params);
-    // translate() echoes the key back when there is no entry for it.
-    if (text !== key) return text;
+    const params = {
+      ...(err.details as Record<string, string | number> | undefined),
+      ...err.reason?.params,
+    };
+    // One code can be refused for several reasons, so the reason's own
+    // sentence wins over the code's.
+    const keys = err.reason
+      ? [`error.${err.code}.${err.reason.name}`, `error.${err.code}`]
+      : [`error.${err.code}`];
+    for (const key of keys) {
+      const text = t(key, params);
+      // translate() echoes the key back when there is no entry for it.
+      if (text !== key) return text;
+    }
     return err.message;
   }
 

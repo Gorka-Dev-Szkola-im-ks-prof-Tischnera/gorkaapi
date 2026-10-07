@@ -1,7 +1,8 @@
 import { Router } from 'express';
-import { z } from 'zod';
+import { z, type ZodError } from 'zod';
 import { errorText } from '../lib/error-text.js';
 import { HttpError, asyncHandler, unauthorized } from '../lib/http.js';
+import type { Translator } from '../lib/i18n.js';
 import { wantsHtml } from '../lib/negotiate.js';
 import { requireStudent } from '../lib/session.js';
 import {
@@ -34,6 +35,31 @@ const updateBody = z.object({
   logoUrl: z.string().trim().url('logoUrl must be a URL').optional().or(z.literal('')),
   redirectUris: redirectUris.optional(),
 });
+
+/**
+ * The panel's words for a register form that did not parse. Zod's messages
+ * are English and stay that way for JSON callers, so the page picks its own
+ * sentence by field instead of showing `issue.message`.
+ */
+const formErrorText = (t: Translator, error: ZodError): string => {
+  const issue = error.issues[0];
+  if (!issue) return t('error.generic');
+
+  switch (issue.path[0]) {
+    case 'name':
+      return issue.code === 'too_big'
+        ? t('dev.nameTooLong', { max: Number(issue.maximum) })
+        : t('dev.nameRequired');
+    case 'logoUrl':
+      return t('dev.logoInvalid');
+    case 'redirectUris':
+      // Only a post without the field gets here: an empty textarea parses to
+      // [] and the service refuses it with this same sentence.
+      return t('error.invalid_redirect_uri.none');
+    default:
+      return t('error.generic');
+  }
+};
 
 /**
  * The developer panel. Every route is scoped to the signed-in student, and the
@@ -82,7 +108,7 @@ export const devRouter = (): Router => {
         if (!html) throw body.error;
         res.status(400).render('dev-apps', {
           apps: await listApps(req.student!),
-          error: body.error.issues[0]?.message ?? req.t('error.generic'),
+          error: formErrorText(req.t, body.error),
           created: null,
           maxRedirectUris: MAX_REDIRECT_URIS,
         });
