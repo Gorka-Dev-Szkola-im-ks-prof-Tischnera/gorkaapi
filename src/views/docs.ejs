@@ -31,20 +31,7 @@
   };
 %>
 
-<header class="docsbar">
-  <a class="docsbar__logo" href="/">
-    <img src="/img/gorka_logo_01.png" alt="GorkaAPI" width="340" height="125" />
-  </a>
-  <span class="docsbar__badge">docs</span>
-  <nav class="docsbar__nav" aria-label="<%= t('docs.topNav') %>">
-    <a class="navlink" href="/"><%= t('docs.home') %></a>
-    <a class="navlink navlink--lime" href="/dev/apps"><%= t('docs.yourApps') %></a>
-    <a class="navlink" href="<%= switchLangUrl %>" hreflang="<%= otherLang %>"><%= t('lang.switchTo') %></a>
-    <% if (!student) { %>
-      <a class="navlink navlink--ink" href="/login?returnTo=%2Fdocs"><%= t('nav.signin') %></a>
-    <% } %>
-  </nav>
-</header>
+<%- include('partials/devbar', { current: 'docs', badge: 'docs' }) %>
 
 <details class="docs__menu">
   <summary><%= t('docs.menu') %></summary>
