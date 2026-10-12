@@ -1,0 +1,9 @@
+# Claude Code: the skill lives next to your project and loads by itself
+curl -LO {{ISSUER}}/brand/gorkaapi-button.zip
+unzip gorkaapi-button.zip -d .claude/skills/
+
+# Or for every project on this machine
+unzip gorkaapi-button.zip -d ~/.claude/skills/
+
+# Any other agent (Cursor, Codex, Copilot...): hand it the instructions
+curl -L {{ISSUER}}/brand/gorkaapi-button/SKILL.md -o GORKAAPI_BUTTON.md

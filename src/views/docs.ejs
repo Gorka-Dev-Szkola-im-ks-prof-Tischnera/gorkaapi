@@ -5,7 +5,7 @@
 <%# markup. code() returns samples already escaped and coloured on the server.%>
 <%# There is no script: the tabs are radio buttons and the phone menu is a     %>
 <%# details element.                                                           %>
-<%- include('partials/head', { title: page.title, shell: 'docs', description: page.intro }) %>
+<%- include('partials/head', { title: page.title, shell: 'docs', description: page.intro, extraStyles: ['/brand/gorka-button.css'] }) %>
 
 <%
   // Sidebar markup, used twice: the sticky column on wide screens and the
@@ -162,6 +162,41 @@
                 </li>
               <% }); %>
             </ul>
+
+          <% } else if (block.kind === 'preview') { %>
+            <%# The real button, styled by /brand/gorka-button.css, not a picture. %>
+            <ul class="docs__preview">
+              <% block.items.forEach(function (item) { %>
+                <li class="docs__previewitem<%= item.dark ? ' docs__previewitem--dark' : '' %>">
+                  <a
+                    class="gorka-btn<%= item.variant ? ' ' + item.variant : '' %>"
+                    href="#button"
+                    <% if (item.variant.includes('gorka-btn--icon')) { %>aria-label="<%= item.label %>"<% } %>
+                  >
+                    <img class="gorka-btn__mark" src="/brand/gorka-mark.png" alt="" width="220" height="245" />
+                    <% if (!item.variant.includes('gorka-btn--icon')) { %><span><%= item.label %></span><% } %>
+                  </a>
+                  <span class="docs__previewcap"><%= item.caption %></span>
+                </li>
+              <% }); %>
+            </ul>
+
+          <% } else if (block.kind === 'downloads') { %>
+            <ul class="docs__downloads">
+              <% block.items.forEach(function (item) { %>
+                <li>
+                  <a class="docs__download" href="<%= item.href %>" download>
+                    <% if (item.img) { %>
+                      <img src="<%= item.img %>" alt="" loading="lazy" decoding="async" />
+                    <% } else { %>
+                      <span class="docs__downloadext" aria-hidden="true"><%= item.title.split('.').pop() %></span>
+                    <% } %>
+                    <span class="docs__downloadname"><%= item.title %></span>
+                    <span class="docs__downloadtext"><%- rich(item.text) %></span>
+                  </a>
+                </li>
+              <% }); %>
+            </ul>
           <% } %>
         <% }); %>
       </section>
@@ -175,6 +210,7 @@
       <p class="docs__kicker"><%= t('docs.quickLinks') %></p>
       <a class="docs__btn docs__btn--ink" href="/dev/apps"><%= t('docs.registerApp') %></a>
       <a class="docs__btn" href="#examples"><%= t('docs.seeExamples') %></a>
+      <a class="docs__btn" href="#button"><%= t('docs.signInButton') %></a>
       <a class="docs__btn" href="/.well-known/openid-configuration"><%= t('docs.discovery') %></a>
       <a class="docs__btn" href="#errors"><%= t('docs.errors') %></a>
     </div>

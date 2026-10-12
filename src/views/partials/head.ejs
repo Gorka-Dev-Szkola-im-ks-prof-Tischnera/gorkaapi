@@ -42,6 +42,11 @@
     <meta name="twitter:image" content="<%= ogImage %>" />
 
     <link rel="stylesheet" href="/style.css?v=<%= assetVersion %>" />
+    <%# A page that shows something styled by another stylesheet (the docs show %>
+    <%# the sign-in button from /brand) names it here.                          %>
+    <% (locals.extraStyles || []).forEach(function (href) { %>
+      <link rel="stylesheet" href="<%= href %>?v=<%= assetVersion %>" />
+    <% }); %>
     <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png?v=<%= assetVersion %>" />
     <link rel="apple-touch-icon" sizes="180x180" href="/img/favicon-180.png?v=<%= assetVersion %>" />
   </head>
