@@ -2366,6 +2366,119 @@ h3:hover .docs__anchor,
   gap: 6px;
 }
 
+/* The sign-in button, live: each variant on its own slab with a caption.
+   The button itself comes from /brand/gorka-button.css, the same file the
+   students download, so what they see here is what they get.              */
+.docs__preview {
+  list-style: none;
+  margin: 0;
+  padding: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 18px 22px;
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(circle, rgba(17, 17, 17, 0.12) 1px, transparent 1.5px) 0 0 / 16px 16px,
+    var(--paper);
+}
+
+.docs__previewitem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.docs__previewitem--dark {
+  background: var(--ink);
+  border-radius: var(--radius);
+  padding: 10px 10px 8px;
+}
+
+.docs__previewcap {
+  font-family: var(--mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding-left: 6px;
+}
+
+.docs__previewitem--dark .docs__previewcap {
+  color: var(--paper);
+}
+
+/* Download tiles: the docs' tile, with a picture of the file or its type. */
+.docs__downloads {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 12px;
+}
+
+.docs__download {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  grid-template-rows: auto 1fr;
+  column-gap: 12px;
+  align-items: center;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--white);
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 4px 4px 0 var(--ink);
+  padding: 12px 14px;
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
+}
+
+.docs__download:hover,
+.docs__download:focus-visible {
+  color: var(--ink);
+  background: var(--paper);
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--magenta);
+}
+
+.docs__download img,
+.docs__downloadext {
+  grid-row: 1 / span 2;
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.docs__downloadext {
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--yellow);
+  border: var(--border) solid var(--ink);
+  border-radius: 12px;
+}
+
+.docs__downloadname {
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.docs__downloadtext {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
 @media print {
   .docs__side,
   .docs__aside,

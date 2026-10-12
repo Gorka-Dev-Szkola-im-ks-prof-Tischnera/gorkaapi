@@ -114,12 +114,17 @@ describe('GET /docs', () => {
 
       // Exactly one checked radio per tab group, so each group opens on a panel.
       const groups = new Set([...html.matchAll(/name="(tabs-[^"]+)"/g)].map((m) => m[1]));
-      expect(groups.size).toBe(2);
+      expect(groups.size).toBe(3);
       expect((html.match(/\schecked\s*\/>/g) ?? []).length).toBe(groups.size);
 
       // Every id on the page is unique, or the labels would switch the wrong tab.
       const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
       expect(new Set(ids).size).toBe(ids.length);
+
+      // The button preview is the real button, from the file students download.
+      expect(html).toContain('href="/brand/gorka-button.css?v=');
+      expect(html).toContain('class="gorka-btn gorka-btn--lime"');
+      expect(html).toContain('href="/brand/gorkaapi-button.zip" download');
 
       // Every in-page link lands somewhere: sidebar, tiles, language buttons.
       for (const [, target] of html.matchAll(/href="#([^"]+)"/g)) {

@@ -1,0 +1,30 @@
+// components/GorkaButton.jsx: React, Vite and Next.js alike.
+// gorka-mark.png goes in public/. Import gorka-button.css once in your root:
+// main.jsx in Vite, app/layout.tsx in Next.js.
+'use client';
+import { useEffect, useState } from 'react';
+
+export function GorkaButton({ href = '/api/auth/login', variant, children = 'Zaloguj przez GorkaAPI' }) {
+  const [busy, setBusy] = useState(false);
+  // Coming back with the browser's Back button restores the page as it was
+  // left, spinner included, so stop it again.
+  useEffect(() => {
+    const reset = () => setBusy(false);
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
+
+  const className = ['gorka-btn', variant && `gorka-btn--${variant}`].filter(Boolean).join(' ');
+
+  // A plain <a>, not next/link: the route answers with a redirect to GorkaAPI.
+  // aria-busy spins the G while the browser leaves for the sign-in page.
+  return (
+    <a className={className} href={href} aria-busy={busy} onClick={() => setBusy(true)}>
+      <img className="gorka-btn__mark" src="/gorka-mark.png" alt="" width={220} height={245} />
+      <span>{children}</span>
+    </a>
+  );
+}
+
+// <GorkaButton />
+// <GorkaButton variant="light">Sign in with GorkaAPI</GorkaButton>

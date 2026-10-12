@@ -37,5 +37,6 @@ describe('syntax colouring', () => {
     expect(langOf('quickstart.sh')).toBe('sh');
     expect(langOf('userinfo.json')).toBe('json');
     expect(langOf('env')).toBe('env');
+    expect(langOf('button.html')).toBe('html');
   });
 });

@@ -12,7 +12,7 @@
  * so the result is safe to print with <%- %>.
  */
 
-export type CodeLang = 'js' | 'php' | 'py' | 'sql' | 'sh' | 'json' | 'env' | 'prisma';
+export type CodeLang = 'js' | 'php' | 'py' | 'sql' | 'sh' | 'json' | 'env' | 'prisma' | 'html';
 
 const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -98,7 +98,7 @@ const RULES: Record<CodeLang, RegExp> = {
     [
       '(?<c>(?:^|(?<=\\s))#.*)',
       "(?<s>'[^'\\n]*'|\"(?:\\\\.|[^\"\\\\\\n])*\")",
-      '(?<k>\\bcurl\\b)',
+      '(?<k>\\b(?:curl|unzip)\\b)',
       '(?<p>(?:^|(?<=\\s))--?[A-Za-z][\\w-]*)',
       '(?<v>&[\\w]+=|\\?[\\w]+=)',
     ].join('|'),
@@ -110,6 +110,15 @@ const RULES: Record<CodeLang, RegExp> = {
       '(?<s>"(?:\\\\.|[^"\\\\\\n])*")',
       '(?<k>\\b(?:true|false|null)\\b)',
       '(?<n>-?\\b\\d+(?:\\.\\d+)?\\b)',
+    ].join('|'),
+    'g',
+  ),
+  html: new RegExp(
+    [
+      '(?<c><!--[\\s\\S]*?-->)',
+      '(?<s>"[^"\\n]*")',
+      '(?<t></?[A-Za-z][\\w-]*|/?>)',
+      '(?<p>\\b[a-z][\\w-]*(?==))',
     ].join('|'),
     'g',
   ),
@@ -138,7 +147,7 @@ const CLASS: Record<string, string> = {
   v: 'tok-v', // variable, placeholder
   p: 'tok-p', // property, key, flag, constant
   d: 'tok-f', // decorator
-  t: 'tok-k', // JSX tag
+  t: 'tok-k', // JSX or HTML tag
 };
 
 /** The language a sample file is written in, from its name. */
@@ -150,6 +159,7 @@ export const langOf = (fileName: string): CodeLang => {
   if (ext === 'sql') return 'sql';
   if (ext === 'sh') return 'sh';
   if (ext === 'json') return 'json';
+  if (ext === 'html') return 'html';
   if (fileName === 'env') return 'env';
   return 'prisma';
 };
