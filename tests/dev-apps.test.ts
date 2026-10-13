@@ -393,7 +393,7 @@ describe('deleting an app from the panel', () => {
     for (const [, name = '', value = ''] of page.matchAll(
       /<input[^>]*type="hidden"[^>]*name="([^"]+)"[^>]*value="([^"]*)"/g,
     )) {
-      fields[name] = value;
+      if (name !== undefined) fields[name] = value ?? '';
     }
     expect(fields).toHaveProperty('confirm');
 
@@ -491,5 +491,116 @@ describe('a registered app at /authorize', () => {
       expect(response.status, bad).toBe(400);
       expect(response.headers.get('location'), bad).toBeNull();
     }
+  });
+});
+
+describe('the panel in a browser', () => {
+  const page = async (jar: CookieJar, path = '/dev/apps'): Promise<string> =>
+    (await jar.fetch(`${server.url}${path}`, { headers: { accept: 'text/html' } })).text();
+
+  it('shows the secret once, ready to paste, and that secret is the real one', async () => {
+    const jar = await signIn();
+
+    const created = await jar.fetch(
+      `${server.url}/dev/apps`,
+      form({ name: 'Homework Tracker', redirectUris: 'https://homework.example.pl/callback' }),
+    );
+    expect(created.status).toBe(201);
+    const html = await created.text();
+
+    // The browser lands on the secret: the form posts to #result.
+    expect(html).toMatch(/<section class="secret" id="result"/);
+    const secret = /secret__value--hot">([^<]+)</.exec(html)?.[1];
+    expect(secret).toBeTruthy();
+
+    // The .env block carries the same pair, under the names the docs use.
+    const stored = await prisma.oAuthClient.findFirstOrThrow();
+    const text = html.replace(/<[^>]+>/g, '');
+    expect(text).toContain(`GORKA_CLIENT_ID=${stored.clientId}`);
+    expect(text).toContain(`GORKA_CLIENT_SECRET=${secret}`);
+    expect(await argon2.verify(stored.clientSecretHash, secret!)).toBe(true);
+
+    // And the next visit has no trace of it.
+    const later = await page(jar);
+    expect(later).toContain('Homework Tracker');
+    expect(later).not.toContain(secret!);
+    expect(later).not.toContain('id="result"');
+  });
+
+  it('keeps what was typed when the form is refused, with the reason on the form', async () => {
+    const jar = await signIn();
+
+    const refused = await jar.fetch(
+      `${server.url}/dev/apps`,
+      form({
+        name: 'Homework Tracker',
+        logoUrl: 'https://homework.example.pl/logo.png',
+        redirectUris: 'http://homework.example.pl/callback',
+      }),
+    );
+    expect(refused.status).toBe(400);
+    const html = await refused.text();
+
+    expect(html).toMatch(/<p class="alert" role="alert" id="result">[^<]*https/);
+    expect(html).toContain('value="Homework Tracker"');
+    expect(html).toContain('value="https://homework.example.pl/logo.png"');
+    expect(html).toMatch(/>http:\/\/homework\.example\.pl\/callback<\/textarea>/);
+    expect(await prisma.oAuthClient.count()).toBe(0);
+  });
+
+  it('escapes what was typed back into the form', async () => {
+    const jar = await signIn();
+
+    const refused = await jar.fetch(
+      `${server.url}/dev/apps`,
+      form({ name: '"><script>x</script>', redirectUris: '</textarea><b>no</b>' }),
+    );
+    const html = await refused.text();
+    expect(html).not.toContain('<script>x</script>');
+    expect(html).not.toContain('<b>no</b>');
+  });
+
+  it('offers no delete button on a first-party app it would refuse to delete', async () => {
+    const jar = await signIn();
+    const app = await prisma.oAuthClient.create({
+      data: {
+        clientId: 'app_firstparty',
+        clientSecretHash: 'x',
+        name: 'GorkaAPI',
+        redirectUris: ['https://gorkaapi.example.pl/cb'],
+        isFirstParty: true,
+        ownerStudentId: (await prisma.student.findFirstOrThrow()).id,
+      },
+    });
+
+    const html = await page(jar);
+    expect(html).toContain('app_firstparty');
+    expect(html).toContain(`/dev/apps/${app.id}/rotate-secret`);
+    expect(html).not.toContain(`/dev/apps/${app.id}/delete`);
+  });
+
+  it('shows a logo only from https, and always keeps the letter under it', async () => {
+    const jar = await signIn();
+    const owner = await prisma.student.findFirstOrThrow();
+    for (const [clientId, logoUrl] of [
+      ['app_https', 'https://cdn.example.pl/a.png'],
+      ['app_http', 'http://cdn.example.pl/b.png'],
+    ] as const) {
+      await prisma.oAuthClient.create({
+        data: {
+          clientId,
+          clientSecretHash: 'x',
+          name: clientId,
+          logoUrl,
+          redirectUris: ['https://x.example.pl/cb'],
+          ownerStudentId: owner.id,
+        },
+      });
+    }
+
+    const html = await page(jar);
+    expect(html).toContain('src="https://cdn.example.pl/a.png"');
+    expect(html).not.toContain('http://cdn.example.pl/b.png');
+    expect(html.match(/class="avatar__letter">A</g)).toHaveLength(2);
   });
 });

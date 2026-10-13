@@ -1,6 +1,8 @@
-import { Router } from 'express';
+import { Router, type Request, type Response } from 'express';
 import { z, type ZodError } from 'zod';
+import { env } from '../config.js';
 import { errorText } from '../lib/error-text.js';
+import { highlight } from '../lib/highlight.js';
 import { HttpError, asyncHandler, unauthorized } from '../lib/http.js';
 import type { Translator } from '../lib/i18n.js';
 import { wantsHtml } from '../lib/negotiate.js';
@@ -13,6 +15,7 @@ import {
   listApps,
   rotateSecret,
   updateApp,
+  type AppView,
 } from '../services/apps.js';
 
 /** Textareas post one URI per line; JSON callers send a real array. */
@@ -35,6 +38,58 @@ const updateBody = z.object({
   logoUrl: z.string().trim().url('logoUrl must be a URL').optional().or(z.literal('')),
   redirectUris: redirectUris.optional(),
 });
+
+/** What the register form had in it, so a refused submit keeps the typing. */
+type Draft = { name: string; logoUrl: string; redirectUris: string };
+
+const draftOf = (body: unknown): Draft => {
+  const field = (key: string): string => {
+    const value = (body as Record<string, unknown> | undefined)?.[key];
+    return typeof value === 'string' ? value : '';
+  };
+  return { name: field('name'), logoUrl: field('logoUrl'), redirectUris: field('redirectUris') };
+};
+
+const EMPTY_DRAFT: Draft = { name: '', logoUrl: '', redirectUris: '' };
+
+type PanelState = {
+  /** About the list, such as a first-party app refusing to be deleted. */
+  error?: string;
+  /** About the register form, shown on the form itself. */
+  formError?: string;
+  draft?: Draft;
+  /** An app whose secret was just made, to show it the one time it exists. */
+  created?: AppView & { clientSecret: string };
+};
+
+/**
+ * The panel, in every state it can be in. The `.env` block is coloured here,
+ * like the docs samples, so the page still needs no script.
+ */
+const renderPanel = async (
+  req: Request,
+  res: Response,
+  status: number,
+  state: PanelState = {},
+): Promise<void> => {
+  const { created } = state;
+  res.status(status).render('dev-apps', {
+    apps: await listApps(req.student!),
+    student: req.student,
+    issuer: env().ISSUER_URL,
+    maxRedirectUris: MAX_REDIRECT_URIS,
+    error: state.error ?? null,
+    formError: state.formError ?? null,
+    draft: state.draft ?? EMPTY_DRAFT,
+    created: created ?? null,
+    envHtml: created
+      ? highlight(
+          `${req.t('dev.envComment')}\nGORKA_CLIENT_ID=${created.clientId}\nGORKA_CLIENT_SECRET=${created.clientSecret}\n`,
+          'env',
+        )
+      : null,
+  });
+};
 
 /**
  * The panel's words for a register form that did not parse. Zod's messages
@@ -83,17 +138,11 @@ export const devRouter = (): Router => {
     '/dev/apps',
     requireStudent(),
     asyncHandler(async (req, res) => {
-      const apps = await listApps(req.student!);
       if (wantsHtml(req)) {
-        res.render('dev-apps', {
-          apps,
-          error: null,
-          created: null,
-          maxRedirectUris: MAX_REDIRECT_URIS,
-        });
+        await renderPanel(req, res, 200);
         return;
       }
-      res.json({ apps });
+      res.json({ apps: await listApps(req.student!) });
     }),
   );
 
@@ -106,11 +155,9 @@ export const devRouter = (): Router => {
 
       if (!body.success) {
         if (!html) throw body.error;
-        res.status(400).render('dev-apps', {
-          apps: await listApps(req.student!),
-          error: formErrorText(req.t, body.error),
-          created: null,
-          maxRedirectUris: MAX_REDIRECT_URIS,
+        await renderPanel(req, res, 400, {
+          formError: formErrorText(req.t, body.error),
+          draft: draftOf(req.body),
         });
         return;
       }
@@ -124,12 +171,7 @@ export const devRouter = (): Router => {
         req.log.info({ clientId: app.clientId }, 'app registered');
 
         if (html) {
-          res.status(201).render('dev-apps', {
-            apps: await listApps(req.student!),
-            error: null,
-            created: { ...app, clientSecret },
-            maxRedirectUris: MAX_REDIRECT_URIS,
-          });
+          await renderPanel(req, res, 201, { created: { ...app, clientSecret } });
           return;
         }
         res.status(201).json({
@@ -139,11 +181,9 @@ export const devRouter = (): Router => {
         });
       } catch (err) {
         if (!html) throw err;
-        res.status(400).render('dev-apps', {
-          apps: await listApps(req.student!),
-          error: errorText(req.t, err),
-          created: null,
-          maxRedirectUris: MAX_REDIRECT_URIS,
+        await renderPanel(req, res, 400, {
+          formError: errorText(req.t, err),
+          draft: draftOf(req.body),
         });
       }
     }),
@@ -192,7 +232,7 @@ export const devRouter = (): Router => {
       const html = wantsHtml(req);
 
       if (html && String((req.body as Record<string, unknown>)?.confirm ?? '') !== '1') {
-        res.render('dev-app-delete', { app: await getApp(req.student!, id) });
+        res.render('dev-app-delete', { app: await getApp(req.student!, id), student: req.student });
         return;
       }
 
@@ -203,11 +243,8 @@ export const devRouter = (): Router => {
         // panel rather than on the generic error page. The status comes from
         // the error itself so a 404 does not go out dressed as a 403.
         if (!html) throw err;
-        res.status(err instanceof HttpError ? err.status : 400).render('dev-apps', {
-          apps: await listApps(req.student!),
+        await renderPanel(req, res, err instanceof HttpError ? err.status : 400, {
           error: errorText(req.t, err),
-          created: null,
-          maxRedirectUris: MAX_REDIRECT_URIS,
         });
         return;
       }
@@ -231,12 +268,7 @@ export const devRouter = (): Router => {
       req.log.info({ clientId: app.clientId }, 'app secret rotated');
 
       if (wantsHtml(req)) {
-        res.status(200).render('dev-apps', {
-          apps: await listApps(req.student!),
-          error: null,
-          created: { ...app, clientSecret },
-          maxRedirectUris: MAX_REDIRECT_URIS,
-        });
+        await renderPanel(req, res, 200, { created: { ...app, clientSecret } });
         return;
       }
       res.json({

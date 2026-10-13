@@ -1,0 +1,19 @@
+<!-- 1. Once, in <head>. Or download the file and link your own copy. -->
+<link rel="stylesheet" href="{{ISSUER}}/brand/gorka-button.css" />
+
+<!-- 2. Where the button goes. href is your own login route. -->
+<a class="gorka-btn" href="/login">
+  <img class="gorka-btn__mark" src="{{ISSUER}}/brand/gorka-mark.png" alt="" width="220" height="245" />
+  <span>Zaloguj przez GorkaAPI</span>
+</a>
+
+<!-- Variants combine: light, lime, sm, block, icon, pop -->
+<a class="gorka-btn gorka-btn--light gorka-btn--sm" href="/login">
+  <img class="gorka-btn__mark" src="{{ISSUER}}/brand/gorka-mark.png" alt="" width="220" height="245" />
+  <span>Sign in with GorkaAPI</span>
+</a>
+
+<!-- Only the G: the label moves to aria-label -->
+<a class="gorka-btn gorka-btn--icon" href="/login" aria-label="Zaloguj przez GorkaAPI">
+  <img class="gorka-btn__mark" src="{{ISSUER}}/brand/gorka-mark.png" alt="" width="220" height="245" />
+</a>

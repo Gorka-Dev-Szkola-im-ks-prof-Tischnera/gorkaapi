@@ -2366,6 +2366,119 @@ h3:hover .docs__anchor,
   gap: 6px;
 }
 
+/* The sign-in button, live: each variant on its own slab with a caption.
+   The button itself comes from /brand/gorka-button.css, the same file the
+   students download, so what they see here is what they get.              */
+.docs__preview {
+  list-style: none;
+  margin: 0;
+  padding: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 18px 22px;
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(circle, rgba(17, 17, 17, 0.12) 1px, transparent 1.5px) 0 0 / 16px 16px,
+    var(--paper);
+}
+
+.docs__previewitem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.docs__previewitem--dark {
+  background: var(--ink);
+  border-radius: var(--radius);
+  padding: 10px 10px 8px;
+}
+
+.docs__previewcap {
+  font-family: var(--mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding-left: 6px;
+}
+
+.docs__previewitem--dark .docs__previewcap {
+  color: var(--paper);
+}
+
+/* Download tiles: the docs' tile, with a picture of the file or its type. */
+.docs__downloads {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 12px;
+}
+
+.docs__download {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  grid-template-rows: auto 1fr;
+  column-gap: 12px;
+  align-items: center;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--white);
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 4px 4px 0 var(--ink);
+  padding: 12px 14px;
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
+}
+
+.docs__download:hover,
+.docs__download:focus-visible {
+  color: var(--ink);
+  background: var(--paper);
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--magenta);
+}
+
+.docs__download img,
+.docs__downloadext {
+  grid-row: 1 / span 2;
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.docs__downloadext {
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--yellow);
+  border: var(--border) solid var(--ink);
+  border-radius: 12px;
+}
+
+.docs__downloadname {
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.docs__downloadtext {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
 @media print {
   .docs__side,
   .docs__aside,
@@ -2379,5 +2492,516 @@ h3:hover .docs__anchor,
   }
   .docs {
     display: block;
+  }
+}
+
+/* --- developer console ---------------------------------------------------
+   /dev/apps, in the same frame as the docs: the shared bar on top, one white
+   sheet holding the apps, and a column beside it with the register form and
+   the links you need next. The apps are cards with the docs' tile shadow, so
+   the two pages read as one product.                                       */
+
+.shell--console {
+  max-width: 1240px;
+}
+
+/* The page you are on, in the bar both developer pages share. */
+.navlink[aria-current='page'] {
+  background: var(--paper);
+  box-shadow: inset 0 -4px 0 var(--magenta);
+}
+
+.console {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+/* Not sticky: with the form, the steps and the issuer the column is taller
+   than a laptop screen, and a sticky box that tall hides its own bottom. */
+@media (min-width: 960px) {
+  .console {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+  .console__jump {
+    display: none !important;
+  }
+}
+
+/* One card in the middle, for the delete confirmation. */
+.console.console--single {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.console__main {
+  min-width: 0;
+  background: var(--white);
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: 7px 7px 0 var(--ink);
+  padding: clamp(18px, 4vw, 40px);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.console__hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.console__hero h1 {
+  font-size: clamp(36px, 7vw, 60px);
+}
+
+.console__lede {
+  font-size: 18px;
+  max-width: 58ch;
+}
+
+/* The key from the landing page's developer panel, hung on the hero. */
+.console__heroimg {
+  display: none;
+}
+
+@media (min-width: 720px) {
+  .console__hero {
+    padding-right: 200px;
+  }
+  .console__heroimg {
+    display: block;
+    position: absolute;
+    right: 8px;
+    top: 18px;
+    width: 170px;
+    height: auto;
+    transform: rotate(-14deg);
+    filter: drop-shadow(3px 3px 0 var(--ink));
+    pointer-events: none;
+  }
+}
+
+/* --- the secret, shown once ---------------------------------------------- */
+
+.secret {
+  background: var(--white);
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: 6px 6px 0 var(--magenta);
+  overflow: hidden;
+  scroll-margin-top: 16px;
+}
+
+/* Lime: an app was just made, which is the success lime is kept for. */
+.secret__head {
+  background: var(--lime);
+  border-bottom: var(--border) solid var(--ink);
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.secret__lock {
+  width: 26px;
+  height: auto;
+  flex: none;
+}
+
+.secret__body {
+  padding: clamp(16px, 3vw, 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.secret__fields {
+  display: grid;
+  gap: 12px;
+}
+
+.secret__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.secret__label,
+.appcard__facts dt {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* One click selects the whole value, so copying by hand cannot miss a
+   character off either end. */
+.secret__value {
+  display: block;
+  font-size: 14px;
+  padding: 10px 12px;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+.secret__value--hot {
+  background: var(--yellow);
+}
+
+/* --- the list ------------------------------------------------------------ */
+
+.console__list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 24px;
+  border-top: 2px dashed var(--ink);
+}
+
+.console__listhead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.console__listhead h2 {
+  font-size: clamp(20px, 3vw, 24px);
+}
+
+.console__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: clamp(24px, 5vw, 44px) 16px;
+  background: var(--paper);
+  border: var(--border) dashed var(--ink);
+  border-radius: var(--radius);
+}
+
+.console__empty img {
+  width: 104px;
+  height: auto;
+  transform: rotate(-8deg);
+}
+
+.console__empty h3 {
+  font-size: 20px;
+}
+
+.console__empty p {
+  max-width: 44ch;
+}
+
+.console__empty .btn-secondary {
+  margin-top: 6px;
+}
+
+.appgrid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 18px;
+}
+
+.appcard {
+  min-width: 0;
+  background: var(--white);
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 5px 5px 0 var(--ink);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.appcard__top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.appcard__title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.appcard__title h3 {
+  font-size: 17px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.appcard__title h1 {
+  overflow-wrap: anywhere;
+}
+
+.appcard__meta {
+  font-family: var(--mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.appcard__badge {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.appcard__facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.appcard__facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.appcard__facts dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.appcard__id {
+  display: block;
+  padding: 7px 10px;
+  user-select: all;
+}
+
+.appcard__uris {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.appcard__uris li {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  background: var(--paper);
+  border-left: 4px solid var(--cyan);
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+
+.appcard__actions {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 2px dashed rgba(17, 17, 17, 0.25);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.appcard__actions form {
+  margin: 0;
+}
+
+.appcard__locked {
+  font-family: var(--mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.btn-secondary--sm {
+  min-height: 44px;
+  font-size: 14px;
+  padding: 0 14px;
+  border-radius: 12px;
+}
+
+/* An app's tile. The letter is always there; a logo covers it when it loads. */
+.avatar {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--magenta);
+  border: var(--border) solid var(--ink);
+  border-radius: 14px;
+}
+
+.avatar--1 {
+  background: var(--cyan);
+}
+.avatar--2 {
+  background: var(--yellow);
+}
+.avatar--3 {
+  background: var(--orange);
+}
+
+.avatar:has(.avatar__img) {
+  background: var(--white);
+}
+
+.avatar__letter {
+  font-family: var(--display);
+  font-size: 28px;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.avatar__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* --- the side column ------------------------------------------------------ */
+
+.console__side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.console__box {
+  background: var(--white);
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scroll-margin-top: 16px;
+}
+
+.console__new {
+  box-shadow: 7px 7px 0 var(--ink);
+  gap: 12px;
+}
+
+.console__new h2 {
+  font-size: 22px;
+}
+
+.console__new .alert {
+  scroll-margin-top: 16px;
+}
+
+.console__new .btn {
+  margin: 6px 6px 10px;
+}
+
+.field__hint {
+  font-size: 13px;
+  line-height: 1.4;
+  margin-top: 6px;
+}
+
+.console__steps {
+  list-style: none;
+  counter-reset: step;
+  margin: 2px 0 6px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.console__steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 10px;
+  align-items: start;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.console__steps li::before {
+  content: counter(step);
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--magenta);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+/* --- delete confirmation -------------------------------------------------- */
+
+.console--single h1 {
+  font-size: clamp(28px, 6vw, 40px);
+}
+
+.confirm__actions {
+  align-items: center;
+  gap: 14px;
+}
+
+/* Red is for denial and destruction only, and this is the one destructive
+   button on the site. Ink text, because paper on this red fails contrast. */
+.btn-danger {
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--red);
+  border: var(--border) solid var(--ink);
+  border-radius: 16px;
+  box-shadow: 4px 4px 0 var(--ink);
+  min-height: 52px;
+  padding: 0 18px;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.btn-danger:hover,
+.btn-danger:focus-visible {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.btn-danger:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+@media (max-width: 560px) {
+  .navlink--home {
+    display: none;
   }
 }

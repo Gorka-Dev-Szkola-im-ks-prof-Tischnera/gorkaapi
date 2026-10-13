@@ -39,6 +39,9 @@ export const SAMPLE_NAMES = [
   'store-postgres.sql',
   'store-mysql.sql',
   'store-prisma',
+  'button.html',
+  'button.jsx',
+  'skill.sh',
 ] as const;
 
 export type SampleName = (typeof SAMPLE_NAMES)[number];
@@ -79,7 +82,28 @@ export type DocsBlock =
   | { kind: 'code'; file: DocsFile }
   | { kind: 'tabs'; id: string; label: string; tabs: DocsTab[] }
   | { kind: 'table'; head: string[]; rows: string[][] }
-  | { kind: 'cards'; items: Array<{ title: string; text: string }> };
+  | { kind: 'cards'; items: Array<{ title: string; text: string }> }
+  | { kind: 'preview'; items: DocsPreview[] }
+  | { kind: 'downloads'; items: DocsDownload[] };
+
+/** One live sign-in button in the preview, styled by /brand/gorka-button.css. */
+export interface DocsPreview {
+  /** Extra classes after `gorka-btn`, e.g. `gorka-btn--light`. Empty for the default. */
+  variant: string;
+  label: string;
+  caption: string;
+  /** Shown on a dark slab, for the variants made for dark pages. */
+  dark?: boolean;
+}
+
+/** A file to download from /brand. */
+export interface DocsDownload {
+  href: string;
+  title: string;
+  text: string;
+  /** A small picture of the file, or nothing for text files. */
+  img?: string;
+}
 
 export interface DocsSection {
   id: string;
@@ -198,6 +222,77 @@ const exampleBlocks = (intro: {
   code('app.py', 'python.py'),
 ];
 
+/**
+ * The sign-in button section. The live preview, the code and the downloads
+ * are the same in both languages; only the words move.
+ */
+const buttonBlocks = (t: {
+  intro: string;
+  previewCaptions: [string, string, string, string, string];
+  stepsTitle: string;
+  steps: [string, string, string, string];
+  codeIntro: string;
+  variantsHead: [string, string];
+  variants: [string, string, string, string, string, string, string];
+  downloadsTitle: string;
+  downloads: { css: string; mark: string; logo: string; zip: string; skill: string };
+  aiTitle: string;
+  aiIntro: string;
+  aiSteps: [string, string, string];
+  rulesTitle: string;
+  rules: string;
+}): DocsBlock[] => [
+  p(t.intro),
+  {
+    kind: 'preview',
+    items: [
+      { variant: '', label: 'Zaloguj przez GorkaAPI', caption: t.previewCaptions[0] },
+      { variant: 'gorka-btn--lime', label: 'Zaloguj przez GorkaAPI', caption: t.previewCaptions[1] },
+      { variant: 'gorka-btn--light', label: 'Sign in with GorkaAPI', caption: t.previewCaptions[2], dark: true },
+      { variant: 'gorka-btn--sm', label: 'Zaloguj przez GorkaAPI', caption: t.previewCaptions[3] },
+      { variant: 'gorka-btn--icon', label: 'Zaloguj przez GorkaAPI', caption: t.previewCaptions[4] },
+    ],
+  },
+  h3(t.stepsTitle),
+  ol(...t.steps),
+  p(t.codeIntro),
+  {
+    kind: 'tabs',
+    id: 'button',
+    label: 'Button',
+    tabs: [
+      { id: 'html', label: 'HTML · PHP · EJS', files: [file('index.html', 'button.html')] },
+      { id: 'react', label: 'React · Next.js', files: [file('GorkaButton.jsx', 'button.jsx')] },
+    ],
+  },
+  table(
+    t.variantsHead,
+    ['`gorka-btn`', t.variants[0]],
+    ['`gorka-btn--light`', t.variants[1]],
+    ['`gorka-btn--lime`', t.variants[2]],
+    ['`gorka-btn--sm`', t.variants[3]],
+    ['`gorka-btn--block`', t.variants[4]],
+    ['`gorka-btn--icon`', t.variants[5]],
+    ['`gorka-btn--pop`', t.variants[6]],
+  ),
+  { kind: 'h3', id: 'button-downloads', text: t.downloadsTitle },
+  {
+    kind: 'downloads',
+    items: [
+      { href: '/brand/gorka-button.css', title: 'gorka-button.css', text: t.downloads.css },
+      { href: '/brand/gorka-mark.png', title: 'gorka-mark.png', text: t.downloads.mark, img: '/brand/gorka-mark.png' },
+      { href: '/brand/gorka-logo.png', title: 'gorka-logo.png', text: t.downloads.logo, img: '/brand/gorka-logo.png' },
+      { href: '/brand/gorkaapi-button.zip', title: 'gorkaapi-button.zip', text: t.downloads.zip },
+      { href: '/brand/gorkaapi-button/SKILL.md', title: 'SKILL.md', text: t.downloads.skill },
+    ],
+  },
+  { kind: 'h3', id: 'button-ai', text: t.aiTitle },
+  p(t.aiIntro),
+  ol(...t.aiSteps),
+  code('Terminal', 'skill.sh'),
+  info(t.rulesTitle, t.rules),
+];
+
 const refreshTabs: DocsBlock = {
   kind: 'tabs',
   id: 'refresh',
@@ -237,7 +332,7 @@ const pl: DocsPage = {
   langsLabel: 'Skocz do przykładu',
   groups: [
     { title: 'Zacznij tutaj', ids: ['start', 'flow', 'register'] },
-    { title: 'Integracja', ids: ['data', 'examples', 'storage', 'tokens', 'idtoken'] },
+    { title: 'Integracja', ids: ['data', 'examples', 'button', 'storage', 'tokens', 'idtoken'] },
     { title: 'Referencja', ids: ['endpoints', 'limits', 'errors'] },
     { title: 'Więcej', ids: ['security', 'ideas', 'faq'] },
   ],
@@ -397,6 +492,53 @@ const pl: DocsPage = {
           'Jeśli oprzesz konta na `email` albo `username`, zmiana któregoś z nich zrobi z ucznia nową osobę bez jego danych. `sub` jest stały na zawsze.',
         ),
       ],
+    },
+    {
+      id: 'button',
+      title: 'Przycisk logowania',
+      kicker: 'gotowy styl i animacje',
+      blocks: buttonBlocks({
+        intro:
+          'Przycisk w stylu GorkaAPI do wklejenia na dowolną stronę: jeden plik CSS, bez JavaScriptu, z animacją przy najechaniu i kliknięciu. Najedź na przyciski niżej, żeby zobaczyć, jak się ruszają.',
+        previewCaptions: ['Domyślny', 'Lime', 'Jasny, na ciemne tło', 'Mały, do paska nawigacji', 'Sama ikona'],
+        stepsTitle: 'Krok po kroku',
+        steps: [
+          'Pobierz `gorka-button.css` i `gorka-mark.png` (niżej) i wrzuć je do folderu ze statycznymi plikami, np. `public/`. Możesz też linkować je prosto z `{{ISSUER}}/brand/`.',
+          'Dołącz CSS raz, w `<head>` albo w głównym layoucie.',
+          'Wklej kod przycisku. `href` to Twoja trasa logowania z [Przykładów](#examples), np. `/login` albo `/api/auth/login`.',
+          'Gotowe. Animacje same się wyłączą u osób, które mają w systemie włączone ograniczenie ruchu.',
+        ],
+        codeIntro: 'Kod przycisku. Warianty łączysz, dopisując klasy obok `gorka-btn`.',
+        variantsHead: ['Klasa', 'Kiedy'],
+        variants: [
+          'Domyślny: ciemny przycisk, magentowy cień. Na jasne strony.',
+          'Biały z fioletowym cieniem. Na ciemne albo kolorowe tło.',
+          'Limonkowy z fioletowym cieniem. Gdy przycisk ma krzyczeć.',
+          'Mniejszy, 44 px wysokości. Do paska nawigacji.',
+          'Na całą szerokość. Karty logowania i telefony.',
+          'Samo G. Dodaj `aria-label="Zaloguj przez GorkaAPI"`.',
+          'Wskakuje przy wczytaniu strony. Najwyżej jeden na stronę.',
+        ],
+        downloadsTitle: 'Pliki do pobrania',
+        downloads: {
+          css: 'Cały przycisk ze wszystkimi wariantami i animacjami.',
+          mark: 'Literka G, która siedzi w przycisku.',
+          logo: 'Pełne logo GorkaAPI, np. do stopki.',
+          zip: 'Skill dla agentów AI: instrukcja i wszystkie pliki wyżej.',
+          skill: 'Sama instrukcja dla AI, jako jeden plik.',
+        },
+        aiTitle: 'Dodaj przycisk przez AI',
+        aiIntro:
+          'Piszesz z Claude Code, Cursorem albo innym agentem? Daj mu skill `gorkaapi-button`. To instrukcja z plikami, z której agent wie, jak wstawić przycisk w tym stylu, podłączyć go do logowania i czego nie robić (np. nie wkładać sekretu do frontu).',
+        aiSteps: [
+          'Claude Code: rozpakuj `gorkaapi-button.zip` do `.claude/skills/` w projekcie. Potem po prostu napisz „dodaj przycisk logowania GorkaAPI”.',
+          'Claude.ai: Ustawienia, potem Możliwości (Capabilities), Skills i wgraj ten sam plik `.zip`.',
+          'Inne agenty: pobierz `SKILL.md` do projektu i napisz agentowi, żeby się go trzymał.',
+        ],
+        rulesTitle: 'Zasady marki',
+        rules:
+          'Napis zawsze w pełnej wersji: „Zaloguj przez GorkaAPI” albo „Sign in with GorkaAPI”. Nie przefarbowuj, nie rozciągaj i nie przycinaj logo. Przycisk tylko przekierowuje na Twój serwer, a logowanie robi backend.',
+      }),
     },
     {
       id: 'ideas',
@@ -574,7 +716,7 @@ const en: DocsPage = {
   langsLabel: 'Jump to an example',
   groups: [
     { title: 'Start here', ids: ['start', 'flow', 'register'] },
-    { title: 'Integration', ids: ['data', 'examples', 'storage', 'tokens', 'idtoken'] },
+    { title: 'Integration', ids: ['data', 'examples', 'button', 'storage', 'tokens', 'idtoken'] },
     { title: 'Reference', ids: ['endpoints', 'limits', 'errors'] },
     { title: 'More', ids: ['security', 'ideas', 'faq'] },
   ],
@@ -734,6 +876,53 @@ const en: DocsPage = {
           'If your accounts hang off `email` or `username`, a change to either turns the student into a new person with none of their data. `sub` is fixed forever.',
         ),
       ],
+    },
+    {
+      id: 'button',
+      title: 'The sign-in button',
+      kicker: 'ready-made style and motion',
+      blocks: buttonBlocks({
+        intro:
+          'The GorkaAPI button, ready to paste into any page: one CSS file, no JavaScript, with motion on hover and on press. Hover over the buttons below to see them move.',
+        previewCaptions: ['Default', 'Lime', 'Light, for dark pages', 'Small, for a navbar', 'Icon only'],
+        stepsTitle: 'Step by step',
+        steps: [
+          'Download `gorka-button.css` and `gorka-mark.png` (below) into your static folder, such as `public/`. Or link them straight from `{{ISSUER}}/brand/`.',
+          'Load the CSS once, in `<head>` or your root layout.',
+          'Paste the button. `href` is your own sign-in route from the [Examples](#examples), such as `/login` or `/api/auth/login`.',
+          'Done. The motion switches itself off for anyone who asks their system for less of it.',
+        ],
+        codeIntro: 'The button. Combine variants by adding classes next to `gorka-btn`.',
+        variantsHead: ['Class', 'When'],
+        variants: [
+          'Default: an ink button with a magenta shadow. For light pages.',
+          'White with a purple shadow. For dark or colourful backgrounds.',
+          'Lime with a purple shadow. When the button has to shout.',
+          'Smaller, 44px tall. For a navbar.',
+          'Full width. Sign-in cards and phones.',
+          'Just the G. Add `aria-label="Sign in with GorkaAPI"`.',
+          'Pops in when the page loads. One per page at most.',
+        ],
+        downloadsTitle: 'Downloads',
+        downloads: {
+          css: 'The whole button, with every variant and animation.',
+          mark: 'The G that sits inside the button.',
+          logo: 'The full GorkaAPI logo, for a footer.',
+          zip: 'A skill for AI agents: the instructions and every file above.',
+          skill: 'Just the instructions for the AI, as one file.',
+        },
+        aiTitle: 'Add it with AI',
+        aiIntro:
+          'Coding with Claude Code, Cursor or another agent? Give it the `gorkaapi-button` skill. It is a set of instructions plus the files, so the agent knows how to place the button in this style, wire it to sign-in, and what not to do (like putting the secret in the front end).',
+        aiSteps: [
+          'Claude Code: unzip `gorkaapi-button.zip` into `.claude/skills/` in your project. Then just ask it to "add a GorkaAPI sign-in button".',
+          'Claude.ai: Settings, then Capabilities, Skills, and upload the same `.zip`.',
+          'Other agents: download `SKILL.md` into your project and tell the agent to follow it.',
+        ],
+        rulesTitle: 'Brand rules',
+        rules:
+          'Always the full label: "Sign in with GorkaAPI" or "Zaloguj przez GorkaAPI". Do not recolour, stretch or crop the logo. The button only sends people to your server; your backend does the sign-in.',
+      }),
     },
     {
       id: 'ideas',

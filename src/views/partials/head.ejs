@@ -1,7 +1,8 @@
 <%
   // shell: 'narrow' (auth cards), 'wide' (lists), 'docs' (the developer docs,
-  // full width with a sidebar), 'landing' (front page). The last two bring
-  // their own header instead of the shared masthead.
+  // full width with a sidebar), 'console' (the developer's app panel),
+  // 'landing' (front page). The last three bring their own header instead of
+  // the shared masthead.
   // Read through `locals` so an unset value is undefined rather than a throw.
   const shellName = locals.shell || (locals.wide ? 'wide' : 'narrow');
   const metaDescription = locals.description || t('meta.description');
@@ -41,6 +42,11 @@
     <meta name="twitter:image" content="<%= ogImage %>" />
 
     <link rel="stylesheet" href="/style.css?v=<%= assetVersion %>" />
+    <%# A page that shows something styled by another stylesheet (the docs show %>
+    <%# the sign-in button from /brand) names it here.                          %>
+    <% (locals.extraStyles || []).forEach(function (href) { %>
+      <link rel="stylesheet" href="<%= href %>?v=<%= assetVersion %>" />
+    <% }); %>
     <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png?v=<%= assetVersion %>" />
     <link rel="apple-touch-icon" sizes="180x180" href="/img/favicon-180.png?v=<%= assetVersion %>" />
   </head>
@@ -50,7 +56,7 @@
   <body class="<%= locals.a11yBodyClass || '' %>">
     <%# One Tab, one Enter, past the masthead and the landing nav. %>
     <a class="skip" href="#main"><%= t('a11y.skip') %></a>
-    <% if (shellName !== 'landing' && shellName !== 'docs') { %>
+    <% if (!['landing', 'docs', 'console'].includes(shellName)) { %>
       <header class="masthead<%= shellName === 'wide' ? ' wide' : '' %>">
         <a href="/"><img src="/img/gorka_logo_01.png" alt="GorkaAPI" width="340" height="125" /></a>
       </header>
