@@ -114,6 +114,18 @@
           <% } else if (block.kind === 'code') { %>
             <%- include('partials/docs-file', { file: block.file, code: code }) %>
 
+          <% } else if (block.kind === 'prompt') { %>
+            <%# Text for an AI agent, not code: it wraps, and one click selects all %>
+            <%# of it (user-select: all), since there is no script for a button.   %>
+            <figure class="docs__file docs__prompt">
+              <figcaption class="docs__filename">
+                <span class="docs__filedots" aria-hidden="true"><span></span><span></span><span></span></span>
+                <span><%= block.label %></span>
+                <span class="docs__prompthint"><%= block.hint %></span>
+              </figcaption>
+              <pre tabindex="0"><code><%= block.text %></code></pre>
+            </figure>
+
           <% } else if (block.kind === 'tabs') { %>
             <div class="tabs" role="group" aria-label="<%= t('docs.tabsLabel') %>">
               <% block.tabs.forEach(function (tab, tabIndex) { %>
@@ -209,6 +221,7 @@
     <div class="docs__box">
       <p class="docs__kicker"><%= t('docs.quickLinks') %></p>
       <a class="docs__btn docs__btn--ink" href="/dev/apps"><%= t('docs.registerApp') %></a>
+      <a class="docs__btn docs__btn--lime" href="#ai"><%= t('docs.aiSkill') %></a>
       <a class="docs__btn" href="#examples"><%= t('docs.seeExamples') %></a>
       <a class="docs__btn" href="#button"><%= t('docs.signInButton') %></a>
       <a class="docs__btn" href="/.well-known/openid-configuration"><%= t('docs.discovery') %></a>

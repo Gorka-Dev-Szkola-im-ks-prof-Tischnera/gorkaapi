@@ -72,6 +72,7 @@ const pl: Dict = {
   'landing.dev.chip3': 'darmowe',
   'landing.dev.cta': 'Zarejestruj apkę',
   'landing.dev.docs': 'Czytaj dokumentację',
+  'landing.dev.ai': 'Vibecodujesz? Skopiuj skill dla AI',
   'landing.dev.snippetLabel': 'discovery',
 
   // login
@@ -273,6 +274,7 @@ const pl: Dict = {
   'docs.quickLinks': 'Szybkie linki',
   'docs.registerApp': 'Zarejestruj apkę',
   'docs.seeExamples': 'Przykłady kodu',
+  'docs.aiSkill': 'Skill dla AI',
   'docs.signInButton': 'Przycisk i logo',
   'docs.discovery': 'Discovery JSON',
   'docs.errors': 'Coś nie działa?',
@@ -353,6 +355,7 @@ const en: Dict = {
   'landing.dev.chip3': 'free',
   'landing.dev.cta': 'Register an app',
   'landing.dev.docs': 'Read the docs',
+  'landing.dev.ai': 'Vibecoding? Copy the AI skill',
   'landing.dev.snippetLabel': 'discovery',
 
   'login.title': 'Sign in',
@@ -545,6 +548,7 @@ const en: Dict = {
   'docs.quickLinks': 'Quick links',
   'docs.registerApp': 'Register an app',
   'docs.seeExamples': 'Code examples',
+  'docs.aiSkill': 'Skill for AI',
   'docs.signInButton': 'Button and logo',
   'docs.discovery': 'Discovery JSON',
   'docs.errors': 'Something broken?',

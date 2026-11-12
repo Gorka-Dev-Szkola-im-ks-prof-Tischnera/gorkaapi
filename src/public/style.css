@@ -2115,6 +2115,16 @@ h3:hover .docs__anchor,
   color: var(--ink);
 }
 
+.docs__btn--lime {
+  background: var(--lime);
+}
+
+.docs__btn--lime:hover,
+.docs__btn--lime:focus-visible {
+  background: var(--ink);
+  color: var(--lime);
+}
+
 .docs__issuer {
   display: block;
   padding: 8px 10px;
@@ -2211,6 +2221,40 @@ h3:hover .docs__anchor,
   color: var(--paper);
   white-space: pre;
   overflow-wrap: normal;
+}
+
+/* A prompt for an AI agent: the same ink window, but prose, so it wraps.
+   One click selects all of it, because a prompt copied short by a character
+   or a line still looks right and quietly loses an instruction. */
+.docs__prompt {
+  box-shadow: 4px 4px 0 var(--lime);
+}
+
+.docs__prompt pre {
+  user-select: all;
+  -webkit-user-select: all;
+  cursor: pointer;
+}
+
+.docs__prompt code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13.5px;
+}
+
+.docs__prompt pre::selection,
+.docs__prompt code::selection {
+  background: var(--lime);
+  color: var(--ink);
+}
+
+.docs__prompthint {
+  margin-left: auto;
+  color: var(--lime);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 
 .tok-k {
@@ -2838,6 +2882,53 @@ h3:hover .docs__anchor,
   font-size: 14px;
   padding: 0 14px;
   border-radius: 12px;
+}
+
+/* The way in for people building with an AI agent, on the front page. Ink
+   with the hard magenta offset, so it reads as the loud one next to the two
+   plain secondaries above it. */
+.btn-secondary--ai {
+  color: var(--paper);
+  background: var(--ink);
+  box-shadow: 4px 4px 0 var(--magenta);
+  transition: background 120ms ease, transform 120ms ease, box-shadow 120ms ease;
+}
+
+.btn-secondary--ai:hover,
+.btn-secondary--ai:focus-visible {
+  color: var(--ink);
+  background: var(--magenta);
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: translate(-1px, -1px);
+}
+
+.btn-secondary--ai:active {
+  box-shadow: 0 0 0 var(--ink);
+  transform: translate(4px, 4px);
+}
+
+.btn-secondary__spark {
+  color: var(--lime);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.btn-secondary--ai:hover .btn-secondary__spark,
+.btn-secondary--ai:focus-visible .btn-secondary__spark {
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn-secondary--ai:hover .btn-secondary__spark {
+    display: inline-block;
+    animation: spark-spin 900ms ease-in-out;
+  }
+}
+
+@keyframes spark-spin {
+  to {
+    transform: rotate(360deg) scale(1.15);
+  }
 }
 
 /* An app's tile. The letter is always there; a logo covers it when it loads. */

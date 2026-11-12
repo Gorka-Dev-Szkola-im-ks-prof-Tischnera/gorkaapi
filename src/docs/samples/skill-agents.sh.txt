@@ -1,0 +1,4 @@
+# Cursor, Codex, Copilot and most other agents read AGENTS.md
+curl -LO {{ISSUER}}/brand/gorkaapi.zip
+unzip gorkaapi.zip -d .agents/
+echo '- GorkaAPI sign-in: follow .agents/gorkaapi/SKILL.md exactly.' >> AGENTS.md
