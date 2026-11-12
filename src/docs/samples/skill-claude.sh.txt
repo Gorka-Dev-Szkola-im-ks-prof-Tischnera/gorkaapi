@@ -1,0 +1,8 @@
+# Claude Code: the skill lives next to your project and loads by itself
+curl -LO {{ISSUER}}/brand/gorkaapi.zip
+unzip gorkaapi.zip -d .claude/skills/
+
+# Or for every project on this machine
+unzip gorkaapi.zip -d ~/.claude/skills/
+
+# Then just ask: "add sign in with GorkaAPI"

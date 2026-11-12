@@ -71,6 +71,22 @@ describe('the docs content', () => {
   });
 });
 
+describe('the AI section', () => {
+  it('gives every language a prompt that names the skill and keeps the secret out of the chat', () => {
+    for (const lang of ['pl', 'en'] as const) {
+      const section = docsPage(lang, 'https://gorkaapi.pl').sections.find((s) => s.id === 'ai');
+      const prompt = section?.blocks.find((block) => block.kind === 'prompt');
+      expect(prompt?.kind, lang).toBe('prompt');
+      if (prompt?.kind !== 'prompt') continue;
+      expect(prompt.text).toContain('https://gorkaapi.pl/brand/gorkaapi/SKILL.md');
+      expect(prompt.text).toContain('https://gorkaapi.pl/dev/apps');
+      expect(prompt.text).toContain('client_secret');
+      // The user's own preference for this project: no em dashes in copy.
+      expect(JSON.stringify(section)).not.toContain('\u2014');
+    }
+  });
+});
+
 describe('inline markup', () => {
   it('turns backticks into code and escapes everything', () => {
     expect(renderInline('use `<script>` & <b>')).toBe('use <code>&#60;script&#62;</code> &#38; &#60;b&#62;');
@@ -114,7 +130,7 @@ describe('GET /docs', () => {
 
       // Exactly one checked radio per tab group, so each group opens on a panel.
       const groups = new Set([...html.matchAll(/name="(tabs-[^"]+)"/g)].map((m) => m[1]));
-      expect(groups.size).toBe(3);
+      expect(groups.size).toBe(4);
       expect((html.match(/\schecked\s*\/>/g) ?? []).length).toBe(groups.size);
 
       // Every id on the page is unique, or the labels would switch the wrong tab.
@@ -125,6 +141,14 @@ describe('GET /docs', () => {
       expect(html).toContain('href="/brand/gorka-button.css?v=');
       expect(html).toContain('class="gorka-btn gorka-btn--lime"');
       expect(html).toContain('href="/brand/gorkaapi-button.zip" download');
+
+      // The AI section: a prompt that sends the agent to this server's skill,
+      // selectable in one click, and the skill itself to download.
+      expect(html).toContain('id="ai"');
+      expect(html).toContain('class="docs__file docs__prompt"');
+      expect(html).toContain(`${server.url}/brand/gorkaapi/SKILL.md`);
+      expect(html).toContain('href="/brand/gorkaapi.zip" download');
+      expect(html).toContain('href="#ai"');
 
       // Every in-page link lands somewhere: sidebar, tiles, language buttons.
       for (const [, target] of html.matchAll(/href="#([^"]+)"/g)) {
