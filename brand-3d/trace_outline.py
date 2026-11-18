@@ -1,4 +1,8 @@
-"""Trace the G mark (src/brand/gorka-mark.png) into smooth 2D outlines.
+"""Trace the flat G mark (source/gorka-mark-2d.png) into smooth 2D outlines.
+
+source/gorka-mark-2d.png is the original flat mark. The official mark in
+src/brand/gorka-mark.png is now rendered from the 3D model, so the outline is
+always traced from the flat original.
 
 Writes g_outline.json next to this file. The Blender script reads that JSON,
 so this step only has to run again if the PNG changes.
@@ -28,7 +32,7 @@ from scipy import ndimage as ndi
 from skimage import measure
 
 HERE = pathlib.Path(__file__).resolve().parent
-SOURCE = HERE.parent / "src" / "brand" / "gorka-mark.png"
+SOURCE = HERE / "source" / "gorka-mark-2d.png"
 OUT = HERE / "g_outline.json"
 
 UPSCALE = 8          # trace on an 8x grid so the outline is sub pixel
@@ -171,8 +175,9 @@ def main():
         return q
 
     data = {
-        "source": "src/brand/gorka-mark.png",
+        "source": "brand-3d/source/gorka-mark-2d.png",
         "units": "letter height = 2.0",
+        "pixel_size": [int(alpha.shape[1]), int(alpha.shape[0])],
         "pixel_centre": [round(float(c), 4) for c in centre],
         "pixel_scale": round(float(scale), 6),
     }

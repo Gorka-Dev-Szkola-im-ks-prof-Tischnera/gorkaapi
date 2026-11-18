@@ -25,13 +25,23 @@ import { registerRouter } from './routes/register.js';
 const here = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
 
 /**
- * Static assets are cached for an hour in production, so the stylesheet URL
- * has to change when the stylesheet does. Without this a deploy leaves every
- * student on the previous design until their cache expires.
+ * Static assets are cached for an hour in production, so the stylesheet and
+ * icon URLs have to change when those files do. Without this a deploy leaves
+ * every student on the previous design until their cache expires, and
+ * browsers hold on to a favicon far longer than that.
  */
+const VERSIONED_ASSETS = [
+  './public/style.css',
+  './public/img/favicon-32.png',
+  './public/img/favicon-180.png',
+  './public/img/og.jpg',
+];
+
 const assetVersion = ((): string => {
   try {
-    return createHash('sha256').update(readFileSync(here('./public/style.css'))).digest('hex').slice(0, 10);
+    const hash = createHash('sha256');
+    for (const file of VERSIONED_ASSETS) hash.update(readFileSync(here(file)));
+    return hash.digest('hex').slice(0, 10);
   } catch {
     return 'dev';
   }

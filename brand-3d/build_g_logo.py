@@ -10,13 +10,16 @@ or with Blender as a Python module (pip install bpy):
 
 Options go after a "--" when Blender runs it:
 
-    --samples N     Cycles samples for the preview renders (default 128)
-    --no-render     skip the preview renders
+    --samples N     Cycles samples for the renders (default 128)
+    --no-render     skip the renders
     --out DIR       where to write the files (default: brand-3d/)
 
-It writes gorka-g.blend, gorka-g.glb and two preview renders. The shape comes
-from g_outline.json (traced from src/brand/gorka-mark.png by
-trace_outline.py), so the 3D letter has exactly the outline of the 2D mark.
+It writes gorka-g.blend, gorka-g.glb, two preview renders, and
+gorka-mark-3d.png: the official mark, framed pixel for pixel like the flat
+original, that make_icons.py turns into src/brand/gorka-mark.png and the
+favicons. The shape comes from g_outline.json (traced from
+source/gorka-mark-2d.png by trace_outline.py), so the 3D letter has exactly the
+outline of the flat mark.
 
 How the letter is inflated: the flat outline is filled with a triangle mesh
 and the Poisson equation (laplacian u = -1, u = 0 on the outline) is solved on
@@ -390,12 +393,17 @@ def bake_gradient(mesh, stops):
     attr.data.foreach_set("color", np.column_stack([rgb, np.ones(len(z))]).ravel())
 
 
-def plain_material(name, rgb, roughness, coat=0.0):
+def plain_material(name, rgb, roughness, coat=0.0, specular=0.5, glow=0.0):
+    """`glow` adds a little self lit white so the sticker stays paper white in shade."""
     mat, bsdf = principled(name)
     bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
     bsdf.inputs["Roughness"].default_value = roughness
     bsdf.inputs["Coat Weight"].default_value = coat
     bsdf.inputs["Coat Roughness"].default_value = 0.08
+    bsdf.inputs["Specular IOR Level"].default_value = specular
+    if glow:
+        bsdf.inputs["Emission Color"].default_value = (*rgb, 1.0)
+        bsdf.inputs["Emission Strength"].default_value = glow
     mat.diffuse_color = (*rgb, 1.0)
     return mat
 
@@ -483,8 +491,31 @@ def camera(name, location, target, lens, collection):
     return obj
 
 
-def render(scene, cam, path, transparent, samples):
+def logo_camera(data, lift, collection):
+    """Straight on and orthographic, framing exactly what the flat PNG framed.
+
+    The traced outline remembers where the flat mark's pixels were (its
+    centre and scale), so a render from here at any multiple of the flat
+    PNG's size lines up with it pixel for pixel.
+    """
+    width_px, height_px = data["pixel_size"]
+    cx, cy = data["pixel_centre"]
+    scale = data["pixel_scale"]
+    # Centre of the image in logo units (pixel centres sit on whole numbers).
+    x = ((width_px - 1) / 2 - cx) * scale
+    y = -((height_px - 1) / 2 - cy) * scale
+    cam = bpy.data.cameras.new("Camera_Logo")
+    cam.type = "ORTHO"
+    cam.ortho_scale = max(width_px, height_px) * scale
+    obj = link(bpy.data.objects.new("Camera_Logo", cam), collection)
+    obj.location = (x, -10.0, y + lift)
+    obj.rotation_euler = (math.radians(90), 0.0, 0.0)
+    return obj
+
+
+def render(scene, cam, path, transparent, samples, size=(1100, 1200)):
     scene.camera = cam
+    scene.render.resolution_x, scene.render.resolution_y = size
     scene.render.film_transparent = transparent
     scene.cycles.samples = samples
     scene.render.filepath = str(path)
@@ -515,12 +546,15 @@ def build_scene(scene, data):
 
     # Sticker: white face flush with the letter's seam, black rim just behind it.
     white_mesh = build_slab(scene, "Sticker_White", data["white"], 0.0, STICKER_DEPTH, 0.012, lift)
-    white_mesh.materials.append(plain_material("Sticker_White", (0.95, 0.95, 0.95), 0.3, coat=0.5))
+    white_mesh.materials.append(
+        plain_material("Sticker_White", (0.95, 0.95, 0.95), 0.3, coat=0.5, glow=0.25))
     white = link(bpy.data.objects.new("Sticker_White", white_mesh), logo)
 
     black_mesh = build_slab(scene, "Sticker_Black", data["black"], -BLACK_INSET,
                             STICKER_DEPTH + 0.002, 0.006, lift)
-    black_mesh.materials.append(plain_material("Sticker_Black", (0.006, 0.005, 0.008), 0.45))
+    # Hardly any shine, or the rim reflects the front light and turns grey.
+    black_mesh.materials.append(
+        plain_material("Sticker_Black", (0.006, 0.005, 0.008), 0.6, specular=0.05))
     black = link(bpy.data.objects.new("Sticker_Black", black_mesh), logo)
 
     root = link(bpy.data.objects.new("Gorka_G", None), logo)
@@ -539,6 +573,7 @@ def build_scene(scene, data):
     area_light("Strip_Left", (-4.5, -1.0, lift + 0.6), centre, 0.35, 120, studio, size_y=4.0)
     front_cam = camera("Camera_Front", (0.0, -12.0, lift + 0.1), (0.0, 0.0, lift), 155, studio)
     angle_cam = camera("Camera_Angle", (-5.6, -9.6, lift + 3.2), (0.05, 0.0, lift - 0.12), 95, studio)
+    logo_cam = logo_camera(data, lift, studio)
     floor = backdrop(studio)
 
     scene.render.engine = "CYCLES"
@@ -553,7 +588,7 @@ def build_scene(scene, data):
     scene.view_settings.view_transform = "Standard"
     scene.view_settings.exposure = -0.2
     scene.camera = front_cam
-    return logo, front_cam, angle_cam, floor
+    return logo, front_cam, angle_cam, logo_cam, floor
 
 
 def main():
@@ -572,7 +607,7 @@ def main():
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
-    logo, front_cam, angle_cam, floor = build_scene(scene, data)
+    logo, front_cam, angle_cam, logo_cam, floor = build_scene(scene, data)
     scene.view_layers[0].update()
 
     out = (args.out or here).resolve()
@@ -587,6 +622,10 @@ def main():
     if not args.no_render:
         floor.hide_render = True
         render(scene, front_cam, out / "gorka-g-front.png", True, args.samples)
+        # The official mark: 4x the flat PNG, for make_icons.py to scale down.
+        width_px, height_px = data["pixel_size"]
+        render(scene, logo_cam, out / "gorka-mark-3d.png", True, args.samples,
+               (4 * width_px, 4 * height_px))
         floor.hide_render = False
         render(scene, angle_cam, out / "gorka-g-angle.png", False, args.samples)
 

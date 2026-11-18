@@ -355,5 +355,6 @@ src/
   docs/samples/  code samples shown on /docs
 examples/test-client/   the reference client app on port 3001
 tests/           vitest suites
-brand-3d/        the G mark as a 3D model (Blender file, glTF, the scripts that build them)
+brand-3d/        the official G mark: the 3D model it is rendered from, and the scripts
+                 that make src/brand/gorka-mark.png and the favicons
 ```
