@@ -10,3 +10,4 @@ jwks.json
 .DS_Store
 jwks.production.json
 .railway/
+*.blend1
