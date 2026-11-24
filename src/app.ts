@@ -20,6 +20,7 @@ import { docsRouter } from './routes/docs.js';
 import { healthRouter } from './routes/health.js';
 import { interactionRouter } from './routes/interaction.js';
 import { legalRouter } from './routes/legal.js';
+import { proposalsRouter } from './routes/proposals.js';
 import { registerRouter } from './routes/register.js';
 
 const here = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
@@ -120,6 +121,7 @@ export const createApp = async (): Promise<Express> => {
   app.use(legalRouter());
   app.use(docsRouter());
   app.use(brandRouter());
+  app.use(proposalsRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);
