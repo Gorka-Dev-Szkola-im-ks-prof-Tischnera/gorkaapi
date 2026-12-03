@@ -1,6 +1,13 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-/** Thrown by route code to produce a specific status without a stack trace. */
+/**
+ * Thrown by route and service code to produce a specific status without a
+ * stack trace. `code` is the stable machine-readable name a JSON caller sees
+ * as `error` (and the key errorText() in src/lib/error-text.ts translates for
+ * the HTML pages); `message` is the English text for JSON callers; `details`
+ * is optional extra JSON, such as attempts left or retryAfterSeconds.
+ * src/middleware/errors.ts turns it into the response.
+ */
 export class HttpError extends Error {
   constructor(
     readonly status: number,
@@ -38,5 +45,10 @@ export const asyncHandler =
     void Promise.resolve(handler(req, res, next)).catch(next);
   };
 
-/** The caller's IP, honouring `trust proxy`; never empty. */
+/**
+ * The caller's IP, honouring `trust proxy`; never empty. Behind Railway
+ * (TRUST_PROXY=1) this is the address the proxy saw, taken from
+ * X-Forwarded-For. With TRUST_PROXY=0 behind a proxy, every caller would look
+ * like the proxy and share one rate-limit bucket. Rate limits key on this.
+ */
 export const clientIp = (req: Request): string => req.ip ?? req.socket.remoteAddress ?? 'unknown';

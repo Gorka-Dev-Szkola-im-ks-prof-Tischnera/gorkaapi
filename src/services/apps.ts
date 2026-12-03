@@ -5,6 +5,30 @@ import { prisma } from '../db.js';
 import { HttpError, badRequest, forbidden, notFound } from '../lib/http.js';
 import { invalidateOriginCache } from '../lib/origins.js';
 
+/*
+ * The developer panel's model: apps (OAuth clients) that students register
+ * for their own projects. Both the HTML panel and the JSON API in
+ * src/routes/dev.ts call these functions.
+ *
+ * Who may touch an app (ownedApp below): its owner, or any ADMIN. Everyone
+ * else gets 403, and an unknown id 404. Roles are set by hand in the
+ * database; there is no UI for them.
+ *
+ * First-party apps (isFirstParty, set by hand or by scripts/seed-test-client.ts)
+ * skip the consent screen, so only an ADMIN may delete one.
+ *
+ * Secrets: generated here, returned to the caller exactly once (create and
+ * rotate), and stored only as a hash (src/lib/client-secret.ts). Rotation
+ * replaces the hash in one write, so the old secret stops working at once and
+ * there is no overlap window; the app has to be redeployed with the new one.
+ *
+ * oidc-provider does not cache clients: PrismaClientAdapter in
+ * src/oidc/adapter.ts reads oauth_clients on every lookup, so an update takes
+ * effect on the next request. Writes that can change redirect URIs call
+ * invalidateOriginCache(), because the CORS allow list (src/lib/origins.ts)
+ * is cached and built from them.
+ */
+
 export const MAX_REDIRECT_URIS = 10;
 
 /** Public shape of an app. Never carries the secret or its hash. */
@@ -177,6 +201,10 @@ export const deleteApp = async (owner: Student, id: string): Promise<void> => {
     throw new HttpError(403, 'first_party', 'First-party apps can only be removed by an admin.');
   }
 
+  // The adapter never writes 'Client' rows (it throws on upsert), so this
+  // deleteMany is a safety net for any left by an older version. Tokens the
+  // app already holds stay in oidc_payloads until they expire, but stop
+  // working at once: oidc-provider cannot load the client they belong to.
   await prisma.$transaction([
     prisma.oidcPayload.deleteMany({ where: { type: 'Client', payloadId: existing.clientId } }),
     prisma.oAuthClient.delete({ where: { id: existing.id } }),

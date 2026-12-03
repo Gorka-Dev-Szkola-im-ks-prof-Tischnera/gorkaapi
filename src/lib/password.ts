@@ -1,5 +1,16 @@
 import argon2 from 'argon2';
 
+/*
+ * Password rules: 10 to 200 characters, not on the short common list below,
+ * and not one character repeated. No composition rules (digits, symbols):
+ * length does more, and rules like that push students to "Haslo123!".
+ * The upper bound only stops someone posting megabytes to make argon2 work.
+ *
+ * Hashing is argon2id with the parameters OWASP recommends as a minimum:
+ * 19 MiB memory, 2 iterations, 1 lane. verifyPassword reads the parameters
+ * from the stored hash, so raising them later only affects new hashes.
+ */
+
 export const MIN_PASSWORD_LENGTH = 10;
 const MAX_PASSWORD_LENGTH = 200;
 

@@ -23,6 +23,28 @@ import {
 } from '../lib/ratelimit.js';
 import { signToken, verifyToken } from '../lib/tokens.js';
 
+/*
+ * Registration in three steps, each its own HTTP call (src/routes/register.ts
+ * serves both the HTML forms and the JSON API on top of these):
+ *
+ *   1. sendVerificationCode: school address in, six digit code out by mail.
+ *   2. checkVerificationCode: address + code in, registration ticket out.
+ *   3. completeRegistration: ticket + username, name, class, password in,
+ *      Student row out. The route then starts a login session.
+ *
+ * The ticket is how step 3 knows step 2 happened without a server-side
+ * session: a payload { email, purpose: 'register', exp } signed with
+ * HMAC-SHA256 under SESSION_SECRET (src/lib/tokens.ts), valid for
+ * REGISTRATION_TICKET_TTL_MS. `purpose` stops any other signed payload, such
+ * as the login cookie, being replayed as a ticket.
+ *
+ * Codes are stored only as argon2id hashes (src/lib/codes.ts) with an
+ * attempts counter. Five wrong guesses burn the code, and asking for a new
+ * code marks every older one consumed, so at most one code per address is
+ * ever live. Together with the per-address rate limit that keeps guessing a
+ * million-value code out of reach.
+ */
+
 export const REGISTRATION_TICKET_TTL_MS = 30 * 60 * 1000;
 
 type Ticket = { email: string; purpose: 'register'; exp: number };
@@ -57,6 +79,8 @@ export const sendVerificationCode = async (
   const email = resolveSchoolEmail(input.emailInput);
 
   // Strict per address, looser per IP: the school sits behind one NAT address.
+  // Charged before the "account already exists" check on purpose: otherwise
+  // this endpoint would answer "is X registered?" as fast as anyone could ask.
   const limit = await consumeRateLimits(
     'register:send',
     [

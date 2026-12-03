@@ -20,6 +20,16 @@ export const HOUR = 60 * MINUTE;
  * because the whole school reaches us from one NAT address: a class of thirty
  * signing up or signing in at once must not trip them, and one student running
  * a script on the school Wi-Fi must not lock the building out.
+ *
+ * Who uses which set:
+ *   POST /register/email, /forgot-password   REGISTRATION_SEND_RULES (email)
+ *                                            + REGISTRATION_SEND_IP_RULES (IP)
+ *   POST /register/verify                    VERIFY_RULES (email) + VERIFY_IP_RULES (IP)
+ *   POST /login, /interaction/:uid/login     LOGIN_RULES (account+IP) + LOGIN_IP_RULES (IP),
+ *                                            LOGIN_ACCOUNT_FAIL_RULES (failures only)
+ *   POST /token, /token/*                    TOKEN_RULES (IP), in src/app.ts
+ * The callers are src/services/registration.ts, src/services/auth.ts and
+ * src/app.ts.
  */
 
 /** Sending a code or a reset link, per email address. */

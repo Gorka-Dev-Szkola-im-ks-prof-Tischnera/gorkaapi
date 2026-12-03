@@ -5,6 +5,21 @@
  *
  * HTML is localised. The JSON API is not: it answers developers, and the
  * integration docs are written in English.
+ *
+ * Adding a string: put the same key in both `pl` and `en` below, then use it
+ * as t('area.thing') in a view or req.t('area.thing') in a route. Keys are
+ * dotted, grouped by page or feature ('landing.*', 'register.code.*',
+ * 'error.<HttpError code>' for errors errorText() translates). Placeholders
+ * are written {name} and filled from the second argument.
+ *
+ * A key missing from `pl` silently falls back to `en`, and a key missing from
+ * both renders as the key itself. The i18n test only spot-checks a couple of
+ * keys, so a missing translation will not fail the build: check both
+ * languages by eye (?lang=en switches) before you commit.
+ *
+ * Which language a request gets is decided in src/middleware/i18n.ts.
+ * Longer bilingual content lives elsewhere: /docs in src/lib/docs.ts, legal
+ * pages in src/lib/legal.ts.
  */
 
 const LANGUAGES = ['pl', 'en'] as const;

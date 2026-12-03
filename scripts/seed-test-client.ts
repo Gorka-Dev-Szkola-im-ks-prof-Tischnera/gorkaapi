@@ -1,7 +1,8 @@
 /**
  * Registers a client straight in the database, for local testing before the
  * developer panel exists and for bootstrapping first-party apps on a fresh
- * deployment. Prints the secret once; only its argon2 hash is stored.
+ * deployment. Prints the secret once; only its hash is stored, in the same
+ * format the developer panel writes (src/lib/client-secret.ts).
  *
  * The client is seeded as first party, so it skips the consent screen. Do not
  * point this at somebody else's app.
@@ -9,8 +10,8 @@
  *   npx tsx scripts/seed-test-client.ts <client_id> <name> <redirect_uri> [more redirect uris...]
  */
 import { randomBytes } from 'node:crypto';
-import argon2 from 'argon2';
 import { loadDotenvFile } from '../src/config.js';
+import { hashClientSecret } from '../src/lib/client-secret.js';
 
 loadDotenvFile();
 
@@ -36,7 +37,7 @@ try {
 }
 
 const secret = randomBytes(32).toString('base64url');
-const clientSecretHash = await argon2.hash(secret, { type: argon2.argon2id });
+const clientSecretHash = hashClientSecret(secret);
 
 await prisma.oAuthClient.upsert({
   where: { clientId },

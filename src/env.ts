@@ -7,6 +7,11 @@ const csv = (value: string): string[] =>
     .map((part) => part.trim())
     .filter(Boolean);
 
+/**
+ * "true"/"false"/"1"/"0"/"yes"/"no", any case. Used for COOKIE_SECURE, where
+ * an empty string (the line left blank in .env) means "not set, use the
+ * default" rather than false; see the union in the schema below.
+ */
 const booleanish = z
   .string()
   .trim()
@@ -14,10 +19,22 @@ const booleanish = z
   .pipe(z.enum(['true', 'false', '1', '0', 'yes', 'no']))
   .transform((value) => value === 'true' || value === '1' || value === 'yes');
 
+/*
+ * Every environment variable the server reads, validated once at start-up.
+ * A bad or missing value stops the server with a list of what is wrong rather
+ * than failing later on the first request that needs it. .env.example and the
+ * README table describe each one for operators; `npm run check:env-docs`
+ * keeps those two in step. Add a variable in all three places.
+ */
 const schema = z.object({
+  // Picks the defaults below: Secure cookies and the Resend mailer in production.
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  // Railway injects PORT. 0 lets the OS pick a free port.
   PORT: z.coerce.number().int().min(0).max(65535).default(3000),
+  // Read by Prisma itself too (prisma/schema.prisma), not only by us.
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+  // The OIDC issuer. Must be the exact public origin apps reach, no trailing
+  // slash (one is stripped), or every token's `iss` check fails on their side.
   ISSUER_URL: z
     .string()
     .url()
@@ -29,21 +46,29 @@ const schema = z.object({
       'SESSION_SECRET must be at least 32 characters. Generate one with: ' +
         `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`,
     ),
+  // Exact-match list of school domains. One domain enables the "type only the
+  // part before @" forms (src/lib/email.ts).
   ALLOWED_EMAIL_DOMAINS: z
     .string()
     .min(1, 'ALLOWED_EMAIL_DOMAINS is required')
     .transform((value) => csv(value).map((domain) => domain.toLowerCase())),
+  // ID token signing keys; see loadJwks below for the fallback rules.
   JWKS: z.string().optional().default(''),
   JWKS_PATH: z.string().optional().default('./jwks.json'),
+  // Unset means "resend" in production and "console" everywhere else.
   MAIL_TRANSPORT: z.enum(['console', 'resend']).optional(),
   RESEND_API_KEY: z.string().optional().default(''),
   MAIL_FROM: z.string().min(1).default('GorkaAPI <noreply@localhost>'),
+  // Passed to Express "trust proxy" after parseTrustProxy below. Decides
+  // which IP the rate limits see (src/lib/http.ts clientIp).
   TRUST_PROXY: z.string().optional().default('0'),
   LOG_LEVEL: z
     .enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'silent'])
     .default('info'),
+  // Unset or empty: Secure in production, not elsewhere. See cookieSecure below.
   COOKIE_SECURE: z.union([booleanish, z.literal('')]).optional(),
   SCHOOL_WEBMAIL_URL: z.string().url().default('https://outlook.office.com/'),
+  // Origins allowed by CORS on top of those of registered redirect URIs.
   EXTRA_CORS_ORIGINS: z
     .string()
     .optional()
