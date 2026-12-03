@@ -36,5 +36,20 @@ file, the PNGs, the proposal and the 3D preview all update together.
   back run into the bleed on purpose.
 - The logo is a 340 px raster (about 290 dpi at its printed size). The key, the
   stripes, the NFC icon and all text are vector.
-- The print is independent of the chip: MIFARE DESFire EV3 is recommended over
-  MIFARE Classic, which can be cloned.
+- Every card is the same design; only the serial number changes (standard
+  sequential numbering at the printer). No names or photos, so cards are
+  reused year after year.
+- The print is independent of the chip: MIFARE DESFire EV2 or EV3 (AES) is
+  recommended over MIFARE Classic and 125 kHz cards (Unique, EM), which can be
+  cloned.
+
+## The /propozycje list
+
+The list page reads `PROPOSALS` in `src/routes/proposals.ts`. Its cover
+thumbnails are page one of each PDF; after changing a proposal, rebuild its
+cover with:
+
+```bash
+pdftoppm -jpeg -jpegopt quality=85 -scale-to-x 640 -scale-to-y -1 -f 1 -l 1 -singlefile \
+  src/public/propozycje/propozycja003.pdf src/public/propozycje/okladki/propozycja003
+```

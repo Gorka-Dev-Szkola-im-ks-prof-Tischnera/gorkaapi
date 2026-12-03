@@ -3096,3 +3096,44 @@ h3:hover .docs__anchor,
     display: none;
   }
 }
+
+/* --- proposals list (/propozycje) ----------------------------------------
+   One card per proposal: the PDF's first page as the cover, then the text. */
+
+.proposals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 24px;
+}
+
+.proposal {
+  display: flex;
+  flex-direction: column;
+}
+
+.proposal__cover {
+  display: block;
+  border-bottom: var(--border) solid var(--ink);
+  background: var(--paper);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+}
+
+.proposal__cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.proposal .card__body {
+  flex: 1;
+}
+
+.proposal__url {
+  margin: auto 0 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PREVIEW_CSP, PREVIEWS, PROPOSALS } from '../src/routes/proposals.js';
+import { PREVIEW_CSP, PREVIEWS, PROPOSALS, activeProposals } from '../src/routes/proposals.js';
 import { startTestServer, type TestServer } from './helpers/server.js';
 
 describe('proposal short links', () => {
@@ -11,7 +11,7 @@ describe('proposal short links', () => {
     await server.close();
   });
 
-  it.each(Object.entries(PROPOSALS))('/%s opens %s inline without the site CSP', async (slug, file) => {
+  it.each(Object.entries(PROPOSALS).map(([slug, p]) => [slug, p.file]))('/%s opens %s inline without the site CSP', async (slug, file) => {
     const res = await fetch(`${server.url}/${slug}`);
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('application/pdf');
@@ -37,6 +37,21 @@ describe('proposal short links', () => {
     for (const asset of assets) {
       const res = await fetch(`${server.url}${asset}`);
       expect(res.status, asset).toBe(200);
+    }
+  });
+
+  it.each(['/propozycje', '/propozycje/'])('%s lists every active proposal with its cover and links', async (path) => {
+    const res = await fetch(`${server.url}${path}`, { redirect: 'manual' });
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    const active = activeProposals();
+    expect(active.length).toBeGreaterThan(0);
+    for (const p of active) {
+      expect(html).toContain(`href="/${p.slug}"`);
+      expect(html).toContain(`/propozycje/okladki/${p.slug}.jpg`);
+      if ('preview' in p && p.preview) expect(html).toContain(`href="${p.preview.href}"`);
+      const cover = await fetch(`${server.url}/propozycje/okladki/${p.slug}.jpg`);
+      expect(cover.status).toBe(200);
     }
   });
 });

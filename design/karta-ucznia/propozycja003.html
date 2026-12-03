@@ -54,9 +54,9 @@
   .qr small { display: block; font-family: 'DM Mono', monospace; font-size: 7pt; margin-top: 1mm; color: #cfc6ff; }
 
   /* ---------- inner pages ---------- */
-  .inner { padding: 16mm 18mm 0; }
+  .inner { padding: 14mm 18mm 0; }
   .sec { font-family: 'DM Mono', monospace; font-weight: 500; font-size: 7.5pt; letter-spacing: .2em; color: #2f9e55; text-transform: uppercase; margin: 0 0 2.5mm; }
-  .sec.muted { color: #6a6580; margin-top: 8mm; }
+  .sec.muted { color: #6a6580; margin-top: 6mm; }
   h2 { font-weight: 900; font-size: 21pt; letter-spacing: -.01em; margin: 0 0 3mm; }
   p { font-size: 10.5pt; line-height: 1.5; margin: 0; }
   p b, li b { font-weight: 700; }
@@ -84,6 +84,12 @@
   .spec b { display: block; font-size: 12pt; font-weight: 900; }
   .spec span { display: block; font-size: 8pt; color: #5a5570; margin-top: 1mm; line-height: 1.35; }
 
+  .flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 3mm; }
+  .step { background: #eaf4ec; border: .3mm solid #d3e8d8; border-radius: 3.5mm; padding: 3.5mm 4mm; }
+  .step i { display: grid; place-items: center; width: 7mm; height: 7mm; border-radius: 50%; background: #2f9e55; color: #fff; font-style: normal; font-weight: 900; font-size: 10pt; }
+  .step b { display: block; font-size: 11pt; font-weight: 900; margin: 2.5mm 0 1mm; }
+  .step p { font-size: 9pt; color: #3d3852; }
+
   ul.ticks { list-style: none; padding: 0; margin: 3mm 0 0; }
   ul.ticks li { position: relative; padding-left: 5.5mm; font-size: 10pt; line-height: 1.45; margin-top: 2.2mm; }
   ul.ticks li::before { content: ''; position: absolute; left: 0; top: 1.7mm; width: 2.2mm; height: 2.2mm; border-radius: 50%; background: #2f9e55; }
@@ -104,7 +110,7 @@
   .contact b { display: block; font-size: 10.5pt; font-weight: 900; }
   .contact small { display: block; font-size: 8pt; color: #6a6580; margin-top: .6mm; }
 
-  .bye { text-align: center; margin-top: 11mm; }
+  .bye { text-align: center; margin-top: 5mm; }
   .bye .hi { font-family: 'Overload', 'Archivo', sans-serif; font-size: 26pt; color: #9b4dff; }
   .bye .hi svg { width: 5mm; height: 5mm; vertical-align: .6mm; margin-left: 1.5mm; }
   .bye p { font-size: 9.5pt; color: #4a4560; margin-top: 2mm; }
@@ -139,7 +145,7 @@
   <div class="cover-text">
     <div class="eyebrow">Propozycja dla Dyrekcji szkoły</div>
     <h1>Karta ucznia<br><span>Górka API</span></h1>
-    <p class="lead">Szkoła wprowadza karty NFC do otwierania drzwi. Proponuję, żeby dostały wspólny design w barwach Górka API: gotowy do druku i za darmo.</p>
+    <p class="lead">Szkoła wprowadza karty NFC do otwierania drzwi i sal. Proponuję, żeby dostały wspólny design w barwach Górka API: gotowy do druku i za darmo.</p>
     <div class="chips">
       <span class="chip"><svg style="color:#ffc93c"><use href="#i-coin"/></svg>0 zł za projekt</span>
       <span class="chip"><svg style="color:#7ee2ff"><use href="#i-nfc"/></svg>Standard ISO, NFC</span>
@@ -168,12 +174,12 @@
   <div class="inner">
     <div class="sec">W skrócie</div>
     <h2>O co chodzi</h2>
-    <p>Szkoła i tak zamawia karty dla wszystkich uczniów. Zamiast białego plastiku z numerem może to być karta, którą uczniowie <b>chcą nosić</b>: w barwach szkolnego projektu, ze zdjęciem, imieniem i klasą. Ja przygotowuję projekt, drukarnia albo dostawca systemu drzwi tylko go drukuje.</p>
+    <p>Szkoła i tak zamawia karty dla wszystkich uczniów, ze wszystkich klas i kierunków. Zamiast białego plastiku z numerem może to być karta, którą uczniowie <b>chcą nosić</b>: w barwach szkolnego projektu, z własnym numerem seryjnym. Jeden wzór dla wszystkich, bez zdjęć i nazwisk, więc druk jest tani, a karta służy przez lata. Ja przygotowuję projekt, drukarnia albo dostawca systemu drzwi tylko go drukuje.</p>
 
     <div class="duo">
       <div class="box green">
         <h3><svg><use href="#i-nfc"/></svg>Karta ucznia</h3>
-        <p>Działa jak klucz: przykładasz ją do czytnika i drzwi się otwierają. Zdjęcie i imię na przodzie od razu mówią, czyja to karta.</p>
+        <p>Działa jak klucz: przykładasz ją do czytnika przy wejściu albo przy sali i drzwi się otwierają. System decyduje, które sale otwiera. Numer seryjny na przodzie mówi sekretariatowi, kto ją teraz ma.</p>
       </div>
       <div class="box sand">
         <h3><svg><use href="#i-lock"/></svg>Górka API</h3>
@@ -187,8 +193,8 @@
         <div class="stage"><img src="/propozycje/karta/przod.png" alt="Przód karty"></div>
         <div class="cap">
           <div class="tag">PRZÓD</div>
-          <h4>Kto to jest</h4>
-          <p>Zdjęcie, imię i nazwisko, klasa, numer karty i rok szkolny. Białe tło i kolorowe paski w barwach Górka API.</p>
+          <h4>Która to karta</h4>
+          <p>Logo, nazwa szkoły i numer seryjny. Ta sama karta dla każdej klasy. Żadnych danych osobowych, więc zgubiona karta nic nie zdradza. Białe tło i paski w barwach Górka API.</p>
         </div>
       </div>
       <div class="side">
@@ -204,9 +210,10 @@
     <div class="specs">
       <div class="spec"><b>85,6 × 54 mm</b><span>rozmiar karty płatniczej (ISO CR80)</span></div>
       <div class="spec"><b>2 mm spadu</b><span>plik gotowy dla drukarni kart PVC</span></div>
-      <div class="spec"><b>Dwie strony</b><span>pełny kolor z przodu i z tyłu</span></div>
+      <div class="spec"><b>Bez danych</b><span>tylko numer seryjny, zero danych osobowych</span></div>
       <div class="spec"><b>Każdy chip</b><span>nadruk nie zależy od rodzaju NFC</span></div>
     </div>
+    <p style="margin-top:5mm;font-size:9pt;color:#5a5570">Karta dostępu nie zastępuje legitymacji szkolnej ani mLegitymacji. To klucz do budynku i sal z ładnym nadrukiem.</p>
   </div>
   <div class="foot"><span><b>Górka API</b> · karta ucznia, propozycja dla Dyrekcji</span><span>gorkaapi.pl/propozycja003</span></div>
 </section>
@@ -216,26 +223,32 @@
   <div class="inner">
     <div class="sec">Propozycja</div>
     <h2>Co dostaje szkoła</h2>
-    <div class="box green" style="margin-top:4mm">
+    <div class="box green" style="margin-top:3mm">
       <p>Wszystko gotowe, za darmo, pod adresem:</p>
       <div class="big-url">gorkaapi.pl/propozycja003/karta</div>
       <ul class="ticks">
         <li><b>Plik do druku.</b> PDF w rozmiarze karty ISO ze spadami, gotowy do wysłania drukarni albo dostawcy systemu drzwi.</li>
-        <li><b>Karty z danymi uczniów.</b> Z listy uczniów (imię, klasa, zdjęcie) mogę przygotować gotowy plik dla każdej karty. Nikt nie składa ich ręcznie.</li>
+        <li><b>Jeden wzór, kolejne numery.</b> Wszystkie karty są takie same, drukarnia dodaje tylko numer seryjny (standardowa numeracja). Bez personalizacji, więc dużo taniej.</li>
         <li><b>Poprawki do skutku.</b> Kolory, teksty, herb lub nazwę szkoły dopasuję do Państwa uwag.</li>
         <li><b>Podgląd 3D.</b> Kartę można obrócić w przeglądarce i pokazać na radzie albo samorządowi przed zamówieniem.</li>
       </ul>
     </div>
 
+    <div class="sec muted">Jedna karta na lata</div>
+    <div class="flow">
+      <div class="step"><i>1</i><b>Wydanie</b><p>Sekretariat zapisuje w systemie: karta GA·000412 należy do ucznia z 1a.</p></div>
+      <div class="step"><i>2</i><b>Zgubiona</b><p>Blokujecie jeden numer, uczeń dostaje kolejną kartę. Zgubionej nikt nie użyje.</p></div>
+      <div class="step"><i>3</i><b>Koniec szkoły</b><p>Karta wraca, przypisanie się kasuje i dostaje ją nowy pierwszoklasista.</p></div>
+    </div>
+
     <div class="sec muted">Warto wiedzieć</div>
     <div class="box sand">
       <h3><svg><use href="#i-lock"/></svg>Jaką kartę NFC wybrać</h3>
-      <p>Jeśli dostawca daje wybór, lepiej wziąć karty z szyfrowaniem. Design działa na każdej z nich, bo to tylko nadruk.</p>
+      <p>Przy zakupie systemu warto wybrać karty z szyfrowaniem, żeby kartę odczytał tylko szkolny czytnik. Design działa na każdej z nich, bo to tylko nadruk.</p>
       <div class="compare">
-        <div class="opt good"><div class="lbl">POLECAM</div><b>MIFARE DESFire EV3</b><p>Szyfrowana komunikacja z czytnikiem. Karty nie da się po prostu skopiować.</p></div>
-        <div class="opt bad"><div class="lbl">LEPIEJ UNIKAĆ</div><b>MIFARE Classic</b><p>Tańsza, ale jej zabezpieczenia złamano lata temu. Tani czytnik z internetu skopiuje ją w kilka sekund.</p></div>
+        <div class="opt good"><div class="lbl">POLECAM</div><b>MIFARE DESFire EV2 / EV3</b><p>Karta i czytnik wymieniają klucze szyfrowane AES. Telefon z aplikacją NFC nie odczyta z niej niczego, co otwiera drzwi.</p></div>
+        <div class="opt bad"><div class="lbl">LEPIEJ UNIKAĆ</div><b>MIFARE Classic, 125 kHz (Unique, EM)</b><p>Tanie, ale łatwe do skopiowania. Kopiarka za kilkadziesiąt złotych zrobi duplikat w kilka sekund.</p></div>
       </div>
-      <p style="margin-top:3.5mm;font-size:8.8pt;color:#5a5570">Karta dostępu nie zastępuje legitymacji szkolnej ani mLegitymacji. To tylko klucz do budynku z ładnym nadrukiem.</p>
     </div>
 
     <div class="sec muted">Kontakt</div>
