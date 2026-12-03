@@ -94,7 +94,9 @@ export const createApp = async (): Promise<Express> => {
 
   app.use(express.json({ limit: '32kb' }));
   app.use(express.urlencoded({ extended: false, limit: '32kb' }));
-  app.use(express.static(here('./public'), { maxAge: config.isProduction ? '1h' : 0 }));
+  // redirect: false so /propozycje, which is also a folder of files, reaches
+  // its list page instead of being bounced to /propozycje/.
+  app.use(express.static(here('./public'), { maxAge: config.isProduction ? '1h' : 0, redirect: false }));
 
   app.use((req, res, next) => {
     res.locals.assetVersion = assetVersion;

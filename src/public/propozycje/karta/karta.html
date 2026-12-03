@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karta ucznia Górka API: podgląd 3D</title>
+<meta name="description" content="Projekt karty ucznia NFC w barwach Górka API. Obróć kartę, zobacz przód i tył.">
+<meta property="og:title" content="Karta ucznia Górka API">
+<meta property="og:description" content="Projekt karty NFC do drzwi szkoły. Podgląd 3D.">
+<meta property="og:image" content="https://gorkaapi.pl/propozycje/karta/przod.png">
+<link rel="icon" href="/img/favicon-32.png">
+<link rel="stylesheet" href="/propozycje/karta/karta3d.css">
+<script src="/propozycje/karta/karta3d.js" defer></script>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<header class="top">
+  <a href="/"><img src="/img/gorka_logo_01.png" alt="GòrkaAPI" class="logo"></a>
+  <span class="pill">Propozycja 003 · karta ucznia</span>
+</header>
+
+<main>
+  <h1>Karta <span>ucznia</span></h1>
+  <p class="lead">Karta NFC do drzwi i sal w barwach Górka API. Złap ją i obróć.</p>
+
+  <div class="scene" id="scene">
+    <div class="card" id="card">
+      <div class="edge" aria-hidden="true"></div>
+      <div class="face front">
+        <img src="/propozycje/karta/przod.png" alt="Przód karty: logo Górka API, napis Karta ucznia i numer seryjny" draggable="false">
+        <div class="glare"></div>
+      </div>
+      <div class="face back">
+        <img src="/propozycje/karta/tyl.png" alt="Tył karty: żółty klucz z logo Górka API i instrukcja przyłożenia do czytnika" draggable="false">
+        <div class="glare"></div>
+      </div>
+    </div>
+    <div class="shadow" id="shadow"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <div class="controls">
+    <button type="button" data-action="front">Przód</button>
+    <button type="button" data-action="back">Tył</button>
+    <button type="button" data-action="spin">Obróć</button>
+    <button type="button" data-action="tap" class="tap">Przyłóż do czytnika</button>
+  </div>
+  <p class="hint">Przeciągnij kartę myszką albo palcem.</p>
+
+  <section class="info">
+    <div class="tile">
+      <b>85,6 × 54 mm</b>
+      <span>rozmiar karty płatniczej, standard ISO</span>
+    </div>
+    <div class="tile">
+      <b>NFC</b>
+      <span>otwiera drzwi i sale, polecane DESFire EV2 lub EV3</span>
+    </div>
+    <div class="tile">
+      <b>0 zł</b>
+      <span>za projekt, poprawki i pliki do druku</span>
+    </div>
+  </section>
+
+  <nav class="links">
+    <a class="btn primary" href="/propozycja003">Propozycja (PDF)</a>
+    <a class="btn" href="/propozycje/karta-ucznia-druk.pdf">Plik do druku (PDF)</a>
+    <a class="btn" href="/propozycje">Wszystkie propozycje</a>
+  </nav>
+</main>
+
+<footer>Górka API · open source, zrobione przez uczniów · <a href="/">gorkaapi.pl</a></footer>
+</body>
+</html>
