@@ -3,7 +3,8 @@ import { Router } from 'express';
 
 /**
  * Short links to PDF proposals, such as gorkaapi.pl/propozycja001 for the
- * Górka Community offer to the student council. The files live in
+ * Górka Community offer to the student council, and gorkaapi.pl/propozycja002
+ * for the Gazetka Górka offer to teachers. The files live in
  * public/propozycje, so /propozycje/<name>.pdf works too.
  *
  * The PDF is sent inline so the browser opens it instead of downloading it.
@@ -16,6 +17,7 @@ const here = (relative: string): string => fileURLToPath(new URL(relative, impor
 
 export const PROPOSALS = {
   propozycja001: 'propozycja001.pdf',
+  propozycja002: 'propozycja002.pdf',
 } as const;
 
 export const proposalsRouter = (): Router => {
