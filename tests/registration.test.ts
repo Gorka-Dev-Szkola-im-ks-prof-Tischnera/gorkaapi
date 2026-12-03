@@ -149,6 +149,31 @@ describe('attempt burning', () => {
     );
   });
 
+  it('counts every wrong guess even when they arrive at the same time', async () => {
+    const now = tick();
+    await sendVerificationCode({ emailInput: EMAIL, ip: IP }, now);
+    const code = codeFrom(outbox[0]!);
+    const wrong = code === '000000' ? '111111' : '000000';
+
+    // Fired together, these all read the record before any of them writes.
+    // A read-then-write counter left attempts at 1 and the code alive.
+    await Promise.all(
+      Array.from({ length: MAX_ATTEMPTS + 2 }, (_, i) =>
+        checkVerificationCode({ emailInput: EMAIL, code: wrong, ip: IP }, now + i).catch(() => undefined),
+      ),
+    );
+
+    const stored = await prisma.verificationCode.findFirstOrThrow({ where: { email: EMAIL } });
+    expect(stored.attempts).toBeGreaterThanOrEqual(MAX_ATTEMPTS);
+    expect(stored.consumedAt).not.toBeNull();
+
+    const err = await checkVerificationCode({ emailInput: EMAIL, code, ip: IP }, now + 20).then(
+      () => null,
+      (e: unknown) => e as HttpError,
+    );
+    expect(err?.status).toBe(400);
+  });
+
   it('refuses to reuse a code that already worked', async () => {
     const now = tick();
     await sendVerificationCode({ emailInput: EMAIL, ip: IP }, now);
@@ -176,16 +201,29 @@ describe('rate limits', () => {
     expect(err.message).toContain('per minute');
   });
 
-  it('allows one send per minute, keyed on the IP', async () => {
+  it('lets a whole class sign up from the one school IP in the same minute', async () => {
+    // The school reaches us through one NAT address, so the per-IP limit has
+    // to be far looser than the per-address one.
     const now = tick();
-    await sendVerificationCode({ emailInput: 'a.one@school.pl', ip: IP }, now);
+    for (let i = 0; i < 30; i += 1) {
+      await sendVerificationCode({ emailInput: `student.${i}@school.pl`, ip: IP }, now + i);
+    }
+    expect(outbox).toHaveLength(30);
+  });
 
-    await expectHttpError(
-      // Different email, same IP, same minute window.
-      sendVerificationCode({ emailInput: 'b.two@school.pl', ip: IP }, now + 1000),
+  it('still caps sends per IP, so one device cannot mail the whole school', async () => {
+    const base = tick();
+    for (let i = 0; i < 60; i += 1) {
+      // Spread over minutes so only the hourly IP ceiling is in play.
+      await sendVerificationCode({ emailInput: `s.${i}@school.pl`, ip: IP }, base + Math.floor(i / 20) * MINUTE + i);
+    }
+
+    const err = await expectHttpError(
+      sendVerificationCode({ emailInput: 'one.more@school.pl', ip: IP }, base + 3 * MINUTE),
       'too_many_requests',
       429,
     );
+    expect(err.message).toContain('per hour');
   });
 
   it('allows five sends per hour and refuses the sixth', async () => {
