@@ -93,7 +93,7 @@ const renderPanel = async (
 /**
  * The developer panel. Every route is scoped to the signed-in student, and the
  * client secret is returned exactly once: at creation and at rotation. After
- * that only its argon2 hash exists, so a lost secret can only be replaced.
+ * that only its hash exists, so a lost secret can only be replaced.
  */
 export const devRouter = (): Router => {
   const router = Router();

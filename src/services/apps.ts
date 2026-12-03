@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import argon2 from 'argon2';
+import { hashClientSecret } from '../lib/client-secret.js';
 import type { OAuthClient, Student } from '@prisma/client';
 import { prisma } from '../db.js';
 import { HttpError, badRequest, forbidden, notFound } from '../lib/http.js';
@@ -100,7 +100,7 @@ export const createApp = async (
   const client = await prisma.oAuthClient.create({
     data: {
       clientId: generateClientId(),
-      clientSecretHash: await argon2.hash(clientSecret, { type: argon2.argon2id }),
+      clientSecretHash: hashClientSecret(clientSecret),
       name: input.name.trim(),
       logoUrl: input.logoUrl?.trim() || null,
       redirectUris,
@@ -195,7 +195,7 @@ export const rotateSecret = async (
 
   const client = await prisma.oAuthClient.update({
     where: { id: existing.id },
-    data: { clientSecretHash: await argon2.hash(clientSecret, { type: argon2.argon2id }) },
+    data: { clientSecretHash: hashClientSecret(clientSecret) },
   });
 
   return { app: toAppView(client), clientSecret };

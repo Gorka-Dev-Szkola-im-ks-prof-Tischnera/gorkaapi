@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import argon2 from 'argon2';
 import { prisma } from '../src/db.js';
+import { verifyClientSecret } from '../src/lib/client-secret.js';
 import { resetDatabase } from './helpers/db.js';
 import { TEST_PASSWORD, createStudent, pkce } from './helpers/fixtures.js';
 import { CookieJar, form, startTestServer, type TestServer } from './helpers/server.js';
@@ -67,13 +68,13 @@ describe('POST /dev/apps', () => {
       'http://localhost:3001/callback',
     ]);
 
-    // Stored as an argon2 hash, and the plaintext is nowhere in the row.
+    // Stored as a SHA-256 digest, and the plaintext is nowhere in the row.
     const stored = await prisma.oAuthClient.findUniqueOrThrow({
       where: { clientId: body.clientId! },
     });
-    expect(stored.clientSecretHash.startsWith('$argon2id$')).toBe(true);
+    expect(stored.clientSecretHash).toMatch(/^sha256:[0-9a-f]{64}$/);
     expect(stored.clientSecretHash).not.toContain(body.client_secret!);
-    expect(await argon2.verify(stored.clientSecretHash, body.client_secret!)).toBe(true);
+    expect((await verifyClientSecret(stored.clientSecretHash, body.client_secret!)).ok).toBe(true);
     expect(JSON.stringify(stored)).not.toContain(body.client_secret!);
 
     // Every later read of the app is secret-free.
@@ -195,8 +196,8 @@ describe('the rest of the developer panel', () => {
     expect(body.client_secret).not.toBe(app.client_secret);
     const after = await prisma.oAuthClient.findUniqueOrThrow({ where: { id: app.id! } });
     expect(after.clientSecretHash).not.toBe(before.clientSecretHash);
-    expect(await argon2.verify(after.clientSecretHash, body.client_secret!)).toBe(true);
-    expect(await argon2.verify(after.clientSecretHash, app.client_secret!)).toBe(false);
+    expect((await verifyClientSecret(after.clientSecretHash, body.client_secret!)).ok).toBe(true);
+    expect((await verifyClientSecret(after.clientSecretHash, app.client_secret!)).ok).toBe(false);
   });
 
   it('deletes an app', async () => {
@@ -388,7 +389,7 @@ describe('the panel in a browser', () => {
     const text = html.replace(/<[^>]+>/g, '');
     expect(text).toContain(`GORKA_CLIENT_ID=${stored.clientId}`);
     expect(text).toContain(`GORKA_CLIENT_SECRET=${secret}`);
-    expect(await argon2.verify(stored.clientSecretHash, secret!)).toBe(true);
+    expect((await verifyClientSecret(stored.clientSecretHash, secret!)).ok).toBe(true);
 
     // And the next visit has no trace of it.
     const later = await page(jar);

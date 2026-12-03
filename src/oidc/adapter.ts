@@ -98,7 +98,7 @@ class PrismaPayloadAdapter implements Adapter {
  * own table. Only find() is ever called for them, because registration goes
  * through POST /dev/apps rather than dynamic client registration.
  *
- * client_secret carries the argon2 hash, not the secret. Provider.Client's
+ * client_secret carries the stored hash, not the secret. Provider.Client's
  * compareClientSecret is overridden in provider.ts to verify against it.
  *
  * is_first_party is not standard client metadata. It is declared in

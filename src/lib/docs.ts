@@ -726,7 +726,7 @@ const pl: DocsPage = {
           ['`GET /userinfo`', 'Profil ucznia. Nagłówek `Authorization: Bearer`.'],
           ['`GET /jwks`', 'Klucze publiczne do weryfikacji `id_token`.'],
           ['`POST /token/revocation`', 'Unieważnia refresh lub access token.'],
-          ['`POST /token/introspection`', 'Sprawdza, czy token jest jeszcze ważny.'],
+          ['`POST /token/introspection`', 'Sprawdza, czy token jest jeszcze ważny. Działa tylko dla tokenów wydanych twojej aplikacji; dla cudzych odpowiada active: false.'],
           ['`GET /session/end`', 'Wylogowanie z samego GorkaAPI.'],
         ),
         ul(
@@ -1167,7 +1167,7 @@ const en: DocsPage = {
           ['`GET /userinfo`', 'The student\'s profile. `Authorization: Bearer` header.'],
           ['`GET /jwks`', 'Public keys for verifying the `id_token`.'],
           ['`POST /token/revocation`', 'Revokes a refresh or access token.'],
-          ['`POST /token/introspection`', 'Checks whether a token is still valid.'],
+          ['`POST /token/introspection`', 'Checks whether a token is still valid. Works only for tokens issued to your own app; any other token answers active: false.'],
           ['`GET /session/end`', 'Signs the student out of GorkaAPI itself.'],
         ),
         ul(
