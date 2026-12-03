@@ -1,12 +1,23 @@
 node_modules/
 dist/
 coverage/
-.env
-.env.test
-.env.local
-.env.*.local
 *.log
-jwks.json
 .DS_Store
-jwks.production.json
 .railway/
+
+# Secrets. Every .env variant except the documented example, every signing
+# key file, and the cookie jar the /docs curl samples write (it holds a live
+# login session).
+.env*
+!.env.example
+jwks*.json
+*.pem
+*.key
+cookies.txt
+
+# Database dumps. Migrations (prisma/migrations/**/*.sql) stay tracked.
+*.sql.gz
+*.dump
+*.db
+*.sqlite
+*.sqlite3

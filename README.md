@@ -27,6 +27,7 @@ With Docker instead:
 
 ```bash
 export JWKS="$(npm run --silent jwks:generate -- --stdout)"
+export SESSION_SECRET="$(node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))")"
 docker compose up --build
 curl localhost:3000/healthz
 ```

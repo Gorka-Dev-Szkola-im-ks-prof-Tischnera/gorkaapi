@@ -1,6 +1,7 @@
 import { ZodError } from 'zod';
 import { HttpError } from './http.js';
 import type { Translator } from './i18n.js';
+import { logger } from '../logger.js';
 
 /**
  * Turns an error into something a student can read in their own language.
@@ -18,7 +19,9 @@ export const errorText = (t: Translator, err: unknown): string => {
     return err.message;
   }
 
-  if (err instanceof ZodError) return t('error.generic');
-  if (err instanceof Error) return err.message;
+  // Anything else is an internal failure (Prisma, Resend, a bug). Its message
+  // can carry database hostnames, table names and source locations, so it is
+  // logged for us and the student gets the generic line instead.
+  if (!(err instanceof ZodError)) logger.error({ err }, 'unexpected error on a form page');
   return t('error.generic');
 };

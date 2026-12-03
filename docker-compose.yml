@@ -25,7 +25,10 @@ services:
       PORT: 3000
       DATABASE_URL: postgresql://postgres:postgres@db:5432/gorkaapi?schema=public
       ISSUER_URL: http://localhost:3000
-      SESSION_SECRET: local-compose-secret-local-compose-secret-32
+      # Read from the host, never written here: this stack runs with
+      # NODE_ENV=production, and a secret in a public file would let anyone
+      # forge the login cookie of any student on a copy that got deployed.
+      SESSION_SECRET: ${SESSION_SECRET:?export SESSION_SECRET with 32+ random characters, see README}
       ALLOWED_EMAIL_DOMAINS: lo2rabka.nowotarski.edu.pl
       # Real email in the compose stack too. The key is read from the host
       # environment and never written into this file.

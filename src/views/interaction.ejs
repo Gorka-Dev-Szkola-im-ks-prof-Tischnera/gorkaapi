@@ -9,7 +9,8 @@
     <span class="kicker"><%= t('consent.headKicker') %></span>
   </div>
   <div class="card__body">
-    <% if (logoUrl) { %>
+    <%# Same https-only rule as partials/app-avatar.ejs: the URL is whatever the app's owner typed. %>
+    <% if (logoUrl && String(logoUrl).startsWith('https://')) { %>
       <img class="object object--sm" src="<%= logoUrl %>" alt="" width="62" height="62" />
     <% } %>
 

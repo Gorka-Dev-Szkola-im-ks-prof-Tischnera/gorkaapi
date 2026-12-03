@@ -96,6 +96,11 @@ export const loadEnv = (source: NodeJS.ProcessEnv = process.env): Env => {
  * development falls back to the file written by `npm run jwks:generate`.
  */
 export const loadJwks = (env: Pick<Env, 'JWKS' | 'JWKS_PATH' | 'isProduction'>): unknown[] => {
+  // No file fallback in production: a misconfigured deploy would otherwise
+  // sign ID tokens with whatever development key happened to be on disk.
+  if (env.isProduction && !env.JWKS.trim()) {
+    throw new Error('No signing keys found. Production must pass them in JWKS; JWKS_PATH is for development only.');
+  }
   const raw = env.JWKS.trim() ? env.JWKS : readFileSyncOrEmpty(env.JWKS_PATH);
   if (!raw) {
     throw new Error(
