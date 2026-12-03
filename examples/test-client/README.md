@@ -19,6 +19,10 @@ The whole client is `server.mjs`. It is the reference every other app copies.
    CLIENT_ID=app_... CLIENT_SECRET=... node examples/test-client/server.mjs
    ```
 
+   Or copy `.env.example` here to `.env`, fill it in, and run
+   `node --env-file=examples/test-client/.env examples/test-client/server.mjs`.
+   If the provider is not on port 3000, set `GORKAAPI_ISSUER` to match.
+
 3. Open <http://localhost:3001> and press "Sign in with GorkaAPI".
 
 It reads its dependency from the repository root, so no separate install is

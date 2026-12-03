@@ -22,7 +22,13 @@ const schema = z.object({
     .string()
     .url()
     .transform((value) => value.replace(/\/+$/, '')),
-  SESSION_SECRET: z.string().min(32, 'SESSION_SECRET must be at least 32 characters'),
+  SESSION_SECRET: z
+    .string()
+    .min(
+      32,
+      'SESSION_SECRET must be at least 32 characters. Generate one with: ' +
+        `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`,
+    ),
   ALLOWED_EMAIL_DOMAINS: z
     .string()
     .min(1, 'ALLOWED_EMAIL_DOMAINS is required')

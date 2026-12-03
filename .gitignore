@@ -5,15 +5,24 @@ coverage/
 .DS_Store
 .railway/
 
-# Secrets. Every .env variant except the documented example, every signing
-# key file, and the cookie jar the /docs curl samples write (it holds a live
-# login session).
+# Secrets. Every .env variant except the documented examples, every signing
+# key file, and the cookie jars the README and /docs curl samples write (they
+# hold a live login session).
 .env*
 !.env.example
+!.env.test.example
 jwks*.json
 *.pem
 *.key
 cookies.txt
+jar.txt
+
+# Editors and local tool output.
+.vscode/
+.idea/
+*.swp
+test-results/
+playwright-report/
 
 # Database dumps. Migrations (prisma/migrations/**/*.sql) stay tracked.
 *.sql.gz

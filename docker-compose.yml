@@ -34,7 +34,8 @@ services:
       # environment and never written into this file.
       MAIL_TRANSPORT: ${MAIL_TRANSPORT:-console}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
-      MAIL_FROM: GorkaAPI <noreply@gorkaapi.pl>
+      # Must be on a domain you verified in Resend when MAIL_TRANSPORT=resend.
+      MAIL_FROM: ${MAIL_FROM:-GorkaAPI <noreply@localhost>}
       TRUST_PROXY: '0'
       LOG_LEVEL: info
       # Plain HTTP locally, so Secure cookies would never be sent back.
