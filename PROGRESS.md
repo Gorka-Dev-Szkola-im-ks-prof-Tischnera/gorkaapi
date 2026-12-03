@@ -39,7 +39,7 @@ One line per completed stage, with what its gate actually proved.
   verified through an overridden `compareClientSecret` so only the argon2 hash
   is ever stored.
 - **Stage 4 - developer app registration endpoints.** `POST /dev/apps` returned
-  `client_id app_e005154e41835d7e902b1ef8` with a `client_secret` and the notice
+  `client_id app_...` with a `client_secret` and the notice
   that it is shown once; the follow-up `GET /dev/apps` returned the same app
   with no secret field at all, and the database row holds
   `$argon2id$v=19$m=65536,t=3,p=4$...` with zero rows matching the plaintext.

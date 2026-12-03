@@ -39,6 +39,17 @@ describe('the docs content', () => {
     expect(used.size).toBe(SAMPLE_NAMES.length);
   });
 
+  it('ships no client id or secret that looks real', () => {
+    // The samples are public on /docs and in the repo. A value with the exact
+    // shape the server mints reads as a live credential to secret scanners and
+    // teaches students to paste real secrets into examples.
+    for (const name of SAMPLE_NAMES) {
+      const code = sampleCode(name, 'https://gorkaapi.pl');
+      expect(code, name).not.toMatch(/app_[0-9a-f]{24}/);
+      expect(code, name).not.toMatch(/(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{40,}(?![A-Za-z0-9_-])/);
+    }
+  });
+
   it('fills in the issuer everywhere, in prose and in code', () => {
     const page = docsPage('en', 'https://gorkaapi.pl');
     expect(JSON.stringify(page)).not.toContain('{{ISSUER}}');

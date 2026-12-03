@@ -181,8 +181,8 @@ describe('completing the local part', () => {
 
 describe('maskEmail', () => {
   it('shows the first three characters and hides the rest', () => {
-    expect(maskEmail('kukula.konrad@lo2rabka.nowotarski.edu.pl')).toBe(
-      'kuk•••@lo2rabka.nowotarski.edu.pl',
+    expect(maskEmail('kowalski.jan@lo2rabka.nowotarski.edu.pl')).toBe(
+      'kow•••@lo2rabka.nowotarski.edu.pl',
     );
     expect(maskEmail('jan.kowalski@school.pl')).toBe('jan•••@school.pl');
   });

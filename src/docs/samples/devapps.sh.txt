@@ -6,8 +6,8 @@ curl -X POST {{ISSUER}}/dev/apps \
 
 # Answer (the secret is in here and nowhere else, ever):
 # {
-#   "clientId": "app_1fa159e8c3d2f66ea75a95e5",
-#   "client_secret": "32PJpIECzONI0iHGuGArRZ3PutV2N6_I_od9y6xM1hE",
+#   "clientId": "app_<24 hex characters>",
+#   "client_secret": "<shown once, copy it now>",
 #   "notice": "This is the only time the client secret is shown. Store it now.",
 #   ...
 # }
