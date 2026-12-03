@@ -171,7 +171,7 @@ export const peekRateLimit = async (
 };
 
 /** Drops windows that closed over an hour ago. Best effort, never awaited. */
-export const pruneRateLimits = async (now: number = Date.now()): Promise<number> => {
+const pruneRateLimits = async (now: number = Date.now()): Promise<number> => {
   const { count } = await prisma.rateLimitHit.deleteMany({
     where: { windowEnds: { lt: new Date(now - HOUR) } },
   });

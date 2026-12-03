@@ -124,7 +124,7 @@ export const createApp = async (): Promise<Express> => {
   // Language first: everything rendered below needs t().
   app.use(i18n());
   // Then the accessibility settings, so every page rendered below carries them
-  // — the sign-in screen a student is redirected into, not just /accessibility.
+  // (the sign-in screen a student is redirected into, not just /accessibility).
   app.use(a11y());
   app.use(loadSession());
 

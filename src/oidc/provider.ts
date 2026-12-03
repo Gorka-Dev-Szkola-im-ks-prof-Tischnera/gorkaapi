@@ -29,11 +29,6 @@ export const oidcProvider = (): Provider => {
   return cached;
 };
 
-/** Test seam: drop the memoised provider so a new configuration takes effect. */
-export const resetProvider = (): void => {
-  cached = null;
-};
-
 const cookieOptions = () =>
   ({ signed: true, httpOnly: true, sameSite: 'lax', secure: env().cookieSecure }) as const;
 
@@ -341,7 +336,7 @@ const errorPage = (out: Record<string, string>): string => {
 };
 
 /** Every path oidc-provider owns, so express can hand only those to it. */
-export const OIDC_PATH_PREFIXES = [
+const OIDC_PATH_PREFIXES = [
   '/.well-known/openid-configuration',
   '/.well-known/oauth-authorization-server',
   '/authorize',

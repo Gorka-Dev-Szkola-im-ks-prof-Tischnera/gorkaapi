@@ -18,7 +18,7 @@ export type AppView = {
   createdAt: string;
 };
 
-export const toAppView = (client: OAuthClient): AppView => ({
+const toAppView = (client: OAuthClient): AppView => ({
   id: client.id,
   clientId: client.clientId,
   name: client.name,
@@ -133,7 +133,7 @@ const ownedApp = async (owner: Student, id: string): Promise<OAuthClient> => {
 /**
  * One app, for a screen that has to name what it is about to do to it.
  * Goes through `ownedApp`, so it answers 404 and 403 exactly as the routes
- * that change the app do — a confirmation page must never show somebody
+ * that change the app do: a confirmation page must never show somebody
  * else's app, however briefly.
  */
 export const getApp = async (owner: Student, id: string): Promise<AppView> =>

@@ -80,7 +80,7 @@ export const brandFile = (name: BrandFile, issuer: string): Buffer => {
  * The button skill without its front matter, as reference/button.md of the
  * full skill. A second SKILL.md inside one skill would register twice.
  */
-export const buttonReference = (issuer: string): Buffer =>
+const buttonReference = (issuer: string): Buffer =>
   Buffer.from(brandFile('gorkaapi-button/SKILL.md', issuer).toString('utf8').replace(/^---\n[\s\S]*?\n---\n+/, ''), 'utf8');
 
 /** One file under /brand/gorkaapi/reference/, or null if there is no such file. */

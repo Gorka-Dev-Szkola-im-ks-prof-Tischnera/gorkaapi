@@ -247,7 +247,7 @@ describe('deleting an app from the panel', () => {
   /**
    * Posting `confirm` by hand proves the route. It does not prove the page,
    * and the first version of that page shipped a confirm button that carried
-   * no `confirm` field — so it posted straight back to itself and the app
+   * no `confirm` field, so it posted straight back to itself and the app
    * could never be deleted by anyone actually clicking it. This submits what
    * the rendered form actually contains.
    */
@@ -295,7 +295,7 @@ describe('deleting an app from the panel', () => {
     });
 
     // The confirmation page must not show somebody else's app either, however
-    // briefly — it names the app and lists its redirect URIs.
+    // briefly: it names the app and lists its redirect URIs.
     expect((await jar.fetch(`${server.url}/dev/apps/${theirs.id}/delete`, form({}))).status).toBe(
       403,
     );

@@ -1,7 +1,7 @@
 import argon2 from 'argon2';
 
 export const MIN_PASSWORD_LENGTH = 10;
-export const MAX_PASSWORD_LENGTH = 200;
+const MAX_PASSWORD_LENGTH = 200;
 
 /**
  * A deliberately small list: the point is to stop the handful of passwords a

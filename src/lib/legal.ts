@@ -352,7 +352,7 @@ const pl: Record<LegalSlug, LegalDoc> = {
             {
               name: 'gorka_reg, gorka_reg_return',
               purpose:
-                'Prowadzą przez zakładanie konta: pierwsze pamięta, że kod z maila się zgadzał, drugie — do której aplikacji wrócić, gdy konto już istnieje.',
+                'Prowadzą przez zakładanie konta: pierwsze pamięta, że kod z maila się zgadzał, drugie: do której aplikacji wrócić, gdy konto już istnieje.',
               life: 'do 30 minut, kasowane w chwili założenia konta',
             },
           ),

@@ -166,7 +166,7 @@ export const checkVerificationCode = async (
   return { email, registrationToken: signToken(ticket) };
 };
 
-export const readRegistrationTicket = (token: string, now: number = Date.now()): string => {
+const readRegistrationTicket = (token: string, now: number = Date.now()): string => {
   const payload = verifyToken<Ticket>(token, undefined, now);
   if (!payload || payload.purpose !== 'register' || typeof payload.email !== 'string') {
     throw badRequest('invalid_ticket', 'That registration session expired. Start again.');

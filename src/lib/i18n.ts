@@ -7,7 +7,7 @@
  * integration docs are written in English.
  */
 
-export const LANGUAGES = ['pl', 'en'] as const;
+const LANGUAGES = ['pl', 'en'] as const;
 export type Lang = (typeof LANGUAGES)[number];
 export const DEFAULT_LANG: Lang = 'pl';
 export const LANG_COOKIE = 'gorka_lang';
@@ -22,7 +22,7 @@ const pl: Dict = {
   'brand.tagline': 'jeden login do wszystkich szkolnych apek',
   'meta.description':
     'Jedno konto do wszystkich aplikacji zbudowanych przez uczniów w szkole. Weryfikujesz się raz szkolnym mailem. Open source, bez reklam.',
-  'meta.imageAlt': 'GorkaAPI — jedno konto, cała szkoła',
+  'meta.imageAlt': 'GorkaAPI: jedno konto, cała szkoła',
   'footer.tag': 'open source · przez uczniów, dla uczniów',
   'lang.pl': 'polski',
   'lang.en': 'english',
@@ -37,7 +37,7 @@ const pl: Dict = {
   'email.placeholder': 'nazwisko.imie',
 
   // landing
-  'landing.title': 'GorkaAPI — jedno konto, cała szkoła',
+  'landing.title': 'GorkaAPI: jedno konto, cała szkoła',
   'landing.badge': 'Jedno logowanie do wszystkich uczniowskich apek',
   'landing.headline1': 'Jedno konto.',
   'landing.headline2': 'Cała szkoła.',
@@ -140,7 +140,7 @@ const pl: Dict = {
   'confirmLogin.cancel': 'Nie teraz',
 
   // scopes
-  'scope.openid': 'Rozpoznać, że to Ty — po anonimowym numerze konta',
+  'scope.openid': 'Rozpoznać, że to Ty, po anonimowym numerze konta',
   'scope.profile': 'Zobaczyć Twoją nazwę użytkownika i wyświetlaną nazwę',
   'scope.email': 'Zobaczyć Twój szkolny e-mail i to, czy jest zweryfikowany',
   'scope.class': 'Zobaczyć Twoją klasę, rolę w szkole i czy jesteś absolwentem',
@@ -172,7 +172,7 @@ const pl: Dict = {
   'dev.logo': 'URL logo (opcjonalnie)',
   'dev.logoHint': 'Kwadratowy obrazek na https. Bez niego pokażemy pierwszą literę nazwy.',
   'dev.redirectUris': 'Redirect URI (jeden na linię, maks. {max})',
-  'dev.redirectPlaceholder': 'https://twoja-apka.pl/callback\nhttp://localhost:3001/callback',
+  'dev.redirectPlaceholder': 'https://twoja-apka.example/callback\nhttp://localhost:3001/callback',
   'dev.redirectHint':
     'Pełny adres, na który odeślemy kod. Musi się zgadzać co do znaku. Bez gwiazdek, a samo http tylko na localhost.',
   'dev.submit': 'Zarejestruj apkę',
@@ -305,7 +305,7 @@ const en: Dict = {
   'brand.tagline': 'one login for every school app',
   'meta.description':
     'One account for every app built by students at the school. Verify once with your school email. Open source, no ads.',
-  'meta.imageAlt': 'GorkaAPI — one account, the whole school',
+  'meta.imageAlt': 'GorkaAPI: one account, the whole school',
   'footer.tag': 'open source · by students, for students',
   'lang.pl': 'polski',
   'lang.en': 'english',
@@ -320,7 +320,7 @@ const en: Dict = {
   // domain, so the field only ever asks for the first half.
   'email.placeholder': 'surname.firstname',
 
-  'landing.title': 'GorkaAPI — one account, the whole school',
+  'landing.title': 'GorkaAPI: one account, the whole school',
   'landing.badge': 'One login for every student-built app',
   'landing.headline1': 'One account.',
   'landing.headline2': 'Whole school.',

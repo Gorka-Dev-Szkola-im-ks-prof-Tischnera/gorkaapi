@@ -5,8 +5,10 @@ import { endSession, requireStudentPage } from '../lib/session.js';
 import { endOidcSession } from '../oidc/provider.js';
 
 /**
- * The smallest page that proves you are signed in and links to the developer
- * panel. Deliberately plain: the real UI lands on top of it later.
+ * The front page, the signed-in account page and sign-out. The account page
+ * shows who you are signed in as and links to the developer panel; signing
+ * out ends both our own login cookie and the oidc-provider session (see
+ * endOidcSession in src/oidc/provider.ts for why both have to go).
  */
 export const accountRouter = (): Router => {
   const router = Router();

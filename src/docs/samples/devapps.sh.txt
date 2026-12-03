@@ -2,7 +2,7 @@
 curl -X POST {{ISSUER}}/dev/apps \
   -b cookies.txt \
   -H 'Content-Type: application/json' -H 'Accept: application/json' \
-  -d '{"name":"Homework Tracker","redirectUris":["http://localhost:3001/callback","https://homework.pl/callback"]}'
+  -d '{"name":"Homework Tracker","redirectUris":["http://localhost:3001/callback","https://homework.example/callback"]}'
 
 # Answer (the secret is in here and nowhere else, ever):
 # {

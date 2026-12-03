@@ -1,8 +1,8 @@
 {
-  "sub": "ebbfb32b-0c75-46b6-8182-e476d85babef",
-  "username": "annan",
-  "displayName": "Anna Nowak",
-  "email": "nowak.anna@lo2rabka.nowotarski.edu.pl",
+  "sub": "00000000-0000-4000-8000-000000000000",
+  "username": "janp",
+  "displayName": "Jan Przykładowy",
+  "email": "przykladowy.jan@lo2rabka.nowotarski.edu.pl",
   "email_verified": true,
   "class": "2c",
   "role": "STUDENT",
