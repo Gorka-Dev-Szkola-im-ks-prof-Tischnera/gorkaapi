@@ -1,41 +1,112 @@
-# GorkaAPI
+<p align="center">
+  <img src="docs/images/logo.png" width="160" alt="GorkaAPI wordmark: purple letters with a black outline and a yellow open source sticker">
+</p>
 
-OAuth 2.0 / OpenID Connect identity provider for one Polish high school.
-Students verify once with their school email address, then sign in to apps
-built by other students at the school with a single button.
+<h1 align="center">GorkaAPI</h1>
 
-It is a complete site, not only an API: server-rendered pages for signing
-up, signing in and approving apps, a developer panel where students register
-their apps, an integration guide at `/docs`, and legal and accessibility
-pages, all in Polish and English and with no client-side JavaScript.
+<p align="center">One school account for every app the students build: an OAuth 2.0 and OpenID Connect sign-in server for Szkoła im. ks. prof. Tischnera in Rabka-Zdrój.</p>
 
-New here? Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first: it maps a
-whole sign-in onto the files that handle each step.
+<p align="center">
+  <a href=".nvmrc"><img src="https://img.shields.io/badge/Node.js-22-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 22"></a>
+  <a href="tsconfig.json"><img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript"></a>
+  <a href="https://openid.net/connect/"><img src="https://img.shields.io/badge/OpenID_Connect-F78C40?style=flat-square&logo=openid&logoColor=white" alt="OpenID Connect"></a>
+  <a href="prisma/schema.prisma"><img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT license"></a>
+  <a href="https://gorkaapi.pl"><img src="https://img.shields.io/website?url=https%3A%2F%2Fgorkaapi.pl%2Fhealthz&style=flat-square&label=gorkaapi.pl" alt="gorkaapi.pl status"></a>
+</p>
 
-## Stack
+<p align="center">
+  <a href="https://gorkaapi.pl"><b>Open gorkaapi.pl</b></a> ·
+  <a href="https://gorkaapi.pl/docs"><b>Integration guide</b></a> ·
+  <a href="https://gorkaapi.pl/dev/apps"><b>Register your app</b></a>
+</p>
 
-TypeScript (ESM) on Node.js 22 (20.19 is the minimum; see `.nvmrc`) -
-Express 5 - node-oidc-provider - Prisma + PostgreSQL - argon2id - zod - EJS -
-Resend - pino - Vitest.
+<p align="center">
+  <img src="docs/images/hero.webp" width="800" alt="GorkaAPI landing page: a glossy purple G, the headline Jedno konto. Cała szkoła., and the buttons Zaloguj się and Podłącz swoją apkę">
+</p>
 
-## Quick start
+## What it is
 
-You need Node.js and a PostgreSQL server you can create databases on.
+A student verifies once with a code sent to their school address. After that,
+any app another student builds can show a "Zaloguj przez GorkaAPI" button and
+get back who they are: name, class and a verified school email, never the
+password.
+
+1. The student presses the sign-in button in an app such as **Plan lekcji**.
+2. GorkaAPI shows its own login page, or **Załóż konto** for a first visit
+   (school email, 6-digit code, then username, display name, class and password).
+3. The consent screen names the app and lists, in plain Polish, what it will
+   see. The student presses **Zezwól**.
+4. The app receives an authorization code, exchanges it for tokens and reads
+   the student's claims from `/userinfo` or the id token.
+
+To put the button in your own app, sign in, open **Twoje apki** at `/dev/apps`,
+register the app and follow the samples on `/docs`.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/screen-consent.webp" alt="Consent screen: Plan lekcji chce użyć Twojego konta GorkaAPI, the student's name and class, four permissions in Polish, and the buttons Zezwól and Anuluj"></td>
+    <td width="50%"><img src="docs/images/screen-dev-apps.webp" alt="Developer panel Twoje apki with two registered apps, each showing its client_id, redirect URI and the buttons Wymień sekret and Usuń apkę, next to the Zarejestruj nową apkę form"></td>
+  </tr>
+  <tr>
+    <td align="center">Consent screen at <code>/interaction/&lt;uid&gt;</code></td>
+    <td align="center">Developer panel at <code>/dev/apps</code></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/images/screen-docs.webp" width="800" alt="Integration guide at /docs: a section sidebar, the Dokumentacja API heading, shortcut cards for quick start, code samples and common errors, and the issuer URL in the right column">
+  <br><sub>Integration guide at <code>/docs</code>, with samples for Node.js, React, Next.js, PHP and Python</sub>
+</p>
+
+Screenshots were taken on a local instance with a made-up student
+(Jan Przykładowy, class 3b) and two demo apps.
+
+## Features
+
+- Authorization code flow with PKCE (`S256`) required for every client, run by
+  [node-oidc-provider](https://github.com/panva/node-oidc-provider).
+- Scopes `openid`, `profile`, `email`, `class` and `offline_access`; the `class`
+  scope adds `class`, `role` and `graduated` claims.
+- Access and id tokens last 1 hour, refresh tokens 30 days and rotate on use.
+- Sign-up only for addresses on `ALLOWED_EMAIL_DOMAINS`. With one domain the
+  form asks for `nazwisko.imie` and adds the domain itself.
+- Developer panel: register an app (up to 10 redirect URIs), rotate its secret,
+  delete it. The secret is shown once and stored only as a hash.
+- Integration guide at `/docs` with runnable samples, and a "Sign in with
+  GorkaAPI" button kit plus agent skill files under `/brand`.
+- Every page in Polish and English (`?lang=en`), with an accessibility settings
+  form (less motion, higher contrast, flat layout, page scale).
+- No client-side JavaScript: the CSP is `script-src 'none'` and every form posts
+  and redirects.
+- Passwords hashed with argon2id; rate limits on sign-in, sign-up and the token
+  endpoints.
+
+How each of these works, and why, is in [docs/FEATURES.md](docs/FEATURES.md).
+Known limitations: there is no admin UI (first-party apps are seeded from the
+command line), and a student cannot yet see or revoke the apps they approved
+from `/account`.
+
+## Run it locally
+
+You need Node.js 22 (`nvm use` reads `.nvmrc`) and a PostgreSQL server where
+you can create databases.
 
 ```bash
 npm install                   # also generates the Prisma client
-cp .env.example .env          # then set DATABASE_URL and SESSION_SECRET
-# SESSION_SECRET is empty on purpose; generate one with:
+cp .env.example .env
+# SESSION_SECRET is empty on purpose. Generate one and paste it into .env:
 node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
-npm run jwks:generate         # writes ./jwks.json, git-ignored
+npm run jwks:generate         # writes ./jwks.json (git-ignored)
 npm run migrate:deploy        # applies prisma/migrations to DATABASE_URL
 npm run dev
-curl localhost:3000/healthz
+curl localhost:3000/healthz   # {"status":"ok","database":"up",...}
 ```
 
-Use `migrate:deploy`, not `migrate:dev`, unless you are writing a new
-migration: `prisma migrate dev` needs permission to create a shadow database
-and will offer to generate a migration from any difference it finds.
+Use `migrate:deploy`, not `migrate:dev`. `prisma migrate dev` needs a shadow
+database and offers to generate a new migration from any difference it finds.
 
 With Docker instead:
 
@@ -43,125 +114,81 @@ With Docker instead:
 export JWKS="$(npm run --silent jwks:generate -- --stdout)"
 export SESSION_SECRET="$(node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))")"
 docker compose up --build
-curl localhost:3000/healthz
 ```
 
-## Trying the whole thing end to end
+The compose file defaults `MAIL_FROM` to `noreply@localhost`. If you switch a
+fork to `MAIL_TRANSPORT=resend`, set `MAIL_FROM` to a domain you verified in
+Resend yourself.
 
-With the provider running on port 3000:
+### Try a whole sign-in
+
+With the provider running on port 3000 and `MAIL_TRANSPORT=console`, the
+verification code is printed to the server log:
 
 ```bash
-# 1. Register a student. The console mail transport prints the code to the log.
-#    With one domain in ALLOWED_EMAIL_DOMAINS (as in .env.example) the part
-#    before "@" is enough; the server adds the school domain.
-curl -X POST localhost:3000/register/email -H 'Content-Type: application/json'   -d '{"email":"przykladowy.jan"}'
-curl -X POST localhost:3000/register/verify -H 'Content-Type: application/json'   -d '{"email":"przykladowy.jan","code":"<from the log>"}'
+# 1. Register a student. With one domain in ALLOWED_EMAIL_DOMAINS (as in
+#    .env.example) the part before "@" is enough.
+curl -X POST localhost:3000/register/email -H 'Content-Type: application/json' \
+  -d '{"email":"przykladowy.jan"}'
+curl -X POST localhost:3000/register/verify -H 'Content-Type: application/json' \
+  -d '{"email":"przykladowy.jan","code":"<from the log>"}'
 # jar.txt now holds a live session cookie. It is git-ignored; delete it when done.
-curl -c jar.txt -X POST localhost:3000/register/complete -H 'Content-Type: application/json'   -d '{"registrationToken":"<from verify>","username":"janp","displayName":"Jan Przykładowy","class":"2c","password":"a long enough password"}'
+curl -c jar.txt -X POST localhost:3000/register/complete -H 'Content-Type: application/json' \
+  -d '{"registrationToken":"<from verify>","username":"janp","displayName":"Jan Przykładowy","class":"3b","password":"a long enough password"}'
 
 # 2. Register an app. The client_secret is shown once.
-curl -b jar.txt -X POST localhost:3000/dev/apps   -H 'Content-Type: application/json' -H 'Accept: application/json'   -d '{"name":"Test client","redirectUris":["http://localhost:3001/callback"]}'
+curl -b jar.txt -X POST localhost:3000/dev/apps \
+  -H 'Content-Type: application/json' -H 'Accept: application/json' \
+  -d '{"name":"Test client","redirectUris":["http://localhost:3001/callback"]}'
 
 # 3. Start the reference client and open http://localhost:3001
 CLIENT_ID=app_... CLIENT_SECRET=... npm run example:client
 ```
 
-If the provider is not on port 3000, also set `GORKAAPI_ISSUER` for the
-client. Its other settings are listed in `examples/test-client/README.md`.
+If the provider is not on port 3000, set `GORKAAPI_ISSUER` for the client too,
+and register a redirect URI on the client's own port. The client's settings are
+in [examples/test-client/README.md](examples/test-client/README.md). Pressing
+"Sign in with GorkaAPI" there runs the real flow and prints the `/userinfo`
+response.
 
-Pressing "Sign in with GorkaAPI" runs the real flow: `/authorize`, the login and
-consent pages, the redirect back with a code, the token exchange, and finally
-the `/userinfo` response printed on the page.
+The same steps work in a browser: `/register`, then `/dev/apps`.
 
-### First-party apps
+## Tech stack
 
-A client row carries `isFirstParty`, set by hand and never by the developer
-panel: `POST /dev/apps` always registers a third-party app, and only an admin
-can delete a first-party one.
-
-The flag does exactly one thing. It reaches node-oidc-provider as the extra
-client metadata property `is_first_party`, and `loadExistingGrant` uses it to
-build the grant itself instead of sending the student to the consent screen.
-Nothing else changes: the student still signs in on the login page, the same
-scopes are granted, and `/userinfo` answers with the same claims it would have
-after a click on "Zezwól".
-
-Skipping consent is only honest when the app and the account are the same
-product. Asking a student to approve GorkaAPI reading their own GorkaAPI
-account is a button with nothing behind it. Anything somebody else wrote keeps
-the screen.
-
-What it never skips is the confirmation. A student who already has a session
-here would otherwise go from a click on someone else's page to an app holding
-their identity without seeing a single GorkaAPI screen, so `confirm_login` in
-`src/oidc/policy.ts` puts one in front of it: this app, this account, continue
-or cancel. It stands down only when the student has just made the same decision
-on another of our pages, by typing their password on the login screen or by
-pressing "Zezwól" on the consent screen, so a sign-in is one screen long and
-never two in a row.
-
-Seed one, with as many redirect URIs as it needs:
-
-```bash
-npx tsx scripts/seed-test-client.ts gorkaguesser 'GorkaGuesser' \
-  https://gorkaguesser.pl/api/auth/gorkaapi/callback \
-  http://localhost:3000/api/auth/gorkaapi/callback
-```
-
-Every URI goes through the same validation `POST /dev/apps` applies, so one
-`/authorize` could never match is refused here rather than at sign-in time. The
-secret is printed once and only its hash is stored. Re-running the
-command is safe: it replaces the secret, the name and the whole redirect URI
-list, and leaves the client marked first party either way.
-
-The redirect URIs have a second job. Signing in is a form POST, and the browser
-holds the whole redirect chain that follows it against the `form-action` of the
-page the form was on, so the login and consent pages name the requesting
-client's redirect origins in their own Content-Security-Policy. Without that
-Chrome drops the last hop silently: the login succeeds, and the window just sits
-there. `src/lib/csp.ts` is the one place that widens the directive, and it only
-ever adds origins that are already registered for the client being signed in to.
-
-### Signing up in the middle of an authorization request
-
-Plenty of students meet GorkaAPI for the first time on an app's sign-in prompt,
-so "Załóż konto" there has to be part of the request rather than a way out of
-it. The link carries `?returnTo=/interaction/<uid>`, `/register` parks that
-path in the `gorka_reg_return` cookie for as long as an interaction lives, and
-the last step of registration redirects to it instead of to `/account`. From
-there `/interaction/<uid>` finds the session registration just started and
-carries the request on, so nobody is asked for the password they chose ten
-seconds ago. What they do still see is `confirm_login`, which is the point:
-registration never names the app, so that screen is the first time the student
-is told who is about to be handed the account they have just made. The link
-back to `/login` from the first step carries the same path, for a student who
-turns out to have an account already.
-
-Only paths on this site are ever followed, so `?returnTo=` cannot bounce anyone
-off to another origin. Nothing about this is specific to registration: any page
-that takes a `?returnTo=` uses the same rule, in `src/lib/return-to.ts`.
+| Part | What is used |
+| --- | --- |
+| Runtime | Node.js 22, TypeScript (ESM) |
+| HTTP | Express 5, helmet, cors |
+| OAuth 2.0 / OIDC | node-oidc-provider 9 |
+| Database | PostgreSQL via Prisma 6 |
+| Passwords | argon2id |
+| Validation | zod |
+| Pages | EJS, one stylesheet, self-hosted fonts |
+| Mail | Resend, or the console in development |
+| Logs | pino |
+| Tests | Vitest against a real database |
+| Hosting | Docker image on Railway |
 
 ## Scripts
 
-| Script                  | What it does                                        |
-| ----------------------- | --------------------------------------------------- |
-| `npm run dev`           | Watch mode on `src/index.ts`                         |
-| `npm run build`         | `tsc` to `dist/`, then copies `src/views`, `src/public`, `src/docs` and `src/brand` next to it |
-| `npm start`             | Run the compiled server                               |
-| `npm run typecheck`     | `tsc --noEmit`                                        |
-| `npm run lint`          | ESLint over the whole repo                            |
-| `npm test`              | Vitest against the test database, see "Tests"         |
-| `npm run example:client`| The reference client app on port 3001                 |
-| `npm run jwks:generate` | Write `jwks.json`; `-- --stdout` prints it instead    |
-| `npm run prisma:generate`| Regenerate the Prisma client after editing the schema |
-| `npm run migrate:deploy`| Apply migrations, what the container runs on start    |
-| `npm run migrate:dev`   | Only for authoring a new migration (needs a shadow database) |
-| `npm run check:env-docs`| Fail if `.env.example` and this README have drifted   |
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Watch mode on `src/index.ts` |
+| `npm run build` | `tsc` to `dist/`, then copies `src/views`, `src/public`, `src/docs` and `src/brand` next to it |
+| `npm start` | Run the compiled server |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | ESLint over the whole repo |
+| `npm test` | Vitest against the test database, see "Tests" |
+| `npm run example:client` | The reference client app on port 3001 |
+| `npm run jwks:generate` | Write `jwks.json`; `-- --stdout` prints it instead |
+| `npm run prisma:generate` | Regenerate the Prisma client after editing the schema |
+| `npm run migrate:deploy` | Apply migrations, what the container runs on start |
+| `npm run migrate:dev` | Only for authoring a new migration (needs a shadow database) |
+| `npm run check:env-docs` | Fail if `.env.example` and the table below have drifted |
 
 ## Tests
 
-The suite talks to a real PostgreSQL database and starts a real server, so it
-needs a little setup once:
+The suite talks to a real PostgreSQL database and starts a real server:
 
 ```bash
 createdb gorkaapi_test        # or CREATE DATABASE gorkaapi_test; in psql
@@ -178,9 +205,6 @@ npm test
 - Run the migration command again whenever a new folder appears in
   `prisma/migrations/`.
 
-Before opening a pull request, run `npm run typecheck`, `npm run lint`,
-`npm test` and `npm run check:env-docs`.
-
 ## Environment variables
 
 Every variable also appears in `.env.example`. `.env` itself is never
@@ -193,189 +217,85 @@ committed.
 | `DATABASE_URL`          | yes                 | -                    | Postgres connection string for Prisma. |
 | `ISSUER_URL`            | yes                 | -                    | Public base URL, no trailing slash. Becomes the OIDC `issuer` and the base of every discovery URL, so it must match the origin clients actually reach. |
 | `SESSION_SECRET`        | yes                 | -                    | 32+ characters. Signs the login session cookie and seeds the oidc-provider cookie keys. |
-| `ALLOWED_EMAIL_DOMAINS` | yes                 | -                    | Comma separated domains allowed to register, matched by exact equality on the part after `@`. One domain also switches the forms to asking for the local part only, see "One domain, half a field". |
+| `ALLOWED_EMAIL_DOMAINS` | yes                 | -                    | Comma separated domains allowed to register, matched by exact equality on the part after `@`. One domain also switches the forms to asking for the local part only, see [docs/FEATURES.md](docs/FEATURES.md#one-domain-half-a-field). |
 | `JWKS`                  | in production       | empty                | RS256 signing keys as a one-line JSON array. Produced by `npm run jwks:generate -- --stdout`. |
 | `JWKS_PATH`             | no                  | `./jwks.json`        | File the keys are read from when `JWKS` is empty. Development only. |
 | `MAIL_TRANSPORT`        | no                  | `console` off prod   | `console` logs the email, `resend` sends it. |
 | `RESEND_API_KEY`        | when transport=resend| empty               | Resend API key. Startup fails without it when the transport is `resend`. |
-| `MAIL_FROM`             | no                  | `GorkaAPI <noreply@localhost>` | From address on verification and reset email. Must be on a domain **you** own and have verified in Resend, never the school's domain. See "Sending real email". |
+| `MAIL_FROM`             | no                  | `GorkaAPI <noreply@localhost>` | From address on verification and reset email. Must be on a domain **you** own and have verified in Resend, never the school's domain. See [docs/FEATURES.md](docs/FEATURES.md#sending-real-email). |
 | `TRUST_PROXY`           | no                  | `0`                  | Express `trust proxy`. `1` on Railway, `0` with no proxy in front. Wrong values break IP rate limiting. |
 | `LOG_LEVEL`             | no                  | `info`               | pino level: `trace` to `fatal`, or `silent`. |
 | `COOKIE_SECURE`         | no                  | true in production   | Forces `Secure` on cookies. Set `false` only to run production mode over plain HTTP locally. |
 | `SCHOOL_WEBMAIL_URL`    | no                  | `https://outlook.office.com/` | Where students read their school mail. Shown on the "enter your code" page so they look in the right inbox. |
 | `EXTRA_CORS_ORIGINS`    | no                  | empty                | Extra allowed CORS origins on top of registered client redirect URI origins. |
 
-## One domain, half a field
 
-The school runs a single mail domain and every address is
-`nazwisko.imie@lo2rabka.nowotarski.edu.pl`, so when `ALLOWED_EMAIL_DOMAINS`
-holds exactly one domain the sign-up and password reset pages ask for the part
-before `@` and print the rest beside the box. `nazwisko.imie` is all a student
-types. The server appends the domain, which is what keeps the page working
-with no client side script: the CSP allows none, and typing is not something
-that should need JavaScript.
-
-The same completion applies to the JSON API, so
-`{"email":"nowak.jan"}` and `{"email":"nowak.jan@lo2rabka.nowotarski.edu.pl"}`
-are the same request.
-
-Completion never widens what is accepted:
-
-- anything that already contains an `@` is left exactly as it was sent, so a
-  full address on another domain is still rejected by the allowlist rather
-  than rewritten into a school one,
-- the completed address goes through the same `parseEmail`, exact-match
-  allowlist and normalisation as a typed one,
-- with two or more domains nothing is completed at all, and the forms ask for
-  the whole address, because `nowak.jan` would be a different person on each.
-
-## Health
-
-`GET /healthz` returns `200 {"status":"ok","database":"up",...}` when the
-database answers, and `503` when it does not. Railway is configured to use it
-as the deploy health check.
-
-## Developer docs
-
-`/docs` is the integration guide for students building apps, in Polish and
-English: the flow, registering an app, scopes and claims, what to store and
-how, refresh tokens and sign-out, id token verification, endpoints, limits,
-common errors and a pre-launch checklist.
-
-The prose lives in `src/lib/docs.ts`, in both languages, and
-`tests/docs.test.ts` fails if the two drift apart. The code does not: every
-sample is a file in `src/docs/samples`, shared by both languages, with
-`{{ISSUER}}` replaced by `ISSUER_URL` at render time. The runnable ones
-(Express, React with a small Express backend behind a Vite proxy, Next.js App
-Router, plain PHP, Flask, and the refresh and revoke helpers) were each driven
-through a real sign-in against a local provider. Change a sample, run it again.
-
-The page is laid out like a docs site: a sticky sidebar of sections (a
-collapsible menu on a phone), the reading column, and a quick links column on
-wide screens. Code is coloured on the server by `src/lib/highlight.ts`, a small
-tokenizer for the languages the samples use, and `tests/highlight.test.ts`
-checks that every sample comes back character for character once the colour
-is stripped. The few tabs left are radio buttons and CSS, so the page carries
-no script and `script-src 'none'` stays.
-
-## Legal pages and accessibility
-
-Four documents are served from `src/lib/legal.ts`, in Polish and English, all
-through one view:
-
-| Path             | What it is                                       |
-| ---------------- | ------------------------------------------------ |
-| `/terms`         | Terms of service                                  |
-| `/privacy`       | Privacy policy                                    |
-| `/cookies`       | Cookie policy: every cookie by name and lifetime  |
-| `/accessibility` | Accessibility statement plus the settings form    |
-
-Adding or editing a section is an edit to `src/lib/legal.ts` in both languages
-and nothing else. `tests/legal.test.ts` fails if the two languages drift apart.
-
-The accessibility settings (less motion, higher contrast, flat layout, page
-scale) post to `/accessibility`, land in the `gorka_a11y` cookie, and come back
-as classes on `<body>` that `src/public/style.css` acts on. No JavaScript is
-involved anywhere, which is deliberate: `script-src 'none'` stays.
-
-## Sending real email
-
-Two different domains are involved, and confusing them is the easy mistake:
-
-| | Domain | Who controls it | What it is for |
-| --- | --- | --- | --- |
-| **From** | `gorkaapi.pl` | you | `MAIL_FROM`, verified in Resend |
-| **To** | `lo2rabka.nowotarski.edu.pl` | the school | `ALLOWED_EMAIL_DOMAINS`, who may register |
-
-You do **not** need any access to the school's DNS or its Microsoft 365 tenant.
-You are sending mail *to* addresses there, which needs no permission, exactly
-like any other message. What you need is a domain of your own to send *from*.
-
-Setup, once:
-
-1. Register a domain you control. `gorkaapi.pl` is the one this service uses;
-   any domain works for your own deployment.
-2. Create a Resend account and add that domain under **Domains**.
-3. Add the SPF, DKIM and DMARC records Resend gives you to **your** domain's
-   DNS. This is the step that proves you own it.
-4. Set the environment:
-
-   ```
-   MAIL_TRANSPORT=resend
-   RESEND_API_KEY=re_...
-   MAIL_FROM=GorkaAPI <noreply@gorkaapi.pl>
-   ```
-
-Until step 3 is done, Resend will only let you send to your own address, and
-`MAIL_TRANSPORT=console` remains the way to develop.
-
-### Will it reach the students?
-
-They read mail in Microsoft 365, which is strict with domains it has not seen
-before. Nothing here is unusual for transactional mail, but expect to check:
-
-- SPF, DKIM and DMARC all passing. Resend's dashboard shows this.
-- The first few messages may land in **Junk**. The "enter your code" page
-  already tells students to look there.
-- Volume is tiny, one message per registration, which is the easiest case for
-  a new sending domain.
-
-If mail is blocked outright rather than junked, a teacher with tenant access
-can allowlist the domain, but try proper DNS authentication first.
-
-## Deploying
-
-The production instance runs on Railway from the `Dockerfile`, with
-migrations applied on container start. Maintainer notes, including what has
-to be set by hand in the Railway dashboard, are in
-[docs/DEPLOYING.md](docs/DEPLOYING.md).
-
-## Repository layout
+## Project structure
 
 ```
-prisma/                 schema.prisma and SQL migrations
+prisma/                 schema.prisma and hand-written SQL migrations
 scripts/                jwks generation, build asset copy, env docs check, first-party client seed
 src/
-  index.ts              starts the HTTP server
   app.ts                express assembly: helmet/CSP, cors, oidc-provider mount, routes
-  config.ts, env.ts     dotenv loading and the zod-validated environment
-  db.ts                 prisma client and the health ping
-  oidc/                 node-oidc-provider config, prompt policy, scopes, Prisma adapter
-  routes/               HTTP surface, one router per area (see each file's docblock)
-  services/             registration, sign-in/reset and app management logic
-  lib/                  helpers with no express routing in them (sessions, cookies,
-                        rate limits, mail, i18n, docs and legal content, CSP)
-  middleware/           request logging, error shaping, language, accessibility settings
+  oidc/                 provider config, prompt policy, scopes, Prisma adapter
+  routes/               one router per area (register, auth, dev, interaction, docs, ...)
+  services/             registration, sign-in and reset, app management
+  lib/                  sessions, cookies, rate limits, mail, i18n, docs and legal text, CSP
+  middleware/           request log, errors, language, accessibility settings
   views/                EJS pages and partials
-  public/               style.css, self-hosted fonts, images, and the /propozycje files
+  public/               style.css, fonts, images, the /propozycje PDFs
   docs/samples/         code samples shown on /docs
-  brand/                "Sign in with GorkaAPI" button kit and the agent SKILL.md files (/brand)
-  types/                hand-written type declarations for oidc-provider and ejs
-design/karta-ucznia/    sources for the student card proposal served at /propozycja003
-docs/                   ARCHITECTURE.md, DEPLOYING.md, and docs/archive/ (history)
-examples/test-client/   the reference client app on port 3001
-tests/                  vitest suites and helpers
+  brand/                sign-in button kit and agent SKILL.md files, served at /brand
+  types/                hand-written types for oidc-provider and ejs
+design/karta-ucznia/    sources for the student card proposal at /propozycja003
+docs/                   ARCHITECTURE.md, FEATURES.md, DEPLOYING.md, images/, archive/
+examples/test-client/   reference client app on port 3001
+tests/                  Vitest suites
 ```
 
-Routes that are easy to miss: `/brand/*` (button CSS, logos and a zip of the
-agent skills), `/propozycje` and `/propozycja001` to `/propozycja003` (PDF
-proposals for other school projects, `src/routes/proposals.ts`), and
-`?lang=en` on any page to switch to English.
+New to the code? [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) follows one
+sign-in through the files that handle each step. Routes that are easy to miss:
+`/brand/*` (button CSS, logos, a zip of the agent skills) and `/propozycje`
+with `/propozycja001` to `/propozycja003` (PDF proposals for other school
+projects, `src/routes/proposals.ts`).
+
+The production instance runs on Railway from the `Dockerfile`. Deploy notes
+for maintainers are in [docs/DEPLOYING.md](docs/DEPLOYING.md); contributors do
+not need them.
+
+## Project status
+
+Active, December 2026. GorkaAPI is a student project from the Technikum at
+Szkoła im. ks. prof. Tischnera in Rabka-Zdrój, maintained by
+[Górka Dev](https://github.com/Gorka-Dev-Szkola-im-ks-prof-Tischnera), the
+school's student developer group. First version by
+[ReimaginedPixel](https://github.com/ReimaginedPixel).
+
+The project belongs to the school, not to one person, so it can keep running
+after its author graduates. If you are leaving school, hand over access to the
+Railway project, the `gorkaapi.pl` domain, the Resend account and the signing
+keys to the next Górka Dev maintainer, and add them to the list below.
+
+Maintainers: [ReimaginedPixel](https://github.com/ReimaginedPixel) (since 2026)
 
 ## Contributing
 
-Issues and pull requests are welcome. A few house rules the code relies on:
+1. Report a bug or suggest a change in [Issues](../../issues).
+2. Fork the repo, create a branch such as `fix/short-description`, and open a
+   pull request against `main`.
+3. Say what changed and add a screenshot for any change to a page.
 
-- No client-side JavaScript. The CSP is `script-src 'none'`; forms post and
-  redirect.
-- Every user-facing string exists in Polish and English (`src/lib/i18n.ts`,
-  `src/lib/docs.ts`, `src/lib/legal.ts`).
-- Never run `prisma migrate dev` or `prisma db push` against a shared
-  database. New migrations are new folders under `prisma/migrations/`.
-- If you change a sample in `src/docs/samples/`, run it against a local
-  provider before committing.
-- Never commit `.env`, `jwks*.json`, cookie jars or real client secrets. Use
-  obviously fake values (`app_xxxxxxxxxxxxxxxxxxxxxxxx`) in docs and tests.
+[CONTRIBUTING.md](CONTRIBUTING.md) covers setup, the house rules (no client
+JavaScript, every string in Polish and English, no `prisma migrate dev`) and
+the checks to run before a pull request. Found a security problem? Do not open
+an issue; follow [SECURITY.md](SECURITY.md).
 
-Found a security problem? Do not open a public issue; contact the maintainers
-privately.
+Want to join Górka Dev? Open an issue with the label `dołączam`.
+
+## License
+
+Code: [MIT](LICENSE), ReimaginedPixel and contributors 2026. Archivo and
+DM Mono in `src/public/fonts/` are under the SIL Open Font License 1.1 and
+Overload is CC0. The 3D sticker images in `src/public/img/` and the school
+photo in `design/karta-ucznia/` are not covered by the MIT license; ask the
+maintainers before reusing them.
