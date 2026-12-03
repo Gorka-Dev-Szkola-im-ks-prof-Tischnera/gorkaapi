@@ -4,24 +4,38 @@ OAuth 2.0 / OpenID Connect identity provider for one Polish high school.
 Students verify once with their school email address, then sign in to apps
 built by other students at the school with a single button.
 
-Backend only. The server-rendered pages carry the minimum CSS needed to be
-usable; a designed UI will be dropped on top later.
+It is a complete site, not only an API: server-rendered pages for signing
+up, signing in and approving apps, a developer panel where students register
+their apps, an integration guide at `/docs`, and legal and accessibility
+pages, all in Polish and English and with no client-side JavaScript.
+
+New here? Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first: it maps a
+whole sign-in onto the files that handle each step.
 
 ## Stack
 
-TypeScript (ESM, Node 20) - Express 5 - node-oidc-provider - Prisma +
-PostgreSQL - argon2id - zod - EJS - Resend - pino - Vitest.
+TypeScript (ESM) on Node.js 22 (20.19 is the minimum; see `.nvmrc`) -
+Express 5 - node-oidc-provider - Prisma + PostgreSQL - argon2id - zod - EJS -
+Resend - pino - Vitest.
 
 ## Quick start
 
+You need Node.js and a PostgreSQL server you can create databases on.
+
 ```bash
-npm install
-cp .env.example .env          # then edit DATABASE_URL and SESSION_SECRET
+npm install                   # also generates the Prisma client
+cp .env.example .env          # then set DATABASE_URL and SESSION_SECRET
+# SESSION_SECRET is empty on purpose; generate one with:
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 npm run jwks:generate         # writes ./jwks.json, git-ignored
-npx prisma migrate dev
+npm run migrate:deploy        # applies prisma/migrations to DATABASE_URL
 npm run dev
 curl localhost:3000/healthz
 ```
+
+Use `migrate:deploy`, not `migrate:dev`, unless you are writing a new
+migration: `prisma migrate dev` needs permission to create a shadow database
+and will offer to generate a migration from any difference it finds.
 
 With Docker instead:
 
@@ -38,9 +52,12 @@ With the provider running on port 3000:
 
 ```bash
 # 1. Register a student. The console mail transport prints the code to the log.
-curl -X POST localhost:3000/register/email -H 'Content-Type: application/json'   -d '{"email":"anna.nowak@school.pl"}'
-curl -X POST localhost:3000/register/verify -H 'Content-Type: application/json'   -d '{"email":"anna.nowak@school.pl","code":"<from the log>"}'
-curl -c jar.txt -X POST localhost:3000/register/complete -H 'Content-Type: application/json'   -d '{"registrationToken":"<from verify>","username":"annan","displayName":"Anna Nowak","class":"2c","password":"a long enough password"}'
+#    With one domain in ALLOWED_EMAIL_DOMAINS (as in .env.example) the part
+#    before "@" is enough; the server adds the school domain.
+curl -X POST localhost:3000/register/email -H 'Content-Type: application/json'   -d '{"email":"przykladowy.jan"}'
+curl -X POST localhost:3000/register/verify -H 'Content-Type: application/json'   -d '{"email":"przykladowy.jan","code":"<from the log>"}'
+# jar.txt now holds a live session cookie. It is git-ignored; delete it when done.
+curl -c jar.txt -X POST localhost:3000/register/complete -H 'Content-Type: application/json'   -d '{"registrationToken":"<from verify>","username":"janp","displayName":"Jan Przykładowy","class":"2c","password":"a long enough password"}'
 
 # 2. Register an app. The client_secret is shown once.
 curl -b jar.txt -X POST localhost:3000/dev/apps   -H 'Content-Type: application/json' -H 'Accept: application/json'   -d '{"name":"Test client","redirectUris":["http://localhost:3001/callback"]}'
@@ -48,6 +65,9 @@ curl -b jar.txt -X POST localhost:3000/dev/apps   -H 'Content-Type: application/
 # 3. Start the reference client and open http://localhost:3001
 CLIENT_ID=app_... CLIENT_SECRET=... npm run example:client
 ```
+
+If the provider is not on port 3000, also set `GORKAAPI_ISSUER` for the
+client. Its other settings are listed in `examples/test-client/README.md`.
 
 Pressing "Sign in with GorkaAPI" runs the real flow: `/authorize`, the login and
 consent pages, the redirect back with a code, the token exchange, and finally
@@ -90,7 +110,7 @@ npx tsx scripts/seed-test-client.ts gorkaguesser 'GorkaGuesser' \
 
 Every URI goes through the same validation `POST /dev/apps` applies, so one
 `/authorize` could never match is refused here rather than at sign-in time. The
-secret is printed once and only its argon2 hash is stored. Re-running the
+secret is printed once and only its hash is stored. Re-running the
 command is safe: it replaces the secret, the name and the whole redirect URI
 list, and leaves the client marked first party either way.
 
@@ -126,15 +146,40 @@ that takes a `?returnTo=` uses the same rule, in `src/lib/return-to.ts`.
 | Script                  | What it does                                        |
 | ----------------------- | --------------------------------------------------- |
 | `npm run dev`           | Watch mode on `src/index.ts`                         |
-| `npm run build`         | `tsc` to `dist/` plus the EJS views and stylesheet    |
+| `npm run build`         | `tsc` to `dist/`, then copies `src/views`, `src/public`, `src/docs` and `src/brand` next to it |
 | `npm start`             | Run the compiled server                               |
 | `npm run typecheck`     | `tsc --noEmit`                                        |
 | `npm run lint`          | ESLint over the whole repo                            |
-| `npm test`              | Vitest, needs the test database to exist              |
+| `npm test`              | Vitest against the test database, see "Tests"         |
 | `npm run example:client`| The reference client app on port 3001                 |
 | `npm run jwks:generate` | Write `jwks.json`; `-- --stdout` prints it instead    |
+| `npm run prisma:generate`| Regenerate the Prisma client after editing the schema |
 | `npm run migrate:deploy`| Apply migrations, what the container runs on start    |
+| `npm run migrate:dev`   | Only for authoring a new migration (needs a shadow database) |
 | `npm run check:env-docs`| Fail if `.env.example` and this README have drifted   |
+
+## Tests
+
+The suite talks to a real PostgreSQL database and starts a real server, so it
+needs a little setup once:
+
+```bash
+createdb gorkaapi_test        # or CREATE DATABASE gorkaapi_test; in psql
+DATABASE_URL='postgresql://postgres:postgres@localhost:5432/gorkaapi_test?schema=public' \
+  npx prisma migrate deploy
+npm test
+```
+
+- `tests/setup.ts` fills in every variable the server needs. Its default
+  database is `postgres:postgres@localhost:5432/gorkaapi_test`; if yours
+  differs, copy `.env.test.example` to `.env.test` and change it there.
+- The suite deletes rows freely. Never point it at a database you care about.
+- The test server binds port 4310, so that port has to be free.
+- Run the migration command again whenever a new folder appears in
+  `prisma/migrations/`.
+
+Before opening a pull request, run `npm run typecheck`, `npm run lint`,
+`npm test` and `npm run check:env-docs`.
 
 ## Environment variables
 
@@ -278,82 +323,59 @@ before. Nothing here is unusual for transactional mail, but expect to check:
 If mail is blocked outright rather than junked, a teacher with tenant access
 can allowlist the domain, but try proper DNS authentication first.
 
-## Deploying to Railway
+## Deploying
 
-`railway.json` builds from the `Dockerfile` and health-checks `/healthz`.
-The image is multi-stage: the build stage compiles TypeScript and generates the
-Prisma client, the runtime stage carries only production dependencies and runs
-as the unprivileged `node` user that `node:20-alpine` already provides.
-
-Migrations run on **start**, not on build, because the database is not reachable
-from the builder:
-
-```
-npx prisma migrate deploy && node dist/index.js
-```
-
-### Deployed
-
-Live at **https://gorkaapi.pl** — Railway project `gorkaAPI`, service
-`gorkaapi`, with a Postgres plugin. The old
-`gorkaapi-production.up.railway.app` address is gone, so anything still
-pointing at it is broken rather than merely out of date.
-
-That URL is also the value of `ISSUER_URL`, and every client has to be
-configured with the same string byte for byte. It is published inside the
-discovery document and inside every id token, so a client comparing `iss`
-against a different spelling of the same server rejects perfectly good tokens.
-
-Deploy an update with:
-
-```bash
-railway up --service gorkaapi
-```
-
-The production signing keys were generated at deploy time and are held only in
-the `JWKS` variable on Railway and in the git-ignored `jwks.production.json`.
-Losing both invalidates every id token ever issued.
-
-### What you have to do in the Railway dashboard by hand
-
-1. Add a **PostgreSQL** plugin and reference its connection string as
-   `DATABASE_URL` (`${{Postgres.DATABASE_URL}}`).
-2. Generate signing keys locally and paste the single line into the `JWKS`
-   variable:
-
-   ```bash
-   npm run jwks:generate -- --stdout
-   ```
-
-   Keep a copy somewhere safe. Losing it invalidates every id token ever issued.
-3. Set `ISSUER_URL` to the public URL Railway gives the service, with no
-   trailing slash. It must match exactly what clients reach, or every discovery
-   URL will point somewhere wrong.
-4. Set `TRUST_PROXY=1`. Railway terminates TLS one hop in front of the app, and
-   without this every caller looks like the proxy to the rate limiter.
-5. Set `SESSION_SECRET` to 32+ random bytes, `ALLOWED_EMAIL_DOMAINS` to the
-   school's domains, `MAIL_TRANSPORT=resend` and `RESEND_API_KEY`, and
-   `MAIL_FROM` to an address on a domain verified in Resend.
-6. Leave `PORT` alone: Railway injects it.
-
+The production instance runs on Railway from the `Dockerfile`, with
+migrations applied on container start. Maintainer notes, including what has
+to be set by hand in the Railway dashboard, are in
+[docs/DEPLOYING.md](docs/DEPLOYING.md).
 
 ## Repository layout
 
 ```
-prisma/          schema and migrations
-scripts/         jwks generation, build helpers
+prisma/                 schema.prisma and SQL migrations
+scripts/                jwks generation, build asset copy, env docs check, first-party client seed
 src/
-  app.ts         express assembly: helmet, cors, logging, routes
-  config.ts      dotenv loading and the memoised env
-  env.ts         zod schema for the environment
-  db.ts          prisma client and the health ping
-  lib/           domain helpers with no express in them
-  middleware/    request logging, error shaping
-  routes/        http surface
-  oidc/          node-oidc-provider setup and the Prisma adapter
-  views/         EJS pages
-  public/        the one small stylesheet
-  docs/samples/  code samples shown on /docs
+  index.ts              starts the HTTP server
+  app.ts                express assembly: helmet/CSP, cors, oidc-provider mount, routes
+  config.ts, env.ts     dotenv loading and the zod-validated environment
+  db.ts                 prisma client and the health ping
+  oidc/                 node-oidc-provider config, prompt policy, scopes, Prisma adapter
+  routes/               HTTP surface, one router per area (see each file's docblock)
+  services/             registration, sign-in/reset and app management logic
+  lib/                  helpers with no express routing in them (sessions, cookies,
+                        rate limits, mail, i18n, docs and legal content, CSP)
+  middleware/           request logging, error shaping, language, accessibility settings
+  views/                EJS pages and partials
+  public/               style.css, self-hosted fonts, images, and the /propozycje files
+  docs/samples/         code samples shown on /docs
+  brand/                "Sign in with GorkaAPI" button kit and the agent SKILL.md files (/brand)
+  types/                hand-written type declarations for oidc-provider and ejs
+design/karta-ucznia/    sources for the student card proposal served at /propozycja003
+docs/                   ARCHITECTURE.md, DEPLOYING.md, and docs/archive/ (history)
 examples/test-client/   the reference client app on port 3001
-tests/           vitest suites
+tests/                  vitest suites and helpers
 ```
+
+Routes that are easy to miss: `/brand/*` (button CSS, logos and a zip of the
+agent skills), `/propozycje` and `/propozycja001` to `/propozycja003` (PDF
+proposals for other school projects, `src/routes/proposals.ts`), and
+`?lang=en` on any page to switch to English.
+
+## Contributing
+
+Issues and pull requests are welcome. A few house rules the code relies on:
+
+- No client-side JavaScript. The CSP is `script-src 'none'`; forms post and
+  redirect.
+- Every user-facing string exists in Polish and English (`src/lib/i18n.ts`,
+  `src/lib/docs.ts`, `src/lib/legal.ts`).
+- Never run `prisma migrate dev` or `prisma db push` against a shared
+  database. New migrations are new folders under `prisma/migrations/`.
+- If you change a sample in `src/docs/samples/`, run it against a local
+  provider before committing.
+- Never commit `.env`, `jwks*.json`, cookie jars or real client secrets. Use
+  obviously fake values (`app_xxxxxxxxxxxxxxxxxxxxxxxx`) in docs and tests.
+
+Found a security problem? Do not open a public issue; contact the maintainers
+privately.
