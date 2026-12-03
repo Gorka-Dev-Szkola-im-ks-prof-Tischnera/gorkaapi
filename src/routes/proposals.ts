@@ -6,7 +6,8 @@ import { env } from '../config.js';
  * Proposals: PDF offers to the school, listed at /propozycje.
  *
  * Each has a short link, such as gorkaapi.pl/propozycja001 for the Górka
- * Community offer to the student council. The files live in public/propozycje,
+ * Community offer to the student council, and gorkaapi.pl/propozycja002 for
+ * the Gazetka Górka offer to teachers. The files live in public/propozycje,
  * so /propozycje/<name>.pdf works too, and the cover thumbnail for the list is
  * public/propozycje/okladki/<slug>.jpg (page one of the PDF).
  *
@@ -45,6 +46,16 @@ export const PROPOSALS = {
       'Wielorazowe karty NFC do drzwi i sal w barwach Górka API, każda z numerem seryjnym. Projekt i pliki do druku za darmo.',
     active: true,
     preview: { href: '/propozycja003/karta', label: 'Karta w 3D' },
+  },
+  propozycja002: {
+    file: 'propozycja002.pdf',
+    title: 'Gazetka Górka',
+    audience: 'Nauczyciele i Dyrekcja',
+    date: 'grudzień 2026',
+    summary:
+      'Elektroniczna gazetka na szkolny korytarz: ile zostało do dzwonka, ogłoszenia i panel z telefonu. Za darmo i open source.',
+    active: true,
+    preview: { href: 'https://reimaginedpixel.github.io/GorkaGazetkaElektroniczna', label: 'Zobacz na żywo' },
   },
   propozycja001: {
     file: 'propozycja001.pdf',
