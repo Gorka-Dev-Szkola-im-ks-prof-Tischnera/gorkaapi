@@ -1,0 +1,189 @@
+/* Karta ucznia Górka API. One source for the print file, the PNGs used in the
+   proposal and the 3D preview.
+
+   Sizes are in em and 1em is one millimetre, so the card is drawn at its real
+   size: ISO/IEC 7810 ID-1 (CR80), 85.6 x 54 mm, corner radius 3.18 mm.
+   Every face carries 2 mm of bleed on each side for the printer; .trim cuts it
+   off for the screen versions. */
+
+@font-face { font-family: 'Archivo'; src: url('/fonts/Archivo-500-latin.woff2') format('woff2'); font-weight: 500; }
+@font-face { font-family: 'Archivo'; src: url('/fonts/Archivo-500-latinext.woff2') format('woff2'); font-weight: 500; unicode-range: U+0100-02BA; }
+@font-face { font-family: 'Archivo'; src: url('/fonts/Archivo-700-latin.woff2') format('woff2'); font-weight: 700; }
+@font-face { font-family: 'Archivo'; src: url('/fonts/Archivo-700-latinext.woff2') format('woff2'); font-weight: 700; unicode-range: U+0100-02BA; }
+@font-face { font-family: 'Archivo'; src: url('/fonts/Archivo-900-latin.woff2') format('woff2'); font-weight: 900; }
+@font-face { font-family: 'Archivo'; src: url('/fonts/Archivo-900-latinext.woff2') format('woff2'); font-weight: 900; unicode-range: U+0100-02BA; }
+@font-face { font-family: 'DM Mono'; src: url('/fonts/DMMono-500-latin.woff2') format('woff2'); font-weight: 500; }
+@font-face { font-family: 'DM Mono'; src: url('/fonts/DMMono-500-latinext.woff2') format('woff2'); font-weight: 500; unicode-range: U+0100-02BA; }
+@font-face { font-family: 'Overload'; src: url('/fonts/Overload.otf') format('opentype'); }
+
+.card-root {
+  --ink: #111111;
+  --paper: #f7f7f4;
+  --magenta: #ff2ec4;
+  --purple: #9b4dff;
+  --cyan: #00d4ff;
+  --yellow: #ffd400;
+  --mm: 1mm;
+  font-size: var(--mm);
+  color: var(--ink);
+  font-family: 'Archivo', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.trim {
+  position: relative;
+  width: 85.6em;
+  height: 54em;
+  border-radius: 3.18em;
+  overflow: hidden;
+  background: #fff;
+}
+
+.face {
+  position: absolute;
+  left: -2em;
+  top: -2em;
+  width: 89.6em;
+  height: 58em;
+  background: #fff;
+  overflow: hidden;
+}
+
+/* Trim-box coordinates: children of .safe are placed as on the cut card. */
+.safe { position: absolute; inset: 2em; }
+
+/* --- stripes ----------------------------------------------------------- */
+
+.stripes {
+  position: absolute;
+  left: -10em;
+  width: 120em;
+  transform-origin: 0 0;
+}
+.stripes i { display: block; }
+.stripes .m { height: 24em; background: var(--magenta); }
+.stripes .p { height: 3.2em; background: var(--purple); }
+.stripes .c { height: 2.2em; background: var(--cyan); }
+.stripes .y { height: 1.2em; background: var(--yellow); }
+.stripes .gap { height: 0.9em; }
+
+.front .stripes { top: 58.5em; transform: rotate(-12deg); }
+.back .stripes { top: 58.5em; transform: rotate(-12deg); }
+
+/* --- front ------------------------------------------------------------- */
+
+.logo { position: absolute; left: 4.4em; top: 3.8em; height: 8em; }
+
+.nfc { position: absolute; width: 7em; height: 7em; }
+.front .nfc { right: 5em; top: 4.2em; }
+
+.photo {
+  position: absolute;
+  left: 5em;
+  top: 14em;
+  width: 20em;
+  height: 25em;
+  border: 0.45em solid var(--ink);
+  border-radius: 2em;
+  background: var(--paper);
+  overflow: hidden;
+  box-shadow: 0.7em 0.7em 0 var(--ink);
+}
+.photo svg { position: absolute; left: 0; bottom: 0; width: 100%; }
+
+.who { position: absolute; left: 30.5em; top: 13.4em; right: 4em; }
+
+.pill {
+  display: inline-block;
+  font-family: 'DM Mono', monospace;
+  font-weight: 500;
+  font-size: 2.2em;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  padding: 0.45em 0.8em 0.4em;
+  border: 0.2em solid var(--ink);
+  border-radius: 99em;
+  background: var(--yellow);
+}
+
+.title {
+  font-family: 'Overload', 'Archivo', sans-serif;
+  font-size: 6.4em;
+  line-height: 0.9;
+  margin-top: 0.3em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.title span { color: var(--magenta); }
+
+.name { font-weight: 900; font-size: 4.2em; line-height: 1.05; margin-top: 0.4em; letter-spacing: -0.01em; }
+.meta { font-weight: 500; font-size: 2.3em; margin-top: 0.35em; color: #3a3a3a; }
+
+.fields { display: flex; gap: 4em; margin-top: 1.6em; }
+.field b {
+  display: block;
+  font-family: 'DM Mono', monospace;
+  font-weight: 500;
+  font-size: 1.6em;
+  letter-spacing: 0.08em;
+  color: #6b6b6b;
+}
+.field span { display: block; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 2.3em; margin-top: 0.15em; }
+
+/* --- back -------------------------------------------------------------- */
+
+.back .face {
+  background-color: #fff;
+  background-image:
+    linear-gradient(#ececea 0.12em, transparent 0.12em),
+    linear-gradient(90deg, #ececea 0.12em, transparent 0.12em);
+  background-size: 5em 5em;
+  background-position: 2em 2em;
+}
+
+.key { position: absolute; left: 3em; top: 13.5em; width: 47em; transform: rotate(-9deg); }
+
+.back .logo { left: auto; right: 4.6em; top: 4.6em; height: 9.4em; }
+
+.tap {
+  position: absolute;
+  right: 4.6em;
+  top: 17.6em;
+  width: 30em;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 1.6em;
+  padding: 1.5em 1.8em;
+  background: #fff;
+  border: 0.45em solid var(--ink);
+  border-radius: 2em;
+  box-shadow: 0.6em 0.6em 0 var(--ink);
+}
+.tap .nfc { position: static; width: 5.4em; height: 5.4em; flex: none; }
+.tap p { margin: 0; font-weight: 900; font-size: 2.6em; line-height: 1.1; }
+.tap p small { display: block; font-weight: 500; font-size: 0.72em; margin-top: 0.25em; color: #3a3a3a; }
+
+.found {
+  position: absolute;
+  left: 5em;
+  top: 5.2em;
+}
+.found p, .url p {
+  margin: 0;
+  font-family: 'DM Mono', monospace;
+  font-weight: 500;
+  font-size: 1.9em;
+  line-height: 1.35;
+  color: #3a3a3a;
+  background: #fff;
+}
+
+.url { position: absolute; right: 5em; top: 31.4em; }
+.url p { font-size: 2.2em; color: var(--ink); padding: 0.1em 0.3em; }
+
+/* --- print mode: no rounded trim, bleed kept, faces on separate pages --- */
+
+.print .trim { width: 89.6em; height: 58em; border-radius: 0; overflow: visible; }
+.print .face { left: 0; top: 0; }
+.shot, .shot body { background: transparent !important; }
