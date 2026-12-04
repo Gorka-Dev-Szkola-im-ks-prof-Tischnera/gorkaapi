@@ -7,6 +7,10 @@
 // Authorization code flow with PKCE. Four moving parts: send the student to
 // /authorize, receive the code on /callback, swap it for tokens at /token,
 // then read the profile from /userinfo.
+//
+// Everything here runs on the server. CLIENT_SECRET must never reach a
+// browser, a mobile app or a public repository: anyone holding it can act as
+// your app. Settings can also come from a file, see .env.example next to this.
 
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import express from 'express';
@@ -26,7 +30,11 @@ if (!CLIENT_ID || !CLIENT_SECRET) {
 // Discovery tells us every endpoint, so nothing but the issuer is hardcoded.
 const discovery = await fetch(`${ISSUER}/.well-known/openid-configuration`).then((r) => r.json());
 
-// One pending login per browser. A real app would use a session store.
+// In-memory stores keep the example to one file. They are lost on restart and
+// not shared between processes; a real app keeps both in its session store
+// or database.
+//   pending:  state -> PKCE verifier, for logins that have not come back yet.
+//   sessions: our own cookie value -> the profile we got from /userinfo.
 const pending = new Map();
 const sessions = new Map();
 
@@ -59,15 +67,25 @@ app.get('/', (req, res) => {
   );
 });
 
+// Step 1: send the browser to the provider.
 app.get('/login', (req, res) => {
-  // PKCE: keep the verifier, send only its SHA-256 hash.
+  // PKCE: a fresh random verifier per login, kept here. Only its SHA-256 hash
+  // (the challenge) travels in the URL. At /token we must show the verifier
+  // itself, so a code stolen on the way back is useless to anyone else.
+  // GorkaAPI accepts only S256 and requires PKCE from every client.
   const verifier = randomBytes(32).toString('base64url');
   const challenge = createHash('sha256').update(verifier).digest('base64url');
+  // state: an unguessable value we check on the way back. It ties the callback
+  // to a login this server started, which stops another site from feeding
+  // the student a code of its choosing (login CSRF). Here it doubles as the
+  // key under which the verifier waits.
   const state = randomBytes(16).toString('base64url');
 
   pending.set(state, verifier);
   setTimeout(() => pending.delete(state), 10 * 60 * 1000).unref();
 
+  // redirect_uri must match one registered on the app character for
+  // character, or the provider shows an error instead of redirecting.
   const url = new URL(discovery.authorization_endpoint);
   url.search = new URLSearchParams({
     client_id: CLIENT_ID,
@@ -82,6 +100,8 @@ app.get('/login', (req, res) => {
   res.redirect(url.toString());
 });
 
+// Step 2: the provider sends the browser back here with ?code=...&state=...,
+// or with ?error=access_denied when the student pressed cancel.
 app.get('/callback', async (req, res) => {
   const { code, state, error, error_description: description } = req.query;
   if (error) {
@@ -89,6 +109,9 @@ app.get('/callback', async (req, res) => {
     return;
   }
 
+  // An unknown state means this server did not start the login (or it is
+  // older than ten minutes). Refuse it; never fall back to "accept anyway".
+  // Deleting it right away makes each state single use.
   const verifier = pending.get(state);
   if (!verifier) {
     res.status(400).send(page('<h1>Sign in failed</h1><p>Unknown or expired state.</p>'));
@@ -96,7 +119,15 @@ app.get('/callback', async (req, res) => {
   }
   pending.delete(state);
 
-  // The code is worthless without both the client secret and the verifier.
+  // Step 3: swap the code for tokens, server to server. The code is worthless
+  // without both the client secret and the verifier.
+  //
+  // The client authenticates with client_secret_basic: an Authorization:
+  // Basic header holding client_id:client_secret, each URL-encoded first as
+  // the OAuth spec requires. Every app is registered with this method
+  // (src/oidc/adapter.ts), so sending the secret as form fields instead
+  // (client_secret_post) is refused.
+  // redirect_uri is sent again and must equal the one used in step 1.
   const tokenResponse = await fetch(discovery.token_endpoint, {
     method: 'POST',
     headers: {
@@ -117,10 +148,23 @@ app.get('/callback', async (req, res) => {
     return;
   }
 
+  // tokens holds access_token (1 hour), id_token (a signed JWT about the
+  // student; verify it with the provider's /jwks before trusting it on its
+  // own) and refresh_token (for a new access_token later, without sending the
+  // student through the login again). This example only needs the profile, so
+  // it reads /userinfo once and keeps nothing else.
+  //
+  // What a real app stores: the student's `sub` as the stable key for its own
+  // user row (usernames and emails can change), and the refresh token only if
+  // it needs to call GorkaAPI again while the student is away, kept server
+  // side like a password.
+
+  // Step 4: who signed in. The claims depend on the scopes the student approved.
   const userinfo = await fetch(discovery.userinfo_endpoint, {
     headers: { authorization: `Bearer ${tokens.access_token}` },
   }).then((r) => r.json());
 
+  // From here on it is this app's own session, independent of GorkaAPI's.
   const sid = randomUUID();
   sessions.set(sid, userinfo);
   console.log('userinfo:', JSON.stringify(userinfo));

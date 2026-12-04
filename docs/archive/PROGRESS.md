@@ -39,7 +39,7 @@ One line per completed stage, with what its gate actually proved.
   verified through an overridden `compareClientSecret` so only the argon2 hash
   is ever stored.
 - **Stage 4 - developer app registration endpoints.** `POST /dev/apps` returned
-  `client_id app_e005154e41835d7e902b1ef8` with a `client_secret` and the notice
+  `client_id app_...` with a `client_secret` and the notice
   that it is shown once; the follow-up `GET /dev/apps` returned the same app
   with no secret field at all, and the database row holds
   `$argon2id$v=19$m=65536,t=3,p=4$...` with zero rows matching the plaintext.
@@ -112,7 +112,7 @@ One line per completed stage, with what its gate actually proved.
 - **Deployed to Railway.** Project `gorkaAPI`, service `gorkaapi` plus a Postgres
   plugin. The Dockerfile built, `prisma migrate deploy` applied `init` on start,
   and `/healthz` answers `200 {"status":"ok","database":"up"}` at
-  https://gorkaapi.pl — with fresh production JWKS and session secret, never
+  https://gorkaapi.pl, with fresh production JWKS and session secret, never
   the development ones. (It was first published on the generated
   `gorkaapi-production.up.railway.app` address, which no longer resolves.)
 

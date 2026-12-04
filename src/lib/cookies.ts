@@ -23,6 +23,22 @@ export const readCookie = (req: Request, name: string): string | null => {
 
 export type CookieOptions = { maxAgeMs?: number; path?: string };
 
+/*
+ * Every cookie we set ourselves goes through these two, so they all get the
+ * same flags: httpOnly (no page script could read them anyway, the CSP allows
+ * none), SameSite=Lax (sent on top-level navigations back from an app, not
+ * on cross-site POSTs), and Secure whenever env().cookieSecure is true (the
+ * default in production; see COOKIE_SECURE). These values are not signed
+ * here: anything that must not be forged, like the login session, is signed
+ * with src/lib/tokens.ts before it is stored. oidc-provider sets its own
+ * cookies with its own options (cookieOptions in src/oidc/provider.ts).
+ *
+ * Our cookie names: gorka_sid (login session, src/lib/session.ts), gorka_reg
+ * and gorka_reg_return (registration ticket and where to go afterwards,
+ * src/routes/register.ts), gorka_lang (language) and gorka_a11y
+ * (accessibility settings).
+ */
+
 export const setCookie = (res: Response, name: string, value: string, options: CookieOptions = {}): void => {
   res.cookie(name, value, {
     httpOnly: true,

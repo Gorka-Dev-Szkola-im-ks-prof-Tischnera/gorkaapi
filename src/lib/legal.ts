@@ -9,6 +9,21 @@
  *
  * `legal.ejs` renders any of these. Adding a section is a matter of adding it
  * here, in both languages, and nothing else.
+ *
+ * How to edit safely:
+ *   - Build blocks with the helpers below: p('one paragraph'), ul('item',
+ *     'item') and rows({ name, purpose, life }) for the cookie table (plus
+ *     the rarer `links` and `settings` block kinds in LegalBlock). Text is
+ *     escaped when rendered, so no HTML or markdown goes in these strings.
+ *   - Change `pl` and `en` together, section for section. tests/legal.test.ts
+ *     only checks that both languages have every document with the same
+ *     number of sections, so a sentence changed in one language alone will
+ *     not be caught.
+ *   - Bump `updated` (in both languages) whenever the meaning of a document
+ *     changes, not for typo fixes. It is shown to readers as the date of the
+ *     version they are reading.
+ *   - Section ids become URL anchors (/privacy#jakie-dane), so renaming one
+ *     breaks links to it. Ids are per language and need not match.
  */
 
 import type { Lang } from './i18n.js';
@@ -352,7 +367,7 @@ const pl: Record<LegalSlug, LegalDoc> = {
             {
               name: 'gorka_reg, gorka_reg_return',
               purpose:
-                'Prowadzą przez zakładanie konta: pierwsze pamięta, że kod z maila się zgadzał, drugie — do której aplikacji wrócić, gdy konto już istnieje.',
+                'Prowadzą przez zakładanie konta: pierwsze pamięta, że kod z maila się zgadzał, drugie: do której aplikacji wrócić, gdy konto już istnieje.',
               life: 'do 30 minut, kasowane w chwili założenia konta',
             },
           ),

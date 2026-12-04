@@ -1,9 +1,33 @@
 import { randomBytes } from 'node:crypto';
-import argon2 from 'argon2';
+import { hashClientSecret } from '../lib/client-secret.js';
 import type { OAuthClient, Student } from '@prisma/client';
 import { prisma } from '../db.js';
 import { HttpError, badRequest, forbidden, notFound } from '../lib/http.js';
 import { invalidateOriginCache } from '../lib/origins.js';
+
+/*
+ * The developer panel's model: apps (OAuth clients) that students register
+ * for their own projects. Both the HTML panel and the JSON API in
+ * src/routes/dev.ts call these functions.
+ *
+ * Who may touch an app (ownedApp below): its owner, or any ADMIN. Everyone
+ * else gets 403, and an unknown id 404. Roles are set by hand in the
+ * database; there is no UI for them.
+ *
+ * First-party apps (isFirstParty, set by hand or by scripts/seed-test-client.ts)
+ * skip the consent screen, so only an ADMIN may delete one.
+ *
+ * Secrets: generated here, returned to the caller exactly once (create and
+ * rotate), and stored only as a hash (src/lib/client-secret.ts). Rotation
+ * replaces the hash in one write, so the old secret stops working at once and
+ * there is no overlap window; the app has to be redeployed with the new one.
+ *
+ * oidc-provider does not cache clients: PrismaClientAdapter in
+ * src/oidc/adapter.ts reads oauth_clients on every lookup, so an update takes
+ * effect on the next request. Writes that can change redirect URIs call
+ * invalidateOriginCache(), because the CORS allow list (src/lib/origins.ts)
+ * is cached and built from them.
+ */
 
 export const MAX_REDIRECT_URIS = 10;
 
@@ -18,7 +42,7 @@ export type AppView = {
   createdAt: string;
 };
 
-export const toAppView = (client: OAuthClient): AppView => ({
+const toAppView = (client: OAuthClient): AppView => ({
   id: client.id,
   clientId: client.clientId,
   name: client.name,
@@ -100,7 +124,7 @@ export const createApp = async (
   const client = await prisma.oAuthClient.create({
     data: {
       clientId: generateClientId(),
-      clientSecretHash: await argon2.hash(clientSecret, { type: argon2.argon2id }),
+      clientSecretHash: hashClientSecret(clientSecret),
       name: input.name.trim(),
       logoUrl: input.logoUrl?.trim() || null,
       redirectUris,
@@ -133,7 +157,7 @@ const ownedApp = async (owner: Student, id: string): Promise<OAuthClient> => {
 /**
  * One app, for a screen that has to name what it is about to do to it.
  * Goes through `ownedApp`, so it answers 404 and 403 exactly as the routes
- * that change the app do — a confirmation page must never show somebody
+ * that change the app do: a confirmation page must never show somebody
  * else's app, however briefly.
  */
 export const getApp = async (owner: Student, id: string): Promise<AppView> =>
@@ -177,6 +201,10 @@ export const deleteApp = async (owner: Student, id: string): Promise<void> => {
     throw new HttpError(403, 'first_party', 'First-party apps can only be removed by an admin.');
   }
 
+  // The adapter never writes 'Client' rows (it throws on upsert), so this
+  // deleteMany is a safety net for any left by an older version. Tokens the
+  // app already holds stay in oidc_payloads until they expire, but stop
+  // working at once: oidc-provider cannot load the client they belong to.
   await prisma.$transaction([
     prisma.oidcPayload.deleteMany({ where: { type: 'Client', payloadId: existing.clientId } }),
     prisma.oAuthClient.delete({ where: { id: existing.id } }),
@@ -195,7 +223,7 @@ export const rotateSecret = async (
 
   const client = await prisma.oAuthClient.update({
     where: { id: existing.id },
-    data: { clientSecretHash: await argon2.hash(clientSecret, { type: argon2.argon2id }) },
+    data: { clientSecretHash: hashClientSecret(clientSecret) },
   });
 
   return { app: toAppView(client), clientSecret };

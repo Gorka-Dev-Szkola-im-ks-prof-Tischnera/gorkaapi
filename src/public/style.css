@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GorkaAPI — implementation of the house style guide (v1.0).
+   GorkaAPI: implementation of the house style guide (v1.0).
    Hand-written, no framework. Every value here traces back to the guide:
    nine locked colours, one display face per screen, ink on paper for all body
    copy, 3px ink borders with a hard offset shadow, 44px minimum control height.
@@ -138,7 +138,7 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
-/* Layer 1: paper. Graph base with a faint grid — never flat white. */
+/* Layer 1: paper. Graph base with a faint grid, never flat white. */
 body {
   margin: 0;
   min-height: 100vh;
