@@ -53,7 +53,7 @@ export const PROPOSALS = {
     audience: 'Nauczyciele i Dyrekcja',
     date: 'grudzień 2026',
     summary:
-      'Elektroniczna gazetka na szkolny korytarz: ile zostało do dzwonka, ogłoszenia i panel z telefonu. Za darmo i open source.',
+      'Elektroniczna gazetka na szkolny korytarz: ile zostało do dzwonka, ogłoszenia, Instagram i TikTok szkoły oraz panel z telefonu. Za darmo i open source.',
     active: true,
     preview: { href: 'https://reimaginedpixel.github.io/GorkaGazetkaElektroniczna', label: 'Zobacz na żywo' },
   },
