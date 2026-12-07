@@ -7,7 +7,8 @@ import { env } from '../config.js';
  *
  * Each has a short link, such as gorkaapi.pl/propozycja001 for the Górka
  * Community offer to the student council, and gorkaapi.pl/propozycja002 for
- * the Gazetka Górka offer to teachers. The files live in public/propozycje,
+ * the Gazetka Górka offer to teachers, up to gorkaapi.pl/propozycja004 for the
+ * school trailer. The files live in public/propozycje,
  * so /propozycje/<name>.pdf works too, and the cover thumbnail for the list is
  * public/propozycje/okladki/<slug>.jpg (page one of the PDF).
  *
@@ -37,6 +38,15 @@ export type Proposal = {
 };
 
 export const PROPOSALS = {
+  propozycja004: {
+    file: 'propozycja004.pdf',
+    title: 'Trailer szkoły',
+    audience: 'Dyrekcja szkoły',
+    date: 'grudzień 2026',
+    summary:
+      'Nowy film o szkole zamiast samych ujęć z drona: prawdziwe wypowiedzi uczniów i nauczycieli, lekcje i atmosfera. Trailer, wersje pionowe i spacer 360°, za darmo.',
+    active: true,
+  },
   propozycja003: {
     file: 'propozycja003.pdf',
     title: 'Karta ucznia Górka API',
