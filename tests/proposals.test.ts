@@ -40,6 +40,25 @@ describe('proposal short links', () => {
     }
   });
 
+  it.each(Object.entries(PROPOSALS))('%s says why it was made and who is behind it', (_slug, p) => {
+    expect(p.why.trim().length).toBeGreaterThan(20);
+    expect(p.people.length).toBeGreaterThan(0);
+    for (const person of p.people) {
+      expect(person.role.trim()).not.toBe('');
+      expect(person.who.trim()).not.toBe('');
+    }
+  });
+
+  it('shows the reason and the people of every active proposal on the list', async () => {
+    const html = await (await fetch(`${server.url}/propozycje`)).text();
+    for (const p of activeProposals()) {
+      expect(html).toContain(p.why);
+      for (const person of p.people) {
+        expect(html).toContain(`<span class="k">${person.role}</span><span class="v">${person.who}</span>`);
+      }
+    }
+  });
+
   it.each(['/propozycje', '/propozycje/'])('%s lists every active proposal with its cover and links', async (path) => {
     const res = await fetch(`${server.url}${path}`, { redirect: 'manual' });
     expect(res.status).toBe(200);

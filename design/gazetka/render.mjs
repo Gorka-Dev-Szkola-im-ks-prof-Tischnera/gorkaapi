@@ -7,7 +7,7 @@
 // server serves this folder, so fonts, screenshots and the QR load locally.
 //
 // Writes:
-//   src/public/propozycje/propozycja002.pdf          the proposal, A4, 3 pages
+//   src/public/propozycje/propozycja002.pdf          the proposal, A4, 4 pages
 //   src/public/propozycje/okladki/propozycja002.jpg  cover thumbnail, 640 px wide
 
 import { createReadStream, existsSync, statSync } from 'node:fs';

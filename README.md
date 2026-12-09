@@ -247,7 +247,11 @@ src/
   docs/samples/         code samples shown on /docs
   brand/                sign-in button kit and agent SKILL.md files, served at /brand
   types/                hand-written types for oidc-provider and ejs
-design/karta-ucznia/    sources for the student card proposal at /propozycja003
+design/                 sources of the PDF proposals, one folder each:
+  gorka-community/      /propozycja001, Górka Community
+  gazetka/              /propozycja002, Gazetka Górka (announcement screen)
+  karta-ucznia/         /propozycja003, student card
+  trailer-szkoly/       /propozycja004, school trailer
 docs/                   ARCHITECTURE.md, FEATURES.md, DEPLOYING.md, images/, archive/
 examples/test-client/   reference client app on port 3001
 tests/                  Vitest suites
@@ -256,7 +260,7 @@ tests/                  Vitest suites
 New to the code? [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) follows one
 sign-in through the files that handle each step. Routes that are easy to miss:
 `/brand/*` (button CSS, logos, a zip of the agent skills) and `/propozycje`
-with `/propozycja001` to `/propozycja003` (PDF proposals for other school
+with `/propozycja001` to `/propozycja004` (PDF proposals for other school
 projects, `src/routes/proposals.ts`).
 
 The production instance runs on Railway from the `Dockerfile`. Deploy notes
@@ -295,7 +299,7 @@ Want to join Górka Dev? Open an issue with the label `dołączam`.
 ## License
 
 Code: [MIT](LICENSE), ReimaginedPixel and contributors 2026. Archivo and
-DM Mono in `src/public/fonts/` are under the SIL Open Font License 1.1 and
-Overload is CC0. The 3D sticker images in `src/public/img/` and the school
-photo in `design/karta-ucznia/` are not covered by the MIT license; ask the
-maintainers before reusing them.
+DM Mono in `src/public/fonts/` and the fonts in `design/*/fonts/` are under
+the SIL Open Font License 1.1 and Overload is CC0. The 3D sticker images in
+`src/public/img/` and the school photo in `design/karta-ucznia/` are not
+covered by the MIT license; ask the maintainers before reusing them.

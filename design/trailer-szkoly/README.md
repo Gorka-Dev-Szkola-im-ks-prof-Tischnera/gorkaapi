@@ -6,7 +6,7 @@ Nothing here is served; `render.mjs` writes the PDF into `src/public/propozycje`
 
 | File | What it is |
 | --- | --- |
-| `propozycja004.html` | The proposal, A4, 4 pages |
+| `propozycja004.html` | The proposal, A4, 5 pages |
 | `qr.svg` | QR code to `https://gorkaapi.pl/propozycja004` |
 | `qr.mjs` | Small QR encoder that made `qr.svg` (no dependencies) |
 | `render.mjs` | Renders the PDF with Playwright Chromium |

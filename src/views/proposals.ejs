@@ -1,6 +1,7 @@
 <%# The list of active proposals at /propozycje. The data is PROPOSALS in   %>
 <%# src/routes/proposals.ts; covers are page one of each PDF. Polish only:   %>
-<%# the proposals themselves are written for the school in Polish.          %>
+<%# the proposals themselves are written for the school in Polish. Each card %>
+<%# says why the proposal was made and who is behind it (role and name).    %>
 <%- include('partials/head', {
   title: 'Propozycje',
   description: 'Propozycje projektów Górka API dla szkoły: PDF-y do przeczytania i podglądy.',
@@ -39,6 +40,18 @@
         </div>
         <h2><%= p.title %></h2>
         <p class="hint"><%= p.summary %></p>
+        <div class="proposal__about">
+          <p class="kicker">Dlaczego powstała</p>
+          <p class="hint"><%= p.why %></p>
+        </div>
+        <div class="proposal__about">
+          <p class="kicker">Kto</p>
+          <ul class="facts">
+            <% p.people.forEach(function (person) { %>
+              <li><span class="k"><%= person.role %></span><span class="v"><%= person.who %></span></li>
+            <% }); %>
+          </ul>
+        </div>
         <div class="btn-row">
           <a class="btn-secondary" href="/<%= p.slug %>">Otwórz PDF</a>
           <% if (p.preview) { %>

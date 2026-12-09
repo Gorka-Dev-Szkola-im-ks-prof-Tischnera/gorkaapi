@@ -7,8 +7,8 @@ management. Nothing here is served; `render.mjs` writes the outputs into
 | File | What it is |
 | --- | --- |
 | `karta.html`, `karta.css` | The card, front and back. 1em = 1 mm, real size: ISO ID-1 (CR80), 85.6 x 54 mm, corner radius 3.18 mm, 2 mm bleed |
-| `propozycja003.html` | The proposal, A4, 3 pages |
-| `cover.jpg` | Cover photo, the same one as propozycja001 |
+| `propozycja003.html` | The proposal, A4, 4 pages |
+| `cover.jpg` | Cover photo, also used by propozycja001 and propozycja004 |
 | `qr.svg` | QR code to `https://gorkaapi.pl/propozycja003/karta` |
 | `render.mjs` | Renders everything below with Playwright Chromium |
 

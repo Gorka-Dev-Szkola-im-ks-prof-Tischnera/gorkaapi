@@ -92,6 +92,27 @@
   .end .c { display: grid; grid-template-columns: auto auto; gap: 1mm 4mm; font-size: 8.5pt; }
   .end .c span { color: var(--night-mut); }
   .end .c b { color: var(--amber); }
+
+  /* ── strona 2: kto i dlaczego ── */
+  .team { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-top: 7mm; }
+  .rc { background: #FBFAF6; border: 1px solid var(--line); display: flex; flex-direction: column; }
+  .rc .top { background: var(--green); color: var(--paper); padding: 3.4mm 4.4mm; display: flex; align-items: center; gap: 2.4mm; font-size: 7.5pt; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+  .rc .top i { width: 2.2mm; height: 2.2mm; background: var(--amber); flex: none; }
+  .rc .body { padding: 5.5mm 4.4mm 4.6mm; display: flex; flex-direction: column; gap: 4.5mm; flex: 1; }
+  .person { display: flex; align-items: center; gap: 3.4mm; }
+  .av { width: 12mm; height: 12mm; display: grid; place-items: center; flex: none; font-weight: 900; font-size: 11pt; letter-spacing: 0.02em; color: var(--ink); }
+  .person b { display: block; font-size: 13pt; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
+  .person small { display: block; font-size: 8.5pt; color: var(--mut); margin-top: 0.6mm; }
+  .rc .does { margin-top: auto; padding-top: 3.8mm; border-top: 1px solid var(--soft); font-size: 9.2pt; color: #34322D; line-height: 1.42; }
+  .why { position: relative; margin-top: 3mm; background: var(--night); color: #EEEBE3; padding: 11mm 12mm 10mm 28mm; }
+  .why > svg { position: absolute; left: 9mm; top: 10.5mm; width: 12mm; height: 12mm; color: var(--amber); }
+  .why p { font-size: 16.5pt; line-height: 1.4; letter-spacing: -0.005em; }
+  .why p + p { margin-top: 3mm; }
+  .why .sign { margin-top: 6mm; font-size: 7.5pt; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--night-mut); }
+  .users { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 3mm; }
+  .users .card { border-top: 1.4mm solid var(--line); padding: 4mm 4mm 4.2mm; }
+  .users .card h3 { font-size: 10.5pt; }
+  .users .card p { font-size: 8.8pt; margin-top: 1.6mm; }
 </style>
 </head>
 <body>
@@ -126,7 +147,46 @@
   </div>
 </section>
 
-<!-- 2. co pokazuje ekran -->
+<!-- 2. kto i dlaczego -->
+<section class="page">
+  <div class="pad">
+    <div class="kicker">Skąd ta propozycja</div>
+    <h2>Pomysł nauczyciela, aplikacja ucznia.</h2>
+    <p class="lead">Gazetkę zaproponował pan Piotr Wąchala, nauczyciel. Aplikację na ekran zrobiłem ja.</p>
+    <div class="team">
+      <div class="rc">
+        <div class="top"><i></i>Pomysł</div>
+        <div class="body">
+          <div class="person"><span class="av" style="background:var(--break)">PW</span><div><b>Piotr Wąchala</b><small>nauczyciel</small></div></div>
+          <p class="does">Zaproponował ekran z ogłoszeniami na szkolnym korytarzu.</p>
+        </div>
+      </div>
+      <div class="rc">
+        <div class="top"><i></i>Robi</div>
+        <div class="body">
+          <div class="person"><span class="av" style="background:var(--lesson)">KK</span><div><b>Konrad Kukuła</b><small>uczeń Technikum Programistycznego</small></div></div>
+          <p class="does">Aplikacja, instalacja i pomoc przy montażu. Za&nbsp;darmo.</p>
+        </div>
+      </div>
+    </div>
+    <div class="kicker" style="margin-top:9mm">Dlaczego powstała</div>
+    <div class="why">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6.5C6.6 7.6 4.5 10.3 4.5 13.8V18h5.6v-5.6H7.2c.2-2 1.5-3.4 3.4-4.1zM19.5 6.5c-3.4 1.1-5.5 3.8-5.5 7.3V18h5.6v-5.6h-2.9c.2-2 1.5-3.4 3.4-4.1z" fill="currentColor"/></svg>
+      <p>Pan Piotr Wąchala zaproponował telewizor na korytarzu, na którym pan Dyrektor i&nbsp;nauczyciele mogą wyświetlać ogłoszenia.</p>
+      <p>Gazetka Górka to gotowa aplikacja na taki ekran.</p>
+      <div class="sign">Konrad Kukuła</div>
+    </div>
+    <div class="kicker" style="margin-top:9mm">Kto korzysta z ekranu</div>
+    <div class="users">
+      <div class="card" style="border-top-color:var(--alarm)"><h3>Pan Dyrektor</h3><p>Ogłoszenia dla całej szkoły. Pilne jednym kliknięciem na cały ekran.</p></div>
+      <div class="card" style="border-top-color:var(--lesson)"><h3>Nauczyciele i Samorząd</h3><p>Ogłoszenia i wydarzenia wpisane z telefonu, bez instalowania czegokolwiek.</p></div>
+      <div class="card" style="border-top-color:var(--long)"><h3>Uczniowie</h3><p>Ile zostało do dzwonka, numerek i ogłoszenia, widoczne na każdej przerwie.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Gazetka Górka · propozycja dla nauczycieli i dyrekcji</span><span>gorkaapi.pl/propozycja002 · 2 / 4</span></div>
+</section>
+
+<!-- 3. co pokazuje ekran -->
 <section class="page">
   <div class="pad">
     <div class="kicker">W skrócie</div>
@@ -156,10 +216,10 @@
       <div class="card"><h3>Otwarty kod</h3><p>Cały kod jest na GitHubie. Inni uczniowie mogą go rozwijać na lekcjach.</p></div>
     </div>
   </div>
-  <div class="foot"><span>Gazetka Górka · propozycja dla nauczycieli i dyrekcji</span><span>gorkaapi.pl/propozycja002 · 2 / 3</span></div>
+  <div class="foot"><span>Gazetka Górka · propozycja dla nauczycieli i dyrekcji</span><span>gorkaapi.pl/propozycja002 · 3 / 4</span></div>
 </section>
 
-<!-- 3. panel, co dostaje szkoła, czego potrzeba -->
+<!-- 4. panel, co dostaje szkoła, czego potrzeba -->
 <section class="page">
   <div class="pad">
     <div class="kicker">Panel z telefonu</div>
@@ -188,7 +248,7 @@
       <div class="c"><span>Discord</span><b>reimaginedpixel</b><span>Portfolio</span><b><a href="https://konradkukula.dev">konradkukula.dev</a></b><span>Podgląd</span><b><a href="https://reimaginedpixel.github.io/GorkaGazetkaElektroniczna/">reimaginedpixel.github.io</a></b></div>
     </div>
   </div>
-  <div class="foot"><span>Gazetka Górka · propozycja dla nauczycieli i dyrekcji</span><span>gorkaapi.pl/propozycja002 · 3 / 3</span></div>
+  <div class="foot"><span>Gazetka Górka · propozycja dla nauczycieli i dyrekcji</span><span>gorkaapi.pl/propozycja002 · 4 / 4</span></div>
 </section>
 
 </body>
