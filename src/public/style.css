@@ -3132,6 +3132,19 @@ h3:hover .docs__anchor,
   flex: 1;
 }
 
+/* "Dlaczego powstała" and "Kto": a kicker over a sentence or a facts list.
+   The rule under "Kto" keeps it from reading as the first role. */
+.proposal__about {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.proposal__about .facts {
+  border-top: 2px dashed rgba(17, 17, 17, 0.25);
+  padding-top: 8px;
+}
+
 .proposal__url {
   margin: auto 0 0;
   color: var(--ink);

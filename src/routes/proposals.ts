@@ -23,9 +23,16 @@ import { env } from '../config.js';
  *
  * `active: false` keeps the short link working but takes the proposal off the
  * list.
+ *
+ * `why` (why the proposal was made) and `people` (who proposes it, who does
+ * the work, who confirms it) show on the list. Each PDF repeats them on its
+ * second page, "Kto i dlaczego"; the sources are in design/, so change both
+ * together.
  */
 
 const here = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
+
+export type ProposalPerson = { role: string; who: string };
 
 export type Proposal = {
   file: string;
@@ -33,6 +40,8 @@ export type Proposal = {
   audience: string;
   date: string;
   summary: string;
+  why: string;
+  people: readonly ProposalPerson[];
   active: boolean;
   preview?: { href: string; label: string };
 };
@@ -45,6 +54,12 @@ export const PROPOSALS = {
     date: 'grudzień 2026',
     summary:
       'Nowy film o szkole zamiast samych ujęć z drona: prawdziwe wypowiedzi uczniów i nauczycieli, lekcje i atmosfera. Trailer, wersje pionowe i spacer 360°, za darmo.',
+    why: 'Prośba o film, który dobrze wprowadza do szkoły: prawdziwe lekcje i wypowiedzi nauczycieli, a nie tylko ujęcia z drona.',
+    people: [
+      { role: 'Robią', who: 'Konrad Kukuła, Sebastian\u00a0M. i\u00a0Veronika\u00a0K.\u00a0(3T)' },
+      { role: 'Opiekun i pomoc', who: 'Wojciech Mierzwa, nauczyciel (proponowany)' },
+      { role: 'Potwierdza', who: 'Dyrektor szkoły' },
+    ],
     active: true,
   },
   propozycja003: {
@@ -54,6 +69,11 @@ export const PROPOSALS = {
     date: 'grudzień 2026',
     summary:
       'Wielorazowe karty NFC do drzwi i sal w barwach Górka API, każda z numerem seryjnym. Projekt i pliki do druku za darmo.',
+    why: 'Szkoła chce wprowadzić system kart, o czym Konrad usłyszał od pana Waldemara Węglarza. Zamiast przepłacać za gotowe rozwiązania, może zaprojektować kartę albo zaproponować cały system.',
+    people: [
+      { role: 'Proponuje i robi', who: 'Konrad Kukuła' },
+      { role: 'Potwierdzają', who: 'Waldemar Węglarz i\u00a0Dyrektor szkoły' },
+    ],
     active: true,
     preview: { href: '/propozycja003/karta', label: 'Karta w 3D' },
   },
@@ -64,6 +84,11 @@ export const PROPOSALS = {
     date: 'grudzień 2026',
     summary:
       'Elektroniczna gazetka na szkolny korytarz: ile zostało do dzwonka, ogłoszenia, Instagram i TikTok szkoły oraz panel z telefonu. Za darmo i open source.',
+    why: 'Telewizor na korytarzu, na którym pan Dyrektor i nauczyciele wyświetlają ogłoszenia. Pomysł zgłosił nauczyciel, pan Piotr Wąchala.',
+    people: [
+      { role: 'Pomysł', who: 'Piotr Wąchala, nauczyciel' },
+      { role: 'Robi', who: 'Konrad Kukuła' },
+    ],
     active: true,
     preview: { href: 'https://reimaginedpixel.github.io/GorkaGazetkaElektroniczna', label: 'Zobacz na żywo' },
   },
@@ -74,6 +99,11 @@ export const PROPOSALS = {
     date: 'listopad 2026',
     summary:
       'Darmowe miejsce w sieci na projekty uczniów i nowy adres dla skrzynki pomysłów Samorządu.',
+    why: 'Dużo osób robi projekty, ale mało kto je publikuje, a szkoła jest mało ze sobą połączona. Tu można dzielić się notatkami i poznawać ludzi ze szkoły.',
+    people: [
+      { role: 'Proponuje i robi', who: 'Konrad Kukuła' },
+      { role: 'Potwierdza', who: 'Dyrektor szkoły' },
+    ],
     active: true,
   },
 } as const satisfies Record<string, Proposal>;

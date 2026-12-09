@@ -117,6 +117,28 @@
 
   .foot { position: absolute; left: 18mm; right: 18mm; bottom: 9mm; padding-top: 3mm; border-top: .3mm solid #e4e2ea; display: flex; justify-content: space-between; font-size: 7.5pt; color: #6a6580; }
   .foot b { color: #1b1530; font-weight: 900; }
+
+  /* who and why (page 2) */
+  .kd .sec.muted { margin-top: 9mm; }
+  .team { display: grid; gap: 4.5mm; margin-top: 6mm; align-items: stretch; }
+  .team.c2 { grid-template-columns: 1fr 1fr; }
+  .rc { border: .3mm solid #e4e2ea; border-radius: 3.5mm; overflow: hidden; display: flex; flex-direction: column; }
+  .rc .top { background: #2a1760; color: #fff; padding: 4mm 5mm; display: flex; align-items: center; gap: 2.5mm; }
+  .rc .top svg { width: 5.2mm; height: 5.2mm; color: #ffc93c; flex: none; }
+  .rc .top span { font-family: 'DM Mono', monospace; font-size: 7.8pt; letter-spacing: .16em; text-transform: uppercase; }
+  .rc .body { padding: 5.5mm 5mm 5mm; display: flex; flex-direction: column; gap: 4.5mm; flex: 1; }
+  .person { display: flex; align-items: center; gap: 3.2mm; }
+  .av { width: 12mm; height: 12mm; border-radius: 50%; display: grid; place-items: center; flex: none; font-weight: 900; font-size: 10.5pt; letter-spacing: .02em; color: #1b1530; }
+  .av svg { width: 5.6mm; height: 5.6mm; }
+  .av.pink { background: #ffe3f6; } .av.cyan { background: #dff7ff; } .av.lime { background: #eaf8d6; } .av.yellow { background: #fff2cc; } .av.purple { background: #efe3ff; }
+  .person b { display: block; font-size: 12pt; font-weight: 900; line-height: 1.2; }
+  .person small { display: block; font-size: 8.5pt; color: #6a6580; margin-top: .6mm; line-height: 1.3; }
+  .rc .does { margin-top: auto; padding-top: 4mm; border-top: .3mm dashed #e4e2ea; font-size: 9.5pt; line-height: 1.45; color: #3d3852; }
+  .why { position: relative; margin-top: 3mm; background: #eaf4ec; border: .3mm solid #d3e8d8; border-radius: 3.5mm; padding: 11mm 12mm 10mm 28mm; }
+  .why > svg { position: absolute; left: 9mm; top: 10.5mm; width: 12mm; height: 12mm; color: #2f9e55; }
+  .why p { font-size: 16.5pt; line-height: 1.42; color: #1b1530; }
+  .why p + p { margin-top: 3mm; }
+  .why .sign { margin-top: 6mm; font-family: 'DM Mono', monospace; font-size: 7.8pt; letter-spacing: .14em; text-transform: uppercase; color: #6a6580; }
 </style>
 </head>
 <body>
@@ -131,6 +153,8 @@
     <symbol id="i-file" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></g></symbol>
     <symbol id="i-nfc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 9.2a5.5 5.5 0 0 1 0 5.6"/><path d="M8.6 6.6a10 10 0 0 1 0 10.8"/><path d="M12.2 4a14.5 14.5 0 0 1 0 16"/><path d="M15.8 1.6a19 19 0 0 1 0 20.8"/></g></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16.2 9.5"/></g></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M10 6.5C6.6 7.6 4.5 10.3 4.5 13.8V18h5.6v-5.6H7.2c.2-2 1.5-3.4 3.4-4.1zM19.5 6.5c-3.4 1.1-5.5 3.8-5.5 7.3V18h5.6v-5.6h-2.9c.2-2 1.5-3.4 3.4-4.1z" fill="currentColor"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
   </defs>
 </svg>
@@ -169,7 +193,43 @@
   </div>
 </section>
 
-<!-- ============ PAGE 2: idea + design ============ -->
+<!-- ============ PAGE 2: who and why ============ -->
+<section class="page kd">
+  <div class="inner">
+    <div class="sec">Skąd ta propozycja</div>
+    <h2>Kto i dlaczego</h2>
+    <p>Kartę projektuję ja, a propozycję potwierdzają pan Waldemar Węglarz i pan&nbsp;Dyrektor.</p>
+
+    <div class="team c2">
+      <div class="rc">
+        <div class="top"><svg><use href="#i-card"/></svg><span>Proponuje i robi</span></div>
+        <div class="body">
+          <div class="person"><span class="av pink">KK</span><div><b>Konrad Kukuła</b><small>uczeń Technikum Programistycznego</small></div></div>
+          <p class="does">Projekt karty, pliki do druku i poprawki. Mogę też zaproponować cały system kart.</p>
+        </div>
+      </div>
+      <div class="rc">
+        <div class="top"><svg><use href="#i-check"/></svg><span>Potwierdzają</span></div>
+        <div class="body">
+          <div class="person"><span class="av yellow">WW</span><div><b>Waldemar Węglarz</b><small>od niego wiem o planie kart</small></div></div>
+          <div class="person"><span class="av purple"><svg><use href="#i-check"/></svg></span><div><b>Dyrektor szkoły</b></div></div>
+          <p class="does">Zgoda na wzór karty.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec muted">Dlaczego powstała</div>
+    <div class="why">
+      <svg><use href="#i-quote"/></svg>
+      <p>Usłyszałem, że szkoła chce wprowadzić system kart. O planie opowiedział mi pan&nbsp;Waldemar&nbsp;Węglarz.</p>
+      <p>Chciałbym w tym pomóc: zaprojektować kartę albo zaproponować cały system, zamiast przepłacać za gotowe rozwiązania. Mogę też zrobić sam projekt&nbsp;karty.</p>
+      <div class="sign">Konrad Kukuła</div>
+    </div>
+  </div>
+  <div class="foot"><span><b>Górka API</b> · karta ucznia, propozycja dla Dyrekcji</span><span>gorkaapi.pl/propozycja003</span></div>
+</section>
+
+<!-- ============ PAGE 3: idea + design ============ -->
 <section class="page">
   <div class="inner">
     <div class="sec">W skrócie</div>
@@ -218,7 +278,7 @@
   <div class="foot"><span><b>Górka API</b> · karta ucznia, propozycja dla Dyrekcji</span><span>gorkaapi.pl/propozycja003</span></div>
 </section>
 
-<!-- ============ PAGE 3: offer + tips + contact ============ -->
+<!-- ============ PAGE 4: offer + tips + contact ============ -->
 <section class="page">
   <div class="inner">
     <div class="sec">Propozycja</div>

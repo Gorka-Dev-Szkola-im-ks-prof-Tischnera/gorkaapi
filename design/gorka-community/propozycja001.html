@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Górka Community: propozycja dla Samorządu</title>
+<style>
+  /* Pages 1 and 3 rebuild the first version of this PDF, which had no source:
+     font sizes, spacing and positions (the odd millimetres too) are measured
+     from it, so the rebuilt pages match it. Page 2 is new.
+
+     Inter, variable (wght + opsz). Text uses the default text cut (opsz 14),
+     headings the display cut (opsz 32), as in the first version. The slight
+     letter-spacing on body matches that version's text widths. */
+  @font-face { font-family: 'Inter'; font-weight: 100 900; src: url(fonts/inter-latin-ext-opsz-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+  @font-face { font-family: 'Inter'; font-weight: 100 900; src: url(fonts/inter-latin-opsz-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    --navy: #241651;
+    --green: #1d7f45;
+    --gray: #566070;
+    --text: #172033;
+    --mint: #e5f2ea;
+    --sand: #f7f5f0;
+    --line: #e1ddd3;
+    --amber: #e8a33d;
+    --violet: #6a2fd6;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-weight: 400;
+    font-optical-sizing: none;
+    letter-spacing: .003em;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .page { position: relative; width: 210mm; height: 297mm; overflow: hidden; break-after: page; }
+  .page:last-child { break-after: auto; }
+
+  /* ---------- cover ---------- */
+  /* The photo already fades into navy at its bottom edge, so it needs no
+     gradient on top. It sits 5 mm above the page edge, as in the first version. */
+  .cover-top {
+    position: absolute; inset: 0 0 auto 0; height: 223mm;
+    background: var(--navy) url('../karta-ucznia/cover.jpg') center -5mm / 100% auto no-repeat;
+  }
+  .cover-text { position: absolute; z-index: 3; left: 18mm; right: 18mm; top: 100.2mm; color: #fff; }
+  .eyebrow { font-weight: 700; font-size: 8.5pt; letter-spacing: .13em; font-kerning: normal; color: var(--amber); text-transform: uppercase; }
+  .cover-text h1 { font-weight: 800; font-size: 46pt; line-height: .98; letter-spacing: -.032em; margin: 3.5mm 0 0; font-variation-settings: 'opsz' 32; }
+  .cover-text .lead { font-size: 13pt; line-height: 18.75pt; margin: 6mm 0 0; max-width: 145mm; color: #d7deeb; }
+  .chips { display: flex; gap: 2.1mm; margin-top: 7.3mm; }
+  .chip { display: inline-flex; align-items: center; gap: 2.1mm; font-size: 8.7pt; font-weight: 500; padding: 1.37mm 3.2mm 2.28mm 2.7mm; border: .3mm solid #586275; border-radius: 99mm; color: #eef2f9; }
+  .chip svg { width: 3.4mm; height: 3.4mm; color: var(--amber); position: relative; top: .45mm; }
+
+  .cover-info { position: absolute; left: 0; right: 0; bottom: 0; height: 74mm; background: #fff; padding: 10.4mm 18mm 0; display: flex; gap: 10mm; }
+  .facts { flex: 1; display: grid; grid-template-columns: 30.4mm 1fr; row-gap: 1.5mm; align-content: start; align-items: center; font-size: 9.6pt; line-height: 15pt; margin: 0; padding-top: .3mm; }
+  .facts dt { display: flex; align-items: center; gap: 2.4mm; color: var(--gray); }
+  .facts dt svg { width: 3.6mm; height: 3.6mm; color: var(--green); flex: none; }
+  /* the extra space under each value sets the label a little lower, as in the first version */
+  .facts dd { margin: 0; padding-bottom: 3mm; font-weight: 600; color: var(--navy); }
+  .logos { width: 58mm; flex: none; display: flex; flex-direction: column; align-items: center; gap: 2.9mm; }
+  .logos .gg { width: 100%; height: 34mm; background: var(--navy); border-radius: 3mm; display: grid; place-items: center; }
+  .logos .gg img { width: 29.4mm; display: block; }
+  .logos .gapi { width: 44mm; height: 16.35mm; display: block; }
+
+  /* ---------- inner pages ---------- */
+  .inner { padding: 17.1mm 18mm 0; }
+  .sec { font-weight: 700; font-size: 8pt; letter-spacing: .12em; font-kerning: normal; color: var(--green); text-transform: uppercase; margin: 0 0 2.5mm; }
+  .sec.muted { color: var(--gray); margin-top: 4.7mm; }
+  h2 { font-weight: 800; font-size: 21pt; letter-spacing: -.025em; color: var(--navy); margin: 0 0 2.7mm; font-variation-settings: 'opsz' 32; }
+  p { margin: 0; }
+  b { font-weight: 600; }
+  .lead { font-size: 11pt; line-height: 1.5; color: var(--gray); max-width: 165mm; }
+
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 3.8mm; margin-top: 4.43mm; }
+  .box { border-radius: 3.5mm; padding: 4.67mm 5.5mm 5.2mm; }
+  .box.mint { background: var(--mint); }
+  .box.sand { background: var(--sand); }
+  .box h3 { display: flex; align-items: center; gap: 1.8mm; font-size: 12pt; font-weight: 700; color: var(--navy); margin: 0 0 1.4mm; font-variation-settings: 'opsz' 32; letter-spacing: -.01em; }
+  .box h3 svg { width: 4mm; height: 4mm; color: var(--navy); }
+  .box p { font-size: 9.8pt; line-height: 1.5; }
+
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 3.8mm; margin-top: 3mm; }
+  .proj { border: .3mm solid var(--line); border-radius: 3.5mm; overflow: hidden; }
+  .proj .art { height: 32.2mm; display: grid; place-items: center; border-bottom: .3mm solid var(--line); }
+  .proj .art.night { background: var(--navy); }
+  .proj .art .gg { height: 28.6mm; display: block; }
+  .proj .art .gapi { width: 56mm; display: block; }
+  .proj .cap { padding: 4.53mm 5mm 5mm; }
+  .tag { font-weight: 700; font-size: 7.4pt; letter-spacing: .1em; font-kerning: normal; color: var(--green); text-transform: uppercase; }
+  .proj h4 { font-weight: 700; font-size: 14pt; color: var(--navy); margin: 1.8mm 0 2mm; letter-spacing: -.014em; font-variation-settings: 'opsz' 32; }
+  .proj p { font-size: 9pt; line-height: 1.5; }
+
+  .offer { background: var(--mint); border-left: 1.1mm solid var(--green); border-radius: 0 3.5mm 3.5mm 0; padding: 3.93mm 6mm 5.2mm 4.7mm; margin-top: 2.9mm; }
+  .offer p { font-size: 9.8pt; line-height: 1.5; }
+  .big-url { font-weight: 800; font-size: 17pt; color: var(--navy); margin: 2.1mm 0 3.9mm; letter-spacing: -.017em; font-variation-settings: 'opsz' 32; }
+  ul.ticks { list-style: none; padding: 0; margin: 0; }
+  ul.ticks li { position: relative; padding-left: 4.2mm; font-size: 9.8pt; line-height: 1.5; margin-top: 1.3mm; }
+  ul.ticks li:first-child { margin-top: 0; }
+  ul.ticks li::before { content: ''; position: absolute; left: 0; top: 1.7mm; width: 1.8mm; height: 1.8mm; border-radius: 50%; background: var(--green); }
+
+  .contact { display: grid; grid-template-columns: 1fr 1fr; gap: 3.8mm; margin-top: 3.2mm; }
+  .contact .card { display: flex; align-items: center; gap: 2.8mm; padding: 5.5mm 5.5mm; border: .3mm solid var(--line); border-radius: 3.5mm; }
+  .ic { width: 7.8mm; height: 7.8mm; border-radius: 2mm; background: var(--mint); display: grid; place-items: center; flex: none; }
+  .ic svg { width: 4mm; height: 4mm; color: var(--gray); }
+  .contact b { display: block; font-size: 10.5pt; font-weight: 600; color: var(--navy); }
+  .contact small { display: block; font-size: 8.4pt; color: var(--gray); margin-top: 1.4mm; }
+
+  .bye { text-align: center; margin-top: 5.86mm; }
+  .bye .hi { font-weight: 800; font-size: 18pt; color: var(--violet); letter-spacing: 0; font-variation-settings: 'opsz' 32; }
+  /* the heart is a little wider than tall, and the space after it keeps the
+     line centred where it was in the first version */
+  .bye .hi svg { width: 4mm; height: 3.7mm; vertical-align: .12mm; margin: 0 2.9mm 0 .5mm; }
+  .bye p { font-size: 9pt; font-weight: 500; color: var(--gray); margin-top: 2.4mm; }
+
+  .foot { position: absolute; left: 18mm; right: 18mm; bottom: 9.65mm; padding-top: 2.61mm; border-top: .3mm solid var(--line); display: flex; justify-content: space-between; font-size: 7.6pt; color: var(--gray); }
+  .foot b { color: var(--navy); font-weight: 600; }
+
+  /* who and why (page 2) */
+  .kd .sec.muted { margin-top: 9mm; }
+  .team { display: grid; grid-template-columns: 1fr 1fr; gap: 3.8mm; margin-top: 6mm; align-items: stretch; }
+  .rc { border: .3mm solid var(--line); border-radius: 3.5mm; overflow: hidden; display: flex; flex-direction: column; }
+  .rc .top { background: var(--mint); padding: 3.8mm 5.2mm; display: flex; align-items: center; gap: 2.2mm; }
+  .rc .top svg { width: 4.2mm; height: 4.2mm; color: var(--green); flex: none; }
+  .rc .top span { font-weight: 700; font-size: 7.4pt; letter-spacing: .1em; color: var(--green); text-transform: uppercase; }
+  .rc .body { padding: 5.4mm 5.2mm 5.2mm; display: flex; flex-direction: column; gap: 4.5mm; flex: 1; }
+  .person { display: flex; align-items: center; gap: 3.4mm; }
+  .av { width: 12mm; height: 12mm; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; flex: none; font-weight: 700; font-size: 10.5pt; letter-spacing: .02em; }
+  .av svg { width: 5.6mm; height: 5.6mm; }
+  .person b { display: block; font-weight: 700; font-size: 13pt; color: var(--navy); letter-spacing: -.01em; line-height: 1.2; font-variation-settings: 'opsz' 32; }
+  .person small { display: block; font-size: 8.5pt; color: var(--gray); margin-top: .6mm; }
+  .rc .does { margin-top: auto; padding-top: 4mm; border-top: .3mm dashed var(--line); font-size: 9.5pt; line-height: 1.5; }
+  .why { position: relative; margin-top: 3mm; background: var(--mint); border-left: 1.1mm solid var(--green); border-radius: 0 3.5mm 3.5mm 0; padding: 10mm 12mm 9.5mm 27mm; }
+  .why > svg { position: absolute; left: 9mm; top: 10mm; width: 11mm; height: 11mm; color: var(--green); }
+  .why p { font-weight: 500; font-size: 15.5pt; line-height: 1.45; color: var(--navy); letter-spacing: -.01em; font-variation-settings: 'opsz' 24; }
+  .why p + p { margin-top: 3mm; }
+  .why .sign { margin-top: 5.5mm; font-weight: 700; font-size: 7.4pt; letter-spacing: .1em; text-transform: uppercase; color: var(--gray); }
+  .gains { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.8mm; margin-top: 3mm; }
+  .gain { border: .3mm solid var(--line); border-radius: 3.5mm; padding: 5mm 5mm 5.2mm; }
+  .gain .ic { margin-bottom: 3.6mm; }
+  .gain .ic svg { color: var(--green); }
+  .gain b { display: block; font-weight: 700; font-size: 11.5pt; color: var(--navy); letter-spacing: -.01em; font-variation-settings: 'opsz' 32; }
+  .gain p { font-size: 9pt; line-height: 1.5; margin-top: 1.6mm; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/></g></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></g></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></g></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/></g></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 8H7M17 12H7"/></g></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></g></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4M6 8l-4 4 4 4M14.5 4l-5 16"/></g></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65M22 12.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></g></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g></symbol>
+    <symbol id="i-msgs" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/></g></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M22 13a18 18 0 0 1-20 0M12 12h.01"/></g></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24" preserveAspectRatio="none"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-notes" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></g></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></g></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M10 6.5C6.6 7.6 4.5 10.3 4.5 13.8V18h5.6v-5.6H7.2c.2-2 1.5-3.4 3.4-4.1zM19.5 6.5c-3.4 1.1-5.5 3.8-5.5 7.3V18h5.6v-5.6h-2.9c.2-2 1.5-3.4 3.4-4.1z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<!-- ============ PAGE 1: cover ============ -->
+<section class="page">
+  <div class="cover-top"></div>
+  <div class="cover-text">
+    <div class="eyebrow">Propozycja dla Samorządu Uczniowskiego</div>
+    <h1>Górka<br>Community</h1>
+    <p class="lead">Darmowe miejsce w sieci na projekty uczniów Górki. Proponuję, żeby skrzynka pomysłów Samorządu też tam zamieszkała.</p>
+    <div class="chips">
+      <span class="chip"><svg><use href="#i-db"/></svg>0 zł dla Samorządu</span>
+      <span class="chip"><svg><use href="#i-shield"/></svg>Bezpieczne logowanie</span>
+      <span class="chip"><svg><use href="#i-code"/></svg>Może być open source</span>
+    </div>
+  </div>
+
+  <div class="cover-info">
+    <dl class="facts">
+      <dt><svg><use href="#i-user"/></svg>Przygotował</dt><dd>Konrad Kukuła, uczeń Technikum Programistycznego</dd>
+      <dt><svg><use href="#i-cal"/></svg>Data</dt><dd>listopad 2026</dd>
+      <dt><svg><use href="#i-globe"/></svg>Nowy adres</dt><dd>samorzad.gorkacommunity.pl</dd>
+      <dt><svg><use href="#i-db"/></svg>Koszt</dt><dd>0 zł, domenę i hosting sponsoruję ja</dd>
+      <dt><svg><use href="#i-chat"/></svg>Kontakt</dt><dd>Discord: reimaginedpixel</dd>
+    </dl>
+    <div class="logos">
+      <div class="gg"><img src="gorkaguesser.png" alt="GórkaGuesser"></div>
+      <img class="gapi" src="/img/gorka_logo_01.png" alt="Górka API">
+    </div>
+  </div>
+</section>
+
+<!-- ============ PAGE 2: who and why ============ -->
+<section class="page kd">
+  <div class="inner">
+    <div class="sec">Skąd ta propozycja</div>
+    <h2>Kto i dlaczego</h2>
+    <p class="lead">Projekt proponuję i robię ja, a potwierdza go pan&nbsp;Dyrektor.</p>
+
+    <div class="team">
+      <div class="rc">
+        <div class="top"><svg><use href="#i-layers"/></svg><span>Proponuje i robi</span></div>
+        <div class="body">
+          <div class="person"><span class="av">KK</span><div><b>Konrad Kukuła</b><small>uczeń Technikum Programistycznego</small></div></div>
+          <p class="does">Pomysł, strona i opieka nad nią. Domenę i&nbsp;hosting sponsoruję ja.</p>
+        </div>
+      </div>
+      <div class="rc">
+        <div class="top"><svg><use href="#i-check"/></svg><span>Potwierdza</span></div>
+        <div class="body">
+          <div class="person"><span class="av"><svg><use href="#i-check"/></svg></span><div><b>Dyrektor szkoły</b></div></div>
+          <p class="does">Zgoda na projekt w szkole.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec muted">Dlaczego powstała</div>
+    <div class="why">
+      <svg><use href="#i-quote"/></svg>
+      <p>Dużo osób w szkole robi projekty, ale mało kto je publikuje. Do tego szkoła jest mało ze sobą połączona.</p>
+      <p>Fajnie byłoby mieć miejsce, gdzie można pokazać swój projekt, dzielić się notatkami i poznawać ludzi ze&nbsp;szkoły.</p>
+      <div class="sign">Konrad Kukuła</div>
+    </div>
+
+    <div class="sec muted">Co to da szkole</div>
+    <div class="gains">
+      <div class="gain"><div class="ic"><svg><use href="#i-globe"/></svg></div><b>Projekty w sieci</b><p>Każdy uczeń może za darmo pokazać swoją stronę, grę albo aplikację.</p></div>
+      <div class="gain"><div class="ic"><svg><use href="#i-notes"/></svg></div><b>Wspólne notatki</b><p>Notatkami z lekcji można się dzielić z innymi uczniami.</p></div>
+      <div class="gain"><div class="ic"><svg><use href="#i-users"/></svg></div><b>Szkoła bardziej razem</b><p>Łatwiej poznać ludzi z innych klas, którzy robią podobne&nbsp;rzeczy.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>Górka Community</b> · propozycja dla Samorządu</span><span>gorkaapi.pl/propozycja001</span></div>
+</section>
+
+<!-- ============ PAGE 3: idea, projects, offer, contact ============ -->
+<section class="page">
+  <div class="inner">
+    <div class="sec">W skrócie</div>
+    <h2>O co chodzi</h2>
+    <p class="lead">Wielu uczniów robi świetne rzeczy: strony, gry, aplikacje. Często kończą na dysku, bo własna domena i hosting kosztują. Górka Community to rozwiązuje.</p>
+
+    <div class="duo">
+      <div class="box mint">
+        <h3><svg><use href="#i-layers"/></svg>Górka Community</h3>
+        <p>Miejsce, gdzie uczeń może pokazać swój projekt za darmo, pod adresem <b>nazwa.gorkacommunity.pl</b>. Bez płacenia za hosting i domenę.</p>
+      </div>
+      <div class="box sand">
+        <h3><svg><use href="#i-lock"/></svg>Górka API</h3>
+        <p>Bezpieczny system logowania dla szkolnych stron. Jedno konto działa wszędzie, a strony nie muszą same przechowywać haseł.</p>
+      </div>
+    </div>
+
+    <div class="sec muted">Projekty, które już działają</div>
+    <div class="cards">
+      <div class="proj">
+        <div class="art night"><img class="gg" src="gorkaguesser.png" alt="GórkaGuesser"></div>
+        <div class="cap">
+          <div class="tag">Gra</div>
+          <h4>GórkaGuesser (GG)</h4>
+          <p>Oglądasz panoramę 360° z korytarzy szkoły i zgadujesz na planie, gdzie jesteś. Tryb solo, pojedynki ze znajomymi i ranking.</p>
+        </div>
+      </div>
+      <div class="proj">
+        <div class="art"><img class="gapi" src="/img/gorka_logo_01.png" alt="Górka API"></div>
+        <div class="cap">
+          <div class="tag">Logowanie</div>
+          <h4>Górka API (GAPI)</h4>
+          <p>Jedno konto. Cała szkoła. Logujesz się raz szkolnym mailem i wchodzisz do każdej aplikacji uczniów. Open source, bez reklam.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec muted">Propozycja dla Samorządu</div>
+    <div class="offer">
+      <p>Wasza skrzynka pomysłów (dziś samorzad.radiogorka.pl) pod nowym adresem:</p>
+      <div class="big-url">samorzad.gorkacommunity.pl</div>
+      <ul class="ticks">
+        <li><b>Domena i hosting za darmo.</b> Sponsoruję je ja, Samorząd nic nie płaci.</li>
+        <li><b>Logowanie przez Górka API</b>, jeśli chcecie. Mniej spamu i fałszywych głosów.</li>
+        <li><b>Otwarty projekt na GitHubie</b>, jeśli chcecie. Każdy uczeń może zgłosić poprawkę.</li>
+      </ul>
+    </div>
+
+    <div class="sec muted">Kontakt</div>
+    <div class="contact">
+      <div class="card"><div class="ic"><svg><use href="#i-msgs"/></svg></div><div><b>reimaginedpixel</b><small>Discord</small></div></div>
+      <div class="card"><div class="ic"><svg><use href="#i-bag"/></svg></div><div><b>konradkukula.dev</b><small>Portfolio</small></div></div>
+    </div>
+
+    <div class="bye">
+      <div class="hi">Miłego dnia!<svg><use href="#i-heart"/></svg></div>
+      <p>Dzięki, że przeczytaliście. Czekam na odpowiedź na Discordzie.</p>
+    </div>
+  </div>
+  <div class="foot"><span><b>Górka Community</b> · propozycja dla Samorządu</span><span>gorkaapi.pl/propozycja001</span></div>
+</section>
+</body>
+</html>

@@ -6,7 +6,7 @@ Nothing here is served; `render.mjs` writes the outputs into `src/public/propozy
 
 | File | What it is |
 | --- | --- |
-| `propozycja002.html` | The proposal, A4, 3 pages |
+| `propozycja002.html` | The proposal, A4, 4 pages |
 | `img/*.jpg` | Screenshots of the Gazetka Górka 2.0 screen (1280 x 720) and of its admin panel, desktop and phone. Demo data only, no students |
 | `img/cover.jpg` | Cover photo, the same one as propozycja001 |
 | `img/rozeta.svg` | The rosette pattern from the screen |

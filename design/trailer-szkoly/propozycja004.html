@@ -182,6 +182,30 @@
 
   .foot { position: absolute; left: 18mm; right: 18mm; bottom: 9mm; padding-top: 3mm; border-top: .3mm solid #e4e2ea; display: flex; justify-content: space-between; font-size: 7.5pt; color: #6a6580; }
   .foot b { color: var(--ink); font-weight: 900; }
+
+  /* who and why (page 2) */
+  .kd .sec.muted { margin-top: 9mm; }
+  .team { display: grid; gap: 4.5mm; margin-top: 6mm; align-items: stretch; }
+  .team.c3 { grid-template-columns: 1.2fr 1fr 1fr; }
+  .team.c2 { grid-template-columns: 1fr 1fr; }
+  .rc { border: .3mm solid #e4e2ea; border-radius: 3.5mm; overflow: hidden; display: flex; flex-direction: column; }
+  .rc .top { background: var(--night); color: #fff; padding: 4mm 5mm; display: flex; align-items: center; gap: 2.5mm; }
+  .rc .top svg { width: 5.2mm; height: 5.2mm; color: #ffc93c; flex: none; }
+  .rc .top span { font-family: 'DM Mono', monospace; font-size: 7.8pt; letter-spacing: .16em; text-transform: uppercase; }
+  .rc .body { padding: 5.5mm 5mm 5mm; display: flex; flex-direction: column; gap: 4.5mm; flex: 1; }
+  .person { display: flex; align-items: center; gap: 3.2mm; }
+  .av { width: 12mm; height: 12mm; border-radius: 50%; display: grid; place-items: center; flex: none; font-weight: 900; font-size: 10.5pt; letter-spacing: .02em; color: var(--ink); }
+  .av svg { width: 5.6mm; height: 5.6mm; }
+  .av.pink { background: #ffe3f6; } .av.cyan { background: #dff7ff; } .av.lime { background: #eaf8d6; } .av.yellow { background: #fff2cc; } .av.purple { background: #efe3ff; }
+  .person b { display: block; font-size: 12pt; font-weight: 900; line-height: 1.2; }
+  .person small { display: block; font-size: 8.5pt; color: #6a6580; margin-top: .6mm; line-height: 1.3; }
+  .soon { display: inline-block; font-family: 'DM Mono', monospace; font-size: 6.5pt; letter-spacing: .1em; color: var(--rec); background: #fdeeee; border: .3mm solid #f6d4d5; border-radius: 99mm; padding: .4mm 1.8mm; margin-top: 1.2mm; }
+  .rc .does { margin-top: auto; padding-top: 4mm; border-top: .3mm dashed #e4e2ea; font-size: 9.5pt; line-height: 1.45; color: #3d3852; }
+  .why { position: relative; margin-top: 3mm; background: #fdeeee; border: .3mm solid #f6d4d5; border-radius: 3.5mm; padding: 11mm 12mm 10mm 28mm; }
+  .why > svg { position: absolute; left: 9mm; top: 10.5mm; width: 12mm; height: 12mm; color: var(--rec); }
+  .why p { font-size: 16.5pt; line-height: 1.42; color: var(--ink); }
+  .why p + p { margin-top: 3mm; }
+  .why .sign { margin-top: 6mm; font-family: 'DM Mono', monospace; font-size: 7.8pt; letter-spacing: .14em; text-transform: uppercase; color: #6a6580; }
 </style>
 </head>
 <body>
@@ -202,6 +226,8 @@
     <symbol id="i-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="2.6"/><rect x="8.2" y="4.2" width="4.6" height="4.6" rx="1.2"/><circle cx="9.6" cy="5.6" r=".5" fill="currentColor"/><circle cx="11.4" cy="7.4" r=".5" fill="currentColor"/></g></symbol>
     <symbol id="i-360" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="9" ry="3.4"/><ellipse cx="12" cy="12" rx="3.4" ry="9"/></g></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16.2 9.5"/></g></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M10 6.5C6.6 7.6 4.5 10.3 4.5 13.8V18h5.6v-5.6H7.2c.2-2 1.5-3.4 3.4-4.1zM19.5 6.5c-3.4 1.1-5.5 3.8-5.5 7.3V18h5.6v-5.6h-2.9c.2-2 1.5-3.4 3.4-4.1z" fill="currentColor"/></symbol>
   </defs>
 </svg>
 
@@ -246,7 +272,51 @@
   </div>
 </section>
 
-<!-- ============ PAGE 2: idea + what the film is made of + outputs ============ -->
+<!-- ============ PAGE 2: who and why ============ -->
+<section class="page kd">
+  <div class="inner">
+    <div class="sec">Skąd ta propozycja</div>
+    <h2>Kto i dlaczego</h2>
+    <p>Film robi trójka uczniów. Na opiekuna sprawy proponujemy pana Wojciecha Mierzwę, a zgodę daje pan&nbsp;Dyrektor.</p>
+
+    <div class="team c3">
+      <div class="rc">
+        <div class="top"><svg><use href="#i-film"/></svg><span>Robią</span></div>
+        <div class="body">
+          <div class="person"><span class="av pink">KK</span><div><b>Konrad Kukuła</b><small>uczeń Technikum Programistycznego</small></div></div>
+          <div class="person"><span class="av cyan">SM</span><div><b>Sebastian M.</b><small>klasa 3T</small></div></div>
+          <div class="person"><span class="av lime">VK</span><div><b>Veronika K.</b><small>klasa 3T</small></div></div>
+          <p class="does">Nagrania, montaż, muzyka, napisy i poprawki. Za darmo.</p>
+        </div>
+      </div>
+      <div class="rc">
+        <div class="top"><svg><use href="#i-teach"/></svg><span>Opiekun i pomoc</span></div>
+        <div class="body">
+          <div class="person"><span class="av yellow">WM</span><div><b>Wojciech Mierzwa</b><small>nauczyciel</small><span class="soon">PROPONOWANY</span></div></div>
+          <p class="does">Pomoże umówić wywiady i wskaże wydarzenia warte nagrania.</p>
+        </div>
+      </div>
+      <div class="rc">
+        <div class="top"><svg><use href="#i-check"/></svg><span>Potwierdza</span></div>
+        <div class="body">
+          <div class="person"><span class="av purple"><svg><use href="#i-check"/></svg></span><div><b>Dyrektor szkoły</b></div></div>
+          <p class="does">Zgoda na nagrania w szkole i na lot drona nad terenem szkoły.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec muted">Dlaczego powstała</div>
+    <div class="why">
+      <svg><use href="#i-quote"/></svg>
+      <p>Dziś film o szkole pokazuje ją tylko z drona, bez ludzi i bez lekcji.</p>
+      <p>Nasza prośba: nowy film, który dobrze wprowadza do szkoły. Z prawdziwymi lekcjami i wypowiedziami nauczycieli.</p>
+      <div class="sign">Konrad Kukuła, Sebastian M. i Veronika K.</div>
+    </div>
+  </div>
+  <div class="foot"><span><b>Górka API</b> · trailer szkoły, propozycja dla Dyrekcji</span><span>gorkaapi.pl/propozycja004</span></div>
+</section>
+
+<!-- ============ PAGE 3: idea + what the film is made of + outputs ============ -->
 <section class="page">
   <div class="inner">
     <div class="sec">W skrócie</div>
@@ -300,7 +370,7 @@
   <div class="foot"><span><b>Górka API</b> · trailer szkoły, propozycja dla Dyrekcji</span><span>gorkaapi.pl/propozycja004</span></div>
 </section>
 
-<!-- ============ PAGE 3: storyboard + gear ============ -->
+<!-- ============ PAGE 4: storyboard + gear ============ -->
 <section class="page">
   <div class="inner">
     <div class="sec">Scenariusz</div>
@@ -353,7 +423,7 @@
   <div class="foot"><span><b>Górka API</b> · trailer szkoły, propozycja dla Dyrekcji</span><span>gorkaapi.pl/propozycja004</span></div>
 </section>
 
-<!-- ============ PAGE 4: interviews + plan + contact ============ -->
+<!-- ============ PAGE 5: interviews + plan + contact ============ -->
 <section class="page">
   <div class="inner">
     <div class="sec">Wywiady</div>
@@ -400,9 +470,9 @@
     <div class="sec muted">Czego potrzeba od szkoły</div>
     <ul class="ticks" style="margin-top:0">
       <li><b>Zgoda</b> na nagrywanie w szkole i na lot drona nad terenem szkoły.</li>
-      <li><b>Jedna osoba kontaktowa</b> z grona nauczycieli, która pomoże umówić wywiady i wskaże wydarzenia warte nagrania.</li>
+      <li><b>Opiekun z grona nauczycieli</b>, który pomoże umówić wywiady i wskaże wydarzenia warte nagrania. Proponujemy pana Wojciecha Mierzwę.</li>
       <li><b>Kilku chętnych</b> nauczycieli i uczniów z różnych klas i kierunków.</li>
-      <li><b>Resztę robię ja:</b> nagrania, montaż, muzyka, napisy i poprawki. Za darmo.</li>
+      <li><b>Resztę robimy my:</b> nagrania, montaż, muzyka, napisy i poprawki. Za darmo.</li>
     </ul>
 
     <div class="sec muted">Kontakt</div>
