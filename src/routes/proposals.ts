@@ -84,7 +84,7 @@ export const PROPOSALS = {
     date: 'grudzień 2026',
     summary:
       'Elektroniczna gazetka na szkolny korytarz: ile zostało do dzwonka, ogłoszenia, Instagram i TikTok szkoły oraz panel z telefonu. Za darmo i open source.',
-    why: 'Telewizor na korytarzu, na którym pan Dyrektor i nauczyciele wyświetlają ogłoszenia. Pomysł zgłosił nauczyciel, pan Piotr Wąchala.',
+    why: 'Telewizor na korytarzu, na którym pani Dyrektor i nauczyciele wyświetlają ogłoszenia. Pomysł zgłosił nauczyciel, pan Piotr Wąchala.',
     people: [
       { role: 'Pomysł', who: 'Piotr Wąchala, nauczyciel' },
       { role: 'Robi', who: 'Konrad Kukuła' },
