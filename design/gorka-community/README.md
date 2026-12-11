@@ -1,8 +1,9 @@
 # Górka Community (propozycja 001)
 
-Source files for the proposal to the student council: the school's own social
-media (posts with @mentions, proposals people sign, polls, posts the council
-pins, tabs, moderated anonymous opinions), a free place online for student
+Source files for the Górka Community app proposal for the whole school (pani
+Dyrektor, the student council and students): the school's own social media
+(posts with @mentions, proposals people sign, polls, posts the council pins,
+tabs, moderated anonymous opinions), a free place online for student
 projects, an iOS and Android app with Górka API sign-in, and the council's
 idea box moved to `samorzad.gorkacommunity.pl`. Nothing here is served;
 `render.mjs` writes the PDF into `src/public/propozycje`.
@@ -15,7 +16,7 @@ rebuilt its two pages (same fonts, sizes and positions) and added page 2,
 | --- | --- |
 | 1 | Cover |
 | 2 | Kto i dlaczego: who proposes and confirms it, why, what it gives the school |
-| 3 | O co chodzi: the three parts, projects that already work, the offer to the council, what is needed from it |
+| 3 | O co chodzi: the three parts, projects that already work, what students, the council and the school each get, what is needed |
 | 4 | Szkolne social media: the feed on a phone, what each part does, from idea to change |
 | 5 | Zakładki, and how anonymous opinions stay free of hate (rules, examples, the path of a post) |
 | 6 | The phone app with the "Zaloguj przez GorkaAPI" button, contact |

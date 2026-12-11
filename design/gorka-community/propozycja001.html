@@ -2,20 +2,21 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<title>Górka Community: propozycja dla Samorządu</title>
+<title>Górka Community: propozycja aplikacji dla szkoły</title>
 <style>
   /* Version 2 (December 2026). The first version was two pages with no
      source; this file rebuilt them, measured from that PDF, and grew from
      there. The cover and the project cards on page 3 still use the measured
      sizes, hence the odd millimetres.
 
-     Who opens this: the student council, then pani Dyrektor. They arrive
-     asking "what is it, what does it give us, what do you need from us".
-     So: who and why (p. 2), the short version, the offer and what is needed
-     from the council (p. 3), the social part shown
-     on a phone (p. 4), the tabs and how anonymous posts stay free of hate
-     (p. 5), the phone app and contact (p. 6).
-     Left out: tech stack, dates, anything that costs the council money.
+     A proposal of the app for the whole school, not only the student
+     council. Who opens this: pani Dyrektor, the council, teachers and
+     students. They arrive asking "what is it, what does it give us, what do
+     you need from us". So: who and why (p. 2), the short version, what each
+     of them gets and what is needed (p. 3), the social part shown on a
+     phone (p. 4), the tabs and how anonymous posts stay free of hate (p. 5),
+     the phone app and contact (p. 6).
+     Left out: tech stack, dates, anything that costs the school money.
 
      Inter, variable (wght + opsz). Text uses the default text cut (opsz 14),
      headings the display cut (opsz 32), as in the first version. The slight
@@ -295,6 +296,18 @@
   .p3 .proj .art .gapi { width: 50mm; }
   .p3 .proj .cap { padding: 3.8mm 5mm 4.4mm; }
   .p3 .proj h4 { margin: 1.4mm 0 1.6mm; }
+  /* what each part of the school gets: one row per reader, so each finds
+     their own line first; items flow with a dot before each */
+  .gets { display: grid; grid-template-columns: 34mm 1fr; margin-top: 3mm; border: .3mm solid var(--line); border-radius: 3.5mm; overflow: hidden; }
+  .gets .who { display: flex; align-items: center; gap: 2.2mm; background: var(--mint); padding: 3.4mm 4.4mm; font-weight: 700; font-size: 7.4pt; letter-spacing: .1em; color: var(--green); text-transform: uppercase; }
+  .gets .who svg { width: 4.2mm; height: 4.2mm; flex: none; }
+  .gets .its { padding: 3.4mm 4.6mm 3.6mm; font-size: 9pt; line-height: 1.6; }
+  .gets .who:not(:first-child), .gets .who:not(:first-child) + .its { border-top: .3mm solid var(--line); }
+  .gets .who:not(:first-child) { border-top-color: #cfe6d7; }
+  .gets .its span { margin-right: 3.6mm; white-space: nowrap; }
+  .gets .its span.long { white-space: normal; }
+  .gets .its span::before { content: ''; display: inline-block; width: 1.5mm; height: 1.5mm; border-radius: 50%; background: var(--green); margin-right: 1.8mm; vertical-align: .35mm; }
+  .gets .its b { color: var(--navy); font-weight: 700; }
   .app .feats { padding-top: 1mm; }
   .needs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.8mm; margin-top: 3mm; }
   .need { border: .3mm solid var(--line); border-radius: 3.5mm; padding: 3.8mm 4.6mm 4.2mm; }
@@ -356,11 +369,11 @@
 <section class="page">
   <div class="cover-top"></div>
   <div class="cover-text">
-    <div class="eyebrow">Propozycja dla Samorządu Uczniowskiego</div>
+    <div class="eyebrow">Propozycja aplikacji dla szkoły</div>
     <h1>Górka<br>Community</h1>
-    <p class="lead">Szkolne social media Górki: posty, propozycje z&nbsp;podpisami i&nbsp;głos Samorządu w&nbsp;jednym miejscu. Do tego darmowe miejsce na projekty uczniów.</p>
+    <p class="lead">Aplikacja dla całej Górki: posty, propozycje z&nbsp;podpisami, głos Samorządu i&nbsp;darmowe miejsce na projekty uczniów. Na stronie i&nbsp;w&nbsp;telefonie.</p>
     <div class="chips">
-      <span class="chip"><svg><use href="#i-db"/></svg>0 zł dla Samorządu</span>
+      <span class="chip"><svg><use href="#i-db"/></svg>0 zł dla szkoły</span>
       <span class="chip"><svg><use href="#i-shield"/></svg>Logowanie przez Górka API</span>
       <span class="chip"><svg><use href="#i-check"/></svg>Moderacja bez hejtu</span>
       <span class="chip"><svg><use href="#i-phone"/></svg>iOS i Android</span>
@@ -424,7 +437,7 @@
       <div class="gain"><div class="hd"><div class="ic"><svg><use href="#i-ban"/></svg></div><b>Bez hejtu</b></div><p>Zdjęcia i&nbsp;anonimowe wpisy przechodzą moderację, zanim ktoś je zobaczy.</p></div>
     </div>
   </div>
-  <div class="foot"><span><b>Górka Community</b> · propozycja dla Samorządu</span><span>gorkaapi.pl/propozycja001</span></div>
+  <div class="foot"><span><b>Górka Community</b> · propozycja aplikacji dla szkoły</span><span>gorkaapi.pl/propozycja001</span></div>
 </section>
 
 <!-- ============ PAGE 3: the short version, projects, offer, what is needed ============ -->
@@ -472,26 +485,24 @@
       </div>
     </div>
 
-    <div class="sec muted">Propozycja dla Samorządu</div>
-    <div class="offer">
-      <p>Wasza skrzynka pomysłów (dziś samorzad.radiogorka.pl) przenosi się do Górka Community:</p>
-      <div class="big-url">samorzad.gorkacommunity.pl</div>
-      <ul class="ticks">
-        <li><b>Domena i hosting za darmo.</b> Sponsoruję je ja, Samorząd nic nie płaci.</li>
-        <li><b>Więcej niż skrzynka.</b> Propozycje z&nbsp;podpisami, ankiety, przypięte posty i&nbsp;anonimowe zgłoszenia.</li>
-        <li><b>Logowanie przez Górka API.</b> Tylko uczniowie Górki, bez spamu i&nbsp;fałszywych głosów.</li>
-        <li><b>Otwarty projekt na GitHubie</b>, jeśli chcecie. Każdy uczeń może zgłosić poprawkę.</li>
-      </ul>
+    <div class="sec muted">Co dostaje każdy</div>
+    <div class="gets">
+      <div class="who"><svg><use href="#i-users"/></svg>Uczniowie</div>
+      <p class="its"><span>Posty, oznaczenia i&nbsp;notatki</span><span>Propozycje z&nbsp;podpisami</span><span>Anonimowe zgłoszenia</span><span>Darmowy adres na swój projekt</span></p>
+      <div class="who"><svg><use href="#i-mega"/></svg>Samorząd</div>
+      <p class="its"><span class="long">Skrzynka pomysłów z&nbsp;samorzad.radiogorka.pl przenosi się na <b>samorzad.gorkacommunity.pl</b></span><span>Ankiety i&nbsp;przypięte posty</span><span>Zakładka: kto jest kim i&nbsp;co robi</span></p>
+      <div class="who"><svg><use href="#i-shield"/></svg>Szkoła</div>
+      <p class="its"><span><b>0 zł</b>, domenę i&nbsp;hosting sponsoruję ja</span><span>Tylko uczniowie Górki, przez Górka API</span><span>Uzasadnione opinie zamiast hejtu</span><span>Widać, czego chcą uczniowie</span><span>Open source, jeśli szkoła chce</span></p>
     </div>
 
-    <div class="sec muted">Czego potrzeba od Samorządu</div>
+    <div class="sec muted">Czego potrzeba od szkoły</div>
     <div class="needs">
-      <div class="need"><div class="hd"><span class="n">1</span><b>Zgoda</b></div><p>Wasze „tak” na start i&nbsp;na nowy adres skrzynki pomysłów.</p></div>
-      <div class="need"><div class="hd"><span class="n">2</span><b>Skład Samorządu</b></div><p>Kto jest w&nbsp;Samorządzie i&nbsp;czym się zajmuje, do zakładki Samorząd.</p></div>
-      <div class="need"><div class="hd"><span class="n">3</span><b>Osoba od zgłoszeń</b></div><p>Ktoś, kto czyta propozycje i&nbsp;anonimowe zgłoszenia i&nbsp;na nie odpowiada.</p></div>
+      <div class="need"><div class="hd"><span class="n">1</span><b>Zgoda</b></div><p>Zgoda pani Dyrektor na projekt w&nbsp;szkole.</p></div>
+      <div class="need"><div class="hd"><span class="n">2</span><b>Samorząd na pokładzie</b></div><p>Skład do zakładki i&nbsp;osoba, która odpowiada na zgłoszenia.</p></div>
+      <div class="need"><div class="hd"><span class="n">3</span><b>Polecenie uczniom</b></div><p>Szkoła i&nbsp;Samorząd polecają ją, np. na gazetce.</p></div>
     </div>
   </div>
-  <div class="foot"><span><b>Górka Community</b> · propozycja dla Samorządu</span><span>gorkaapi.pl/propozycja001</span></div>
+  <div class="foot"><span><b>Górka Community</b> · propozycja aplikacji dla szkoły</span><span>gorkaapi.pl/propozycja001</span></div>
 </section>
 
 <!-- ============ PAGE 4: the social part ============ -->
@@ -554,7 +565,7 @@
       <div class="step"><span class="n">4</span><b>Zmiana</b><p>Gotowe trafia do zakładki „Zmiany w&nbsp;szkole”.</p></div>
     </div>
   </div>
-  <div class="foot"><span><b>Górka Community</b> · propozycja dla Samorządu</span><span>gorkaapi.pl/propozycja001</span></div>
+  <div class="foot"><span><b>Górka Community</b> · propozycja aplikacji dla szkoły</span><span>gorkaapi.pl/propozycja001</span></div>
 </section>
 
 <!-- ============ PAGE 5: tabs and anonymous posts ============ -->
@@ -607,7 +618,7 @@
       <div class="step"><span class="n">4</span><b>Publikacja</b><p>Wpis jest widoczny, a&nbsp;anonimowy zostaje anonimowy.</p></div>
     </div>
   </div>
-  <div class="foot"><span><b>Górka Community</b> · propozycja dla Samorządu</span><span>gorkaapi.pl/propozycja001</span></div>
+  <div class="foot"><span><b>Górka Community</b> · propozycja aplikacji dla szkoły</span><span>gorkaapi.pl/propozycja001</span></div>
 </section>
 
 <!-- ============ PAGE 6: app and contact ============ -->
@@ -660,7 +671,7 @@
       <p>Dzięki, że przeczytaliście. Czekam na odpowiedź na Discordzie.</p>
     </div>
   </div>
-  <div class="foot"><span><b>Górka Community</b> · propozycja dla Samorządu</span><span>gorkaapi.pl/propozycja001</span></div>
+  <div class="foot"><span><b>Górka Community</b> · propozycja aplikacji dla szkoły</span><span>gorkaapi.pl/propozycja001</span></div>
 </section>
 </body>
 </html>

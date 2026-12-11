@@ -6,7 +6,7 @@ import { env } from '../config.js';
  * Proposals: PDF offers to the school, listed at /propozycje.
  *
  * Each has a short link, such as gorkaapi.pl/propozycja001 for the Górka
- * Community offer to the student council, and gorkaapi.pl/propozycja002 for
+ * Community app proposal for the whole school, and gorkaapi.pl/propozycja002 for
  * the Gazetka Górka offer to teachers, up to gorkaapi.pl/propozycja004 for the
  * school trailer. The files live in public/propozycje,
  * so /propozycje/<name>.pdf works too, and the cover thumbnail for the list is
@@ -95,7 +95,7 @@ export const PROPOSALS = {
   propozycja001: {
     file: 'propozycja001.pdf',
     title: 'Górka Community',
-    audience: 'Samorząd Uczniowski',
+    audience: 'Dyrekcja, Samorząd i uczniowie',
     date: 'grudzień 2026',
     summary:
       'Szkolne social media Górki: posty z oznaczeniami, propozycje z podpisami, ankiety, przypięte ogłoszenia Samorządu i moderowane anonimowe opinie, bez hejtu. Do tego darmowe miejsce na projekty uczniów i aplikacja na iOS i Androida.',
