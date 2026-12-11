@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>GórkaMarket: propozycja aplikacji dla szkoły</title>
+<style>
+  /* Proposal 005 (December 2026): GórkaMarket, the students' market.
+
+     Who opens this: pani Dyrektor, the student council and teachers. They
+     arrive asking "what is it, is it safe, what do you need from us". So:
+     the cover, who and why (p. 2), how it works with the categories and the
+     path of a listing (p. 3), safety and moderation (p. 4), the phone app,
+     what is needed from the school and contact (p. 5).
+     Left out: tech stack, dates, anything that costs the school money.
+
+     Look: the GórkaSklep UI design (its palette, Plus Jakarta Sans, the
+     glossy renders on tint tiles, the grainy bloom on backgrounds only, baked by bloom.mjs),
+     with the ReimDev "Kleks" touches on top: big rounded panels with a
+     joined tab, "(01)" section tags, one heading word underlined with a
+     squiggle, a word in a tilted pill, mono eyebrows and stat cells.
+     Radii are larger than the shop's 6 px rule on purpose: this is a
+     printed proposal, not the shop UI.
+
+     Plus Jakarta Sans is local (fonts/, OFL). DM Mono and Archivo 900 come
+     from the site's /fonts. Archivo is only for the "Zaloguj przez
+     GorkaAPI" button, drawn as the brand kit draws it. */
+  @font-face { font-family: 'Jakarta'; font-weight: 400 800; src: url(fonts/plus-jakarta-sans-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+  @font-face { font-family: 'Jakarta'; font-weight: 400 800; src: url(fonts/plus-jakarta-sans-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: 'DM Mono'; font-weight: 400; src: url(/fonts/DMMono-400-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F; }
+  @font-face { font-family: 'DM Mono'; font-weight: 400; src: url(/fonts/DMMono-400-latinext.woff2) format('woff2'); unicode-range: U+0100-02AF, U+1E00-1EFF; }
+  @font-face { font-family: 'DM Mono'; font-weight: 500; src: url(/fonts/DMMono-500-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F; }
+  @font-face { font-family: 'DM Mono'; font-weight: 500; src: url(/fonts/DMMono-500-latinext.woff2) format('woff2'); unicode-range: U+0100-02AF, U+1E00-1EFF; }
+  @font-face { font-family: 'Archivo'; font-weight: 900; src: url(/fonts/Archivo-900-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F; }
+  @font-face { font-family: 'Archivo'; font-weight: 900; src: url(/fonts/Archivo-900-latinext.woff2) format('woff2'); unicode-range: U+0100-02AF, U+1E00-1EFF; }
+
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    /* GórkaSklep tokens */
+    --bg: #f2f4f8;
+    --card: #fff;
+    --field: #f7f9fc;
+    --ink: #12141a;
+    --gray: #5b6472;
+    --line: #e3e7ee;
+    --mag: #c2117f;
+    --mag-b: #e5199b;
+    --cyan: #22bfe3;
+    --violet: #7c4dee;
+    --ok: #047857;
+    --warn: #8a5314;
+    --bad: #b81049;
+    --info: #0e7490;
+    --grad: linear-gradient(120deg, #22bfe3 0%, #7c4dee 52%, #e5199b 100%);
+    --shadow: inset 0 0 0 .25mm #e6e9f0;
+    font-family: 'Jakarta', system-ui, sans-serif;
+    font-weight: 500;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .page { position: relative; width: 210mm; height: 297mm; overflow: hidden; break-after: page; background: var(--bg); }
+  .page:last-child { break-after: auto; }
+  img { display: block; }
+  p { margin: 0; }
+  h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -.035em; }
+
+  /* the Kleks tubes: thick white strokes on the page background */
+  .tubes { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+  .tubes path { fill: none; stroke: #fff; stroke-width: 9; stroke-linecap: round; opacity: .75; }
+
+  /* the grainy bloom, only ever on backgrounds. Baked into img/ by
+     bloom.mjs: drawn live, each grainy panel became a 2.4 MB bitmap. */
+  .bloom { background: #eaf0f8 center / 100% 100% no-repeat; }
+  .dark { background: var(--ink) center / 100% 100% no-repeat; color: #fff; }
+  .hero { background-image: url(img/bloom-hero.jpg); }
+  .why { background-image: url(img/bloom-why.jpg); }
+  .queue { background-image: url(img/dark-queue.jpg); }
+  .contact { background-image: url(img/dark-contact.jpg); }
+
+  /* ---------- Kleks bits ---------- */
+  .tag { display: inline-flex; align-items: center; gap: 1.6mm; padding: 1.5mm 3.4mm 1.6mm 3mm; border-radius: 99mm; background: #fff; box-shadow: inset 0 0 0 .25mm var(--line); font-size: 8.2pt; font-weight: 700; letter-spacing: -.005em; white-space: nowrap; }
+  .tag .n { font-family: 'DM Mono', monospace; font-weight: 500; color: var(--mag); letter-spacing: 0; }
+  .eyebrow { font-family: 'DM Mono', monospace; font-weight: 500; font-size: 6.9pt; letter-spacing: .14em; text-transform: uppercase; color: var(--gray); }
+  .hl { display: inline-block; padding: 0 .16em .07em; margin: 0 -.02em; border-radius: .2em; background: var(--grad); color: #fff; rotate: -2.5deg; transform-origin: 50% 60%; }
+  .mark { position: relative; display: inline-block; white-space: nowrap; z-index: 0; }
+  .mark svg { position: absolute; left: -3%; width: 106%; bottom: -.12em; height: .34em; overflow: visible; z-index: -1; }
+  .mark path { fill: none; stroke: url(#sq) var(--cyan); stroke-width: 2.4mm; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+
+  .inner { position: absolute; z-index: 1; left: 14mm; right: 14mm; top: 15mm; }
+  .sec-head h2 { font-size: 29pt; line-height: 1.04; margin-top: 4.2mm; }
+  .sec-head .lead { font-size: 11pt; line-height: 1.5; color: var(--gray); margin-top: 3.4mm; max-width: 150mm; }
+  .sub { display: flex; align-items: center; gap: 2.4mm; margin: 8mm 0 3.4mm; }
+  .sub::after { content: ''; flex: 1; height: .25mm; background: var(--line); }
+
+  .foot { position: absolute; z-index: 1; left: 14mm; right: 14mm; bottom: 9.5mm; padding-top: 2.6mm; border-top: .25mm solid var(--line); display: flex; justify-content: space-between; align-items: baseline; font-size: 7.6pt; color: var(--gray); }
+  .foot b { color: var(--ink); font-weight: 800; letter-spacing: -.02em; }
+  .foot b i { font-style: normal; color: var(--mag); }
+  .foot .m { font-family: 'DM Mono', monospace; font-size: 7pt; }
+
+  .card { background: var(--card); border-radius: 5mm; box-shadow: var(--shadow); }
+  .av { width: 8.4mm; height: 8.4mm; border-radius: 50%; flex: none; display: grid; place-items: center; background: linear-gradient(140deg, #0e7490, #6435d4); color: #fff; font-size: 7.4pt; font-weight: 800; letter-spacing: -.02em; }
+
+  /* ---------- cover ---------- */
+  .brand { position: absolute; z-index: 2; left: 14mm; top: 12.5mm; display: flex; align-items: center; gap: 2.6mm; }
+  .brand img { height: 10.5mm; }
+  .wm { font-size: 18pt; font-weight: 800; letter-spacing: -.045em; }
+  .wm i { font-style: normal; color: var(--mag); }
+  .cover .tag.top { position: absolute; z-index: 2; right: 14mm; top: 14.4mm; }
+
+  .hero { position: absolute; z-index: 1; left: 12mm; top: 30mm; width: 186mm; height: 196mm;
+    clip-path: path('M26.5,0 H676.5 A26.5,26.5 0 0 1 703.0,26.5 V714.3 A26.5,26.5 0 0 1 676.5,740.8 H260.8 A26.5,26.5 0 0 1 234.3,714.3 V631.2 A18.9,18.9 0 0 0 215.4,612.3 H26.5 A26.5,26.5 0 0 1 0,585.8 V26.5 A26.5,26.5 0 0 1 26.5,0 Z'); }
+  .hero-text { position: absolute; z-index: 3; left: 21mm; top: 46mm; width: 106mm; }
+  .live { display: inline-flex; align-items: center; gap: 2mm; padding: 1.5mm 3.4mm 1.6mm 2.6mm; border-radius: 99mm; background: var(--ink); color: #fff; font-size: 8pt; font-weight: 700; }
+  .live::before { content: ''; width: 1.9mm; height: 1.9mm; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 0 .9mm rgba(34,191,227,.3); }
+  .hero-text h1 { font-size: 49pt; line-height: .98; letter-spacing: -.05em; margin-top: 6mm; white-space: nowrap; }
+  .hero-text h1 .hl { margin-top: 2mm; padding-bottom: .1em; }
+  .hero-text .lead { font-size: 11.6pt; line-height: 1.5; color: #333a46; margin-top: 7mm; max-width: 98mm; }
+  .kinds { display: flex; flex-wrap: wrap; gap: 1.6mm; margin-top: 6.4mm; max-width: 100mm; }
+  .kind { display: inline-flex; align-items: center; gap: 1.4mm; padding: .9mm 2.8mm .9mm .9mm; border-radius: 99mm; background: rgba(255,255,255,.6); box-shadow: inset 0 0 0 .25mm rgba(255,255,255,.95); font-size: 7.8pt; font-weight: 700; white-space: nowrap; }
+  .kind i { width: 6mm; height: 6mm; border-radius: 50%; display: grid; place-items: center; }
+  .kind i { overflow: hidden; }
+  .kind i img { width: 100%; height: 100%; }
+  .pills { display: flex; flex-wrap: wrap; gap: 2mm; margin-top: 4.4mm; max-width: 104mm; }
+  .pill { display: inline-flex; align-items: center; gap: 1.6mm; padding: 1.4mm 3.2mm 1.5mm 1.6mm; border-radius: 99mm; background: rgba(255,255,255,.78); box-shadow: inset 0 0 0 .25mm rgba(18,20,26,.08); font-size: 8pt; font-weight: 700; white-space: nowrap; }
+  .pill img { width: 5mm; height: 5mm; object-fit: contain; }
+
+  .collage { position: absolute; z-index: 3; left: 128mm; top: 38mm; width: 66mm; height: 150mm; }
+  .lcard { position: absolute; width: 50mm; background: #fff; border-radius: 4.4mm; padding: 2.2mm; box-shadow: 0 3mm 9mm rgba(18,20,26,.16), 0 .4mm 1.2mm rgba(18,20,26,.08); }
+  .lcard .ph { height: 40mm; border-radius: 3mm; display: grid; place-items: center; position: relative; overflow: hidden; }
+  .lcard .ph > img { height: 46mm; }
+  .lcard .ph .fav { position: absolute; right: 1.8mm; top: 1.8mm; width: 6.4mm; height: 6.4mm; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+  .lcard .ph .fav img { width: 4mm; height: 4mm; }
+  .lcard .ct { font-size: 6.8pt; font-weight: 700; margin: 2.4mm .8mm 0; }
+  .lcard .tt { font-size: 8.6pt; font-weight: 700; line-height: 1.25; margin: .8mm .8mm 0; letter-spacing: -.01em; }
+  .lcard .pr { font-size: 13pt; font-weight: 800; letter-spacing: -.03em; margin: 1.8mm .8mm 0; }
+  .lcard .sl { display: flex; align-items: center; gap: 1.6mm; margin: 2mm .8mm .6mm; font-size: 6.8pt; font-weight: 600; color: var(--gray); }
+  .lcard .sl .av { width: 5mm; height: 5mm; font-size: 5pt; }
+  .lcard .sl .st { margin-left: auto; display: inline-flex; align-items: center; gap: .8mm; color: var(--ink); font-weight: 700; }
+  .lcard .sl .st img { width: 3.2mm; }
+  .lc-a { left: 12mm; top: 6mm; rotate: 4deg; z-index: 2; }
+  .lc-b { left: 0; top: 74mm; rotate: -5deg; z-index: 1; }
+  .ai-badge { position: absolute; z-index: 4; left: 4mm; top: 30mm; display: inline-flex; align-items: center; gap: 1.8mm; padding: 1.6mm 3.4mm 1.6mm 1.8mm; border-radius: 99mm; background: #fff; box-shadow: 0 2mm 6mm rgba(18,20,26,.16); font-size: 7.8pt; font-weight: 700; rotate: -3deg; }
+  .ai-badge img { width: 6mm; height: 6mm; }
+  .ai-badge small { display: block; font-size: 6.4pt; font-weight: 600; color: var(--gray); }
+  .rs-badge { position: absolute; z-index: 4; left: 26mm; top: 132mm; display: inline-flex; align-items: center; gap: 1.8mm; padding: 1.6mm 3.4mm 1.6mm 1.8mm; border-radius: 99mm; background: var(--ink); color: #fff; box-shadow: 0 2mm 6mm rgba(18,20,26,.2); font-size: 7.8pt; font-weight: 700; rotate: 3deg; white-space: nowrap; }
+  .rs-badge img { width: 5.6mm; height: 5.6mm; object-fit: contain; }
+  .stars { position: absolute; z-index: 4; width: 20mm; right: -4mm; top: -6mm; }
+
+  .stats { position: absolute; z-index: 3; left: 79mm; top: 196mm; width: 114mm; height: 25mm; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.2mm; }
+  .stat { background: rgba(255,255,255,.72); border-radius: 3.6mm; padding: 2.8mm 3mm 0; box-shadow: inset 0 0 0 .25mm rgba(255,255,255,.9); }
+  .stat b { display: block; font-size: 15pt; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+  .stat b small { font-size: 9pt; letter-spacing: -.02em; }
+  .stat span { display: block; font-size: 6.9pt; line-height: 1.3; color: #3b4250; margin-top: 1.4mm; font-weight: 600; }
+  .free { position: absolute; z-index: 3; left: 18mm; top: 196mm; width: 31mm; height: 31mm; border-radius: 50%; background: var(--grad); color: #fff; display: grid; place-content: center; text-align: center; box-shadow: 0 2.4mm 6mm rgba(124,77,238,.3); }
+  .free b { font-size: 15pt; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+  .free span { font-size: 7.2pt; font-weight: 700; line-height: 1.25; margin-top: 1mm; }
+
+  .facts { position: absolute; z-index: 2; left: 12mm; right: 12mm; top: 236mm; height: 33mm; display: grid; grid-template-columns: 1.3fr 1fr 1.1fr .95fr .95fr; padding: 5.4mm 2mm 0; }
+  .facts > div { padding: 0 4mm; border-left: .25mm solid var(--line); }
+  .facts > div:first-child { border-left: 0; }
+  .facts .eyebrow { display: flex; align-items: center; gap: 1.6mm; }
+  .facts .eyebrow img { width: 4.6mm; height: 4.6mm; object-fit: contain; }
+  .facts b { display: block; font-size: 9.2pt; font-weight: 800; letter-spacing: -.02em; margin-top: 3mm; line-height: 1.25; }
+  .facts small { display: block; font-size: 7.4pt; color: var(--gray); margin-top: 1mm; line-height: 1.35; font-weight: 500; }
+
+  /* ---------- page 2 ---------- */
+  .team { display: grid; grid-template-columns: 1fr 1fr; gap: 3.6mm; margin-top: 8.4mm; }
+  .rc { padding: 4mm 4.8mm 4.2mm; display: grid; grid-template-columns: 8.4mm 1fr; column-gap: 3.2mm; }
+  .rc .top { grid-column: 1 / -1; }
+  .rc .top { display: flex; align-items: center; justify-content: space-between; }
+  .rc .top .prop { font-size: 6.8pt; font-weight: 700; color: var(--warn); background: #fbf1e4; padding: .7mm 2.2mm .8mm; border-radius: 99mm; }
+  .person { margin-top: 2.8mm; }
+  .person b { display: block; font-size: 10.6pt; font-weight: 800; letter-spacing: -.02em; }
+  .person small { display: block; font-size: 7.8pt; color: var(--gray); margin-top: .4mm; }
+  .av.ic { background: var(--field); box-shadow: inset 0 0 0 .25mm var(--line); }
+  .av.ic img { width: 5.8mm; height: 5.8mm; object-fit: contain; }
+  .rc > .av { margin-top: 2.8mm; }
+  .rc .does { font-size: 8.2pt; line-height: 1.45; color: #3b4250; margin-top: 1.6mm; }
+
+  .why { position: relative; border-radius: 6mm; padding: 5.6mm 8mm 5.8mm 27mm; overflow: hidden; }
+  .why .q { position: absolute; left: 6.4mm; top: 5.6mm; width: 14mm; height: 14mm; border-radius: 4mm; background: rgba(255,255,255,.8); display: grid; place-items: center; }
+  .why .q img { width: 9.4mm; }
+  .why p { font-size: 10.4pt; line-height: 1.5; font-weight: 600; letter-spacing: -.008em; }
+  .why p + p { margin-top: 2.6mm; }
+
+  .gains { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.6mm; }
+  /* the comma of the heavy cut stands off the word it follows */
+  .cm { margin-left: -.07em; }
+  .gain { padding: 4.6mm 4.4mm 5mm; display: grid; grid-template-columns: 11mm 1fr; grid-template-rows: auto 1fr; column-gap: 3mm; align-items: start; }
+  .gain .gi { width: 11mm; height: 11mm; border-radius: 3.2mm; display: grid; place-items: center; grid-row: span 2; }
+  .gain .gi { overflow: hidden; }
+  .gain .gi img { max-width: 8.4mm; max-height: 8.4mm; }
+  .gain .gi img.t { max-width: none; max-height: none; width: 100%; height: 100%; }
+  .gain b { display: block; font-size: 9.4pt; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
+  .gain p { font-size: 7.8pt; line-height: 1.42; color: var(--gray); margin-top: 1mm; }
+
+  /* ---------- page 3 ---------- */
+  .cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3.4mm; margin-top: 7.4mm; }
+  .cat { background: #fff; border-radius: 5mm; padding: 2mm; box-shadow: var(--shadow); }
+  .cat .tile { height: 30mm; border-radius: 3.6mm; display: grid; place-items: center; position: relative; overflow: hidden; }
+  .cat .tile img { height: 34mm; }
+  .cat .tile img.flat { height: 16mm; }
+  .cat .tile .no { position: absolute; left: 2.2mm; top: 2mm; font-family: 'DM Mono', monospace; font-size: 6.6pt; font-weight: 500; }
+  .cat b { display: block; font-size: 10pt; font-weight: 800; letter-spacing: -.02em; margin: 2.6mm 1.4mm 0; }
+  .cat p { font-size: 7.6pt; line-height: 1.4; color: var(--gray); margin: .8mm 1.4mm 1.4mm; min-height: 6.4mm; }
+
+  .band { position: relative; margin: 8mm -16mm 0; height: 11mm; background: var(--ink); color: #fff; rotate: -1.6deg; display: flex; align-items: center; gap: 4.4mm; padding-left: 10mm; white-space: nowrap; font-size: 12pt; font-weight: 800; letter-spacing: -.02em; overflow: hidden; }
+  .band i { font-style: normal; color: var(--cyan); font-size: 10pt; }
+  .band i:nth-of-type(2n) { color: var(--mag-b); }
+
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3.4mm; margin-top: 2mm; }
+  .step { position: relative; padding: 4.4mm 4.2mm 4.6mm; }
+  .step .hd { display: flex; align-items: center; justify-content: space-between; }
+  .step .num { font-family: 'DM Mono', monospace; font-weight: 500; font-size: 7.4pt; color: var(--mag); }
+  .step .hd img { height: 11mm; width: 11mm; object-fit: contain; }
+  .step b { display: block; font-size: 10.4pt; font-weight: 800; letter-spacing: -.02em; margin-top: 3.4mm; }
+  .step p { font-size: 8pt; line-height: 1.45; color: var(--gray); margin-top: 1.4mm; }
+  .step:not(:last-child)::after { content: ''; position: absolute; z-index: 2; right: -3.2mm; top: 50%; width: 3mm; height: 3mm; border-radius: 50%; background: var(--mag-b); box-shadow: 0 0 0 1mm var(--bg); translate: 0 -50%; }
+
+  .mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.4mm; margin-top: 3.4mm; }
+  .mini > div { display: flex; align-items: center; gap: 3.2mm; padding: 3.4mm 4mm; }
+  .mini img { width: 9mm; height: 9mm; object-fit: contain; flex: none; }
+  .mini b { display: block; font-size: 9pt; font-weight: 800; letter-spacing: -.02em; }
+  .mini span { display: block; font-size: 7.6pt; line-height: 1.38; color: var(--gray); margin-top: .5mm; }
+
+  /* ---------- page 4 ---------- */
+  .safe { display: grid; grid-template-columns: 84mm 1fr; gap: 4mm; margin-top: 7.4mm; }
+  .queue { border-radius: 6mm; padding: 5mm 4.4mm 4.6mm; }
+  .queue .qh { display: flex; align-items: center; justify-content: space-between; padding: 0 .8mm; }
+  .queue .qh .eyebrow { color: rgba(255,255,255,.7); }
+  .queue .qh b { font-size: 11.4pt; font-weight: 800; letter-spacing: -.02em; display: block; margin-top: 1.4mm; }
+  .queue .qh .cnt { font-family: 'DM Mono', monospace; font-size: 7pt; padding: 1mm 2.4mm; border-radius: 99mm; background: rgba(255,255,255,.12); }
+  .dec { background: #fff; color: var(--ink); border-radius: 3.6mm; padding: 3mm 3.2mm 3.2mm; margin-top: 2.6mm; display: grid; grid-template-columns: 8.4mm 1fr; column-gap: 2.8mm; }
+  .dec > img { width: 8.4mm; height: 8.4mm; object-fit: contain; }
+  .dec .st { font-size: 6.6pt; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+  .dec .tt { font-size: 8.6pt; font-weight: 700; margin-top: .6mm; letter-spacing: -.01em; }
+  .dec .rs { font-size: 7.6pt; line-height: 1.4; color: var(--gray); margin-top: .8mm; }
+  .dec .acts { display: flex; gap: 1.6mm; margin-top: 2mm; }
+  .btn { display: inline-flex; align-items: center; height: 5.6mm; padding: 0 2.6mm; border-radius: 99mm; font-size: 7pt; font-weight: 700; }
+  .btn.solid { background: var(--mag); color: #fff; }
+  .btn.ghost { background: var(--field); box-shadow: inset 0 0 0 .25mm var(--line); }
+  .st.bad { color: var(--bad); } .st.warn { color: var(--warn); } .st.ok { color: var(--ok); } .st.info { color: var(--info); }
+
+  .rules { padding: 1.6mm 5mm 0; display: flex; flex-direction: column; justify-content: space-between; }
+  .rule { display: grid; grid-template-columns: 10mm 1fr; column-gap: 3.4mm; padding: 3.2mm 0; border-top: .25mm solid var(--line); }
+  .rule:first-child { border-top: 0; }
+  .rule img { width: 10mm; height: 10mm; object-fit: contain; }
+  .rule b { display: block; font-size: 9.4pt; font-weight: 800; letter-spacing: -.02em; }
+  .rule p { font-size: 7.9pt; line-height: 1.42; color: var(--gray); margin-top: .7mm; }
+
+  .ban { padding: 4.4mm 5mm 4.8mm; margin-top: 4mm; }
+  .ban .hd { display: flex; align-items: center; gap: 2.6mm; }
+  .ban .hd img { width: 7.4mm; height: 7.4mm; }
+  .ban .hd b { font-size: 10pt; font-weight: 800; letter-spacing: -.02em; }
+  .ban .hd span { margin-left: auto; font-size: 7.4pt; color: var(--gray); }
+  .chips { display: flex; flex-wrap: wrap; gap: 1.8mm; margin-top: 3.2mm; }
+  .chip { font-size: 7.8pt; font-weight: 700; padding: 1.3mm 3mm 1.4mm; border-radius: 99mm; background: #fdeaf1; color: var(--bad); }
+
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-top: 4mm; }
+  .duo .card { padding: 4.6mm 5mm 5mm; }
+  .duo .hd { display: flex; align-items: center; gap: 3mm; }
+  .duo .hd img { width: 10mm; height: 10mm; object-fit: contain; }
+  .duo b { font-size: 10.4pt; font-weight: 800; letter-spacing: -.02em; }
+  .duo p { font-size: 8.2pt; line-height: 1.45; color: var(--gray); margin-top: 2.6mm; }
+
+  /* ---------- page 5 ---------- */
+  .app { display: grid; grid-template-columns: 74mm 1fr; gap: 6mm; margin-top: 5.6mm; align-items: start; }
+  .phone { position: relative; width: 74mm; height: 135mm; border-radius: 11mm; background: #12141a; padding: 2.2mm; box-shadow: 0 5mm 14mm rgba(18,20,26,.22); }
+  .screen { position: relative; width: 100%; height: 100%; border-radius: 9mm; overflow: hidden; background: var(--bg); }
+  .sbar { display: flex; justify-content: space-between; align-items: center; height: 8mm; padding: 0 6mm; font-size: 7pt; font-weight: 700; }
+  .notch { position: absolute; left: 50%; top: 2mm; translate: -50% 0; width: 18mm; height: 5mm; border-radius: 99mm; background: #12141a; }
+  .abar { display: flex; align-items: center; gap: 1.6mm; padding: 1mm 4mm 2mm; }
+  .abar img { height: 5.2mm; }
+  .abar .wm { font-size: 9.4pt; }
+  .abar .back { margin-left: auto; font-size: 6.6pt; font-weight: 700; color: var(--gray); }
+  .shot { margin: 0 3mm; height: 40mm; border-radius: 4mm; background: #e4f7fb; display: grid; place-items: center; position: relative; overflow: hidden; }
+  .shot > img { height: 46mm; }
+  .shot .fav { position: absolute; right: 2.4mm; top: 2.4mm; width: 7mm; height: 7mm; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+  .shot .fav img { width: 4.4mm; }
+  .shot .ok { position: absolute; left: 2.4mm; bottom: 2.4mm; display: inline-flex; align-items: center; gap: 1.2mm; padding: .9mm 2.4mm .9mm 1.2mm; border-radius: 99mm; background: #fff; font-size: 6pt; font-weight: 700; color: var(--ok); }
+  .shot .ok img { width: 4mm; }
+  .ld { padding: 3mm 4.4mm 0; }
+  .ld .ct { font-size: 6.6pt; font-weight: 700; color: var(--info); }
+  .ld .tt { font-size: 10.4pt; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; margin-top: .8mm; }
+  .ld .pr { font-size: 16pt; font-weight: 800; letter-spacing: -.04em; margin-top: 1.6mm; }
+  .meta { display: flex; gap: 1.4mm; margin-top: 2.2mm; flex-wrap: wrap; }
+  .meta span { display: inline-flex; align-items: center; gap: 1mm; padding: .9mm 2.2mm .9mm 1.2mm; border-radius: 99mm; background: #fff; box-shadow: inset 0 0 0 .25mm var(--line); font-size: 6.2pt; font-weight: 600; color: var(--gray); }
+  .meta img { width: 3.6mm; height: 3.6mm; object-fit: contain; }
+  .seller { display: flex; align-items: center; gap: 2mm; margin: 2.8mm 3mm 0; padding: 2.4mm 2.6mm; background: #fff; border-radius: 3.4mm; box-shadow: var(--shadow); }
+  .seller .av { width: 7mm; height: 7mm; font-size: 6pt; }
+  .seller b { display: block; font-size: 7.6pt; font-weight: 800; }
+  .seller small { display: block; font-size: 6.2pt; color: var(--gray); margin-top: .3mm; }
+  .seller .st { margin-left: auto; display: inline-flex; align-items: center; gap: .8mm; font-size: 7.4pt; font-weight: 800; }
+  .seller .st img { width: 3.8mm; }
+  .resv { display: flex; gap: 2mm; align-items: flex-start; margin: 2.4mm 3mm 0; padding: 2.4mm 2.6mm; border-radius: 3.4mm; background: #f0e9fe; font-size: 6.4pt; line-height: 1.4; font-weight: 600; color: #3b2a72; }
+  .resv img { width: 6mm; flex: none; }
+  .resv b { display: block; font-size: 7pt; font-weight: 800; color: #6435d4; }
+  .cta { position: absolute; left: 3mm; right: 3mm; bottom: 3mm; display: grid; grid-template-columns: 1fr 1.5fr; gap: 1.8mm; }
+  .cta span { height: 9mm; border-radius: 99mm; display: grid; place-items: center; font-size: 7.6pt; font-weight: 800; }
+  .cta .w { background: #fff; box-shadow: inset 0 0 0 .3mm var(--line); }
+  .cta .m { background: var(--mag); color: #fff; }
+
+  .feats { display: flex; flex-direction: column; gap: 3mm; }
+  .feat { padding: 4.2mm 4.6mm 4.4mm; display: grid; grid-template-columns: 11mm 1fr; column-gap: 3.4mm; }
+  .feat > img { width: 11mm; height: 11mm; object-fit: contain; }
+  .feat b { display: block; font-size: 9.8pt; font-weight: 800; letter-spacing: -.02em; }
+  .feat p { font-size: 8pt; line-height: 1.45; color: var(--gray); margin-top: 1mm; }
+  .gbtn { display: inline-flex; align-items: center; gap: 2mm; height: 9.4mm; padding: 0 3.8mm 0 2.8mm; margin: 3mm 2mm 2.2mm 1mm; background: #111; color: #f7f7f4; border: .6mm solid #111; border-radius: 3mm; box-shadow: 1.1mm 1.3mm 0 #ff2ec4; font-family: 'Archivo', sans-serif; font-weight: 900; font-size: 8.4pt; letter-spacing: 0; white-space: nowrap; }
+  .gbtn img { width: 5mm; }
+
+  .needs { padding: 4mm 5.4mm 2mm; margin-top: 4mm; }
+  .needs .hd { display: flex; align-items: baseline; justify-content: space-between; }
+  .needs .hd b { font-size: 11pt; font-weight: 800; letter-spacing: -.02em; }
+  .needs .hd .tag { box-shadow: none; background: #e6f7ef; color: var(--ok); font-size: 7.6pt; padding: 1mm 3mm 1.1mm; }
+  .needs ol { list-style: none; margin: 2.4mm 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 7mm; }
+  .needs li { display: grid; grid-template-columns: 7mm 1fr; column-gap: 2mm; padding: 1.9mm 0; border-top: .25mm solid var(--line); font-size: 8.2pt; line-height: 1.42; color: var(--gray); }
+  .needs li b { color: var(--ink); font-weight: 800; }
+  .needs li .n { font-family: 'DM Mono', monospace; font-size: 7.4pt; font-weight: 500; color: var(--mag); padding-top: .4mm; }
+
+  .contact { position: relative; margin-top: 3.6mm; border-radius: 6mm; padding: 4.6mm 7mm; display: flex; align-items: center; gap: 6mm; overflow: hidden; }
+  .contact .eyebrow { color: rgba(255,255,255,.7); }
+  .contact .big { font-size: 21pt; font-weight: 800; letter-spacing: -.045em; line-height: 1; margin-top: 2mm; }
+  .contact p { font-size: 9pt; line-height: 1.5; color: rgba(255,255,255,.82); margin-top: 2.4mm; max-width: 104mm; }
+  .contact .dc { margin-left: auto; text-align: right; flex: none; }
+  .contact .dc span { display: block; font-family: 'DM Mono', monospace; font-size: 6.8pt; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.7); }
+  .contact .dc b { display: inline-block; margin-top: 2mm; padding: 2mm 4.4mm 2.2mm; border-radius: 99mm; background: #fff; color: var(--ink); font-size: 10pt; font-weight: 800; letter-spacing: -.02em; }
+  .contact .deco { position: absolute; right: 50mm; top: -5mm; width: 18mm; opacity: .9; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="sq" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22bfe3"/>
+      <stop offset=".55" stop-color="#7c4dee"/>
+      <stop offset="1" stop-color="#e5199b"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<!-- ============ PAGE 1: cover ============ -->
+<section class="page cover">
+  <svg class="tubes" viewBox="0 0 210 297" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M-10 250 C 30 230, 60 300, 100 280 S 170 250, 230 290"/>
+    <path d="M150 -10 C 170 10, 200 0, 220 20"/>
+  </svg>
+
+  <div class="brand"><img src="img/logo2.webp" alt=""><span class="wm">Górka<i>Market</i></span></div>
+  <span class="tag top"><span class="n">(005)</span>Propozycja aplikacji dla szkoły</span>
+
+  <div class="hero bloom"></div>
+
+  <div class="hero-text">
+    <span class="live">Tylko uczniowie tej szkoły</span>
+    <h1>Kup i&nbsp;sprzedaj<br><span class="hl">na przerwie</span></h1>
+    <p class="lead">Szkolny market ogłoszeń: podręczniki, elektronika, druk&nbsp;3D, usługi i&nbsp;rzeczy do oddania. Odbiór osobisty w&nbsp;szkole, płatność ustalacie między sobą.</p>
+    <div class="kinds">
+      <span class="kind"><i style="background:#fdeaf6"><img src="img/t-podreczniki.jpg" alt=""></i>Podręczniki</span>
+      <span class="kind"><i style="background:#e4f7fb"><img src="img/t-sluchawki.jpg" alt=""></i>Elektronika</span>
+      <span class="kind"><i style="background:#f0e9fe"><img src="img/t-figurka.jpg" alt=""></i>Druk 3D</span>
+      <span class="kind"><i style="background:#fdeaf1"><img src="img/t-paleta.jpg" alt=""></i>Grafika</span>
+      <span class="kind"><i style="background:#f3e8fd"><img src="img/t-koszulka.jpg" alt=""></i>Merch</span>
+      <span class="kind"><i style="background:#e6f1fb"><img src="img/t-narzedzia.jpg" alt=""></i>Usługi</span>
+      <span class="kind"><i style="background:#e6f7ef"><img src="img/t-prezent.jpg" alt=""></i>Oddam</span>
+    </div>
+    <div class="pills">
+      <span class="pill"><img src="img/gorkaapi-icon.webp" alt="">Logowanie przez GorkaAPI</span>
+      <span class="pill"><img src="img/s-zatwierdzone.webp" alt="">AI i&nbsp;moderator z&nbsp;Samorządu</span>
+      <span class="pill"><img src="img/telefon.webp" alt="">iOS, Android i&nbsp;strona</span>
+    </div>
+  </div>
+
+  <div class="collage">
+    <img class="stars" src="img/chrome-stars.webp" alt="">
+    <div class="lcard lc-a">
+      <div class="ph" style="background:#e4f7fb"><img src="img/t-sluchawki.jpg" alt=""><span class="fav"><img src="img/s-ulubione.webp" alt=""></span></div>
+      <div class="ct" style="color:#0e7490">Elektronika</div>
+      <div class="tt">Słuchawki HyperX Cloud&nbsp;II</div>
+      <div class="pr">180 zł</div>
+      <div class="sl"><span class="av">MR</span>Michał · 4a<span class="st"><img src="img/s-gwiazdka.webp" alt="">4,8</span></div>
+    </div>
+    <div class="lcard lc-b">
+      <div class="ph" style="background:#e6f7ef"><img src="img/t-plecak.jpg" alt=""></div>
+      <div class="ct" style="color:#047857">Oddam</div>
+      <div class="tt">Plecak szkolny, jak nowy</div>
+      <div class="pr">Za darmo</div>
+      <div class="sl"><span class="av">OM</span>Ola · 2c<span class="st"><img src="img/s-gwiazdka.webp" alt="">5,0</span></div>
+    </div>
+    <span class="ai-badge"><img src="img/s-zatwierdzone.webp" alt=""><span>Sprawdzone<small>AI, w&nbsp;niecałą minutę</small></span></span>
+    <span class="rs-badge"><img src="img/s-zarezerwowane.webp" alt="">Zarezerwowane na 24 h</span>
+  </div>
+
+  <div class="free"><b>0 zł</b><span>dla szkoły<br>i&nbsp;uczniów</span></div>
+  <div class="stats">
+    <div class="stat"><b>7</b><span>kategorii i&nbsp;ogłoszenia „Szukam”</span></div>
+    <div class="stat"><b>24<small> h</small></b><span>rezerwacji, potem wraca na listę</span></div>
+    <div class="stat"><b>&lt;1<small> min</small></b><span>zwykle trwa sprawdzenie przez AI</span></div>
+    <div class="stat"><b>0<small> zł</small></b><span>prowizji, szkoła nie pośredniczy</span></div>
+  </div>
+
+  <div class="facts card">
+    <div><div class="eyebrow"><img src="img/s-check.webp" alt="">Przygotował</div><b>Konrad Kukuła</b><small>uczeń Technikum Programistycznego</small></div>
+    <div><div class="eyebrow"><img src="img/s-zegar.webp" alt="">Data</div><b>grudzień 2026</b><small>wersja 1</small></div>
+    <div><div class="eyebrow"><img src="img/s-wiadomosc.webp" alt="">Dla kogo</div><b>Dyrekcja, Samorząd i&nbsp;uczniowie</b></div>
+    <div><div class="eyebrow"><img src="img/s-ulubione.webp" alt="">Koszt</div><b>0 zł</b><small>domenę i&nbsp;hosting sponsoruję ja</small></div>
+    <div><div class="eyebrow"><img src="img/s-powiadomienie.webp" alt="">Kontakt</div><b>Discord</b><small>reimaginedpixel</small></div>
+  </div>
+
+  <div class="foot"><span><b>Górka<i>Market</i></b> · propozycja aplikacji dla szkoły</span><span class="m">gorkaapi.pl/propozycja005</span></div>
+</section>
+
+<!-- ============ PAGE 2: who and why ============ -->
+<section class="page">
+  <svg class="tubes" viewBox="0 0 210 297" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M170 -10 C 190 20, 230 10, 240 40"/>
+  </svg>
+  <div class="inner">
+    <div class="sec-head">
+      <span class="tag"><span class="n">(01)</span>Skąd ta propozycja</span>
+      <h2>Kto i&nbsp;<span class="mark">dlaczego<svg viewBox="0 0 240 22" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14C44 5 84 19 124 10S204 5 236 13"/></svg></span></h2>
+      <p class="lead">Aplikację proponuję i&nbsp;robię ja. Moderację prowadzi Samorząd, nauczyciel ma panel z&nbsp;podglądem, a&nbsp;potwierdza całość pani&nbsp;Dyrektor.</p>
+    </div>
+
+    <div class="team">
+      <div class="rc card">
+        <div class="top"><span class="eyebrow">Proponuje i&nbsp;robi</span></div>
+        <span class="av">KK</span><div><div class="person"><b>Konrad Kukuła</b><small>uczeń Technikum Programistycznego</small></div>
+        <p class="does">Pomysł, strona, aplikacja i&nbsp;opieka nad nimi. Domenę i&nbsp;hosting sponsoruję ja.</p></div>
+      </div>
+      <div class="rc card">
+        <div class="top"><span class="eyebrow">Moderacja</span><span class="prop">proponowany</span></div>
+        <span class="av ic"><img src="img/shield.webp" alt=""></span><div><div class="person"><b>Samorząd Uczniowski</b><small>2 lub 3 moderatorów</small></div>
+        <p class="does">Sprawdza ogłoszenia, których AI nie jest pewne, i&nbsp;czyta odwołania. Zwykle tego samego dnia.</p></div>
+      </div>
+      <div class="rc card">
+        <div class="top"><span class="eyebrow">Opiekun</span><span class="prop">proponowany</span></div>
+        <span class="av ic"><img src="img/s-check.webp" alt=""></span><div><div class="person"><b>Nauczyciel z&nbsp;panelem</b><small>podgląd, nie dodatkowy etat</small></div>
+        <p class="does">Widzi log decyzji: co zdjęto, dlaczego i&nbsp;kto zdecydował. Może każdą decyzję cofnąć.</p></div>
+      </div>
+      <div class="rc card">
+        <div class="top"><span class="eyebrow">Potwierdza</span></div>
+        <span class="av ic"><img src="img/s-zatwierdzone.webp" alt=""></span><div><div class="person"><b>Dyrektor szkoły</b></div>
+        <p class="does">Zgoda na projekt w&nbsp;szkole i&nbsp;zatwierdzenie regulaminu.</p></div>
+      </div>
+    </div>
+
+    <div class="sub"><span class="eyebrow">Dlaczego powstała</span></div>
+    <div class="why bloom">
+      <span class="q"><img src="img/s-wiadomosc.webp" alt=""></span>
+      <p>W&nbsp;szkole ciągle ktoś czegoś szuka albo coś sprzedaje: podręczniki po starszych klasach, kalkulator, słuchawki. Dziś dzieje się to na grupach i&nbsp;w&nbsp;prywatnych wiadomościach, bez zasad i&nbsp;bez pewności, kto jest po drugiej stronie.</p>
+      <p>GórkaMarket to jedno miejsce, gdzie kupują, sprzedają i&nbsp;oddają tylko uczniowie tej szkoły.</p>
+    </div>
+
+    <div class="sub"><span class="eyebrow">Co to da szkole</span></div>
+    <div class="gains">
+      <div class="gain card"><div class="gi"><img class="t" src="img/t-podreczniki.jpg" alt=""></div><b>Taniej dla uczniów</b><p>Podręczniki i&nbsp;pomoce przechodzą z&nbsp;rąk do rąk, zamiast leżeć w&nbsp;szafie.</p></div>
+      <div class="gain card"><div class="gi"><img class="t" src="img/t-shield.jpg" alt=""></div><b>Bezpieczniej niż grupy</b><p>Konta z&nbsp;GorkaAPI. Po drugiej stronie zawsze jest uczeń z&nbsp;imieniem i&nbsp;klasą.</p></div>
+      <div class="gain card"><div class="gi" style="background:#e6f7ef"><img src="img/s-zatwierdzone.webp" alt=""></div><b>Wszystko sprawdzone</b><p>AI i&nbsp;moderator z&nbsp;Samorządu, zanim ktoś je zobaczy.</p></div>
+      <div class="gain card"><div class="gi"><img class="t" src="img/t-prezent.jpg" alt=""></div><b>Oddam za darmo</b><p>Rzeczy, których ktoś nie potrzebuje, trafiają do kogoś, kto ich szuka.</p></div>
+      <div class="gain card"><div class="gi"><img class="t" src="img/t-drukarka3d.jpg" alt=""></div><b>Talenty uczniów</b><p>Druk&nbsp;3D, grafika i&nbsp;usługi. Uczniowie pokazują, co umieją.</p></div>
+      <div class="gain card"><div class="gi" style="background:#e4f7fb"><img src="img/s-check.webp" alt=""></div><b>Szkoła bez pośrednictwa</b><p>Szkoła nie bierze udziału w&nbsp;płatnościach i&nbsp;nic za aplikację nie płaci.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>Górka<i>Market</i></b> · propozycja aplikacji dla szkoły</span><span class="m">gorkaapi.pl/propozycja005</span></div>
+</section>
+
+<!-- ============ PAGE 3: how it works ============ -->
+<section class="page">
+  <svg class="tubes" viewBox="0 0 210 297" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M-20 40 C 0 10, 20 30, 30 -10"/>
+  </svg>
+  <div class="inner">
+    <div class="sec-head">
+      <span class="tag"><span class="n">(02)</span>Jak to działa</span>
+      <h2>Wszystko<span class="cm">,</span> co krąży <span class="mark">po&nbsp;szkole<svg viewBox="0 0 240 22" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14C44 5 84 19 124 10S204 5 236 13"/></svg></span></h2>
+      <p class="lead">Siedem kategorii i&nbsp;ogłoszenia „Szukam”. Każda kategoria ma swój kolor, ten sam na stronie i&nbsp;w&nbsp;telefonie.</p>
+    </div>
+
+    <div class="cats">
+      <div class="cat"><div class="tile" style="background:#fdeaf6"><span class="no" style="color:#c2117f">01</span><img src="img/t-podreczniki.jpg" alt=""></div><b>Podręczniki</b><p>Zbiory zadań, lektury, notatki po starszych klasach</p></div>
+      <div class="cat"><div class="tile" style="background:#e4f7fb"><span class="no" style="color:#0e7490">02</span><img src="img/t-sluchawki.jpg" alt=""></div><b>Elektronika</b><p>Słuchawki, kalkulatory, klawiatury, ładowarki</p></div>
+      <div class="cat"><div class="tile" style="background:#f0e9fe"><span class="no" style="color:#6435d4">03</span><img src="img/t-figurka.jpg" alt=""></div><b>Druk 3D</b><p>Figurki, części i&nbsp;wydruki na zamówienie</p></div>
+      <div class="cat"><div class="tile" style="background:#fdeaf1"><span class="no" style="color:#be1250">04</span><img src="img/t-paleta.jpg" alt=""></div><b>Grafika</b><p>Logo, plakaty, naklejki, projekty na zamówienie</p></div>
+      <div class="cat"><div class="tile" style="background:#f3e8fd"><span class="no" style="color:#7c3aed">05</span><img src="img/t-koszulka.jpg" alt=""></div><b>Merch</b><p>Koszulki, bluzy i&nbsp;gadżety z&nbsp;Górki</p></div>
+      <div class="cat"><div class="tile" style="background:#e6f1fb"><span class="no" style="color:#0369a1">06</span><img src="img/t-narzedzia.jpg" alt=""></div><b>Usługi</b><p>Pomoc z&nbsp;komputerem, naprawy, montaż filmów</p></div>
+      <div class="cat"><div class="tile" style="background:#e6f7ef"><span class="no" style="color:#047857">07</span><img src="img/t-prezent.jpg" alt=""></div><b>Oddam</b><p>Za darmo, dla kogoś, kto tego potrzebuje</p></div>
+      <div class="cat"><div class="tile" style="background:#eef1f6"><span class="no" style="color:#5b6472">+</span><img class="flat" src="img/s-szukaj.webp" alt=""></div><b>Szukam</b><p>Odwrotnie: piszesz, czego szukasz, i&nbsp;czekasz</p></div>
+    </div>
+
+    <div class="band">Wystawiasz <i>✦</i> AI sprawdza <i>✦</i> Rezerwacja 24 h <i>✦</i> Odbiór w&nbsp;szkole <i>✦</i> Opinia <i>✦</i> Wystawiasz <i>✦</i> AI sprawdza <i>✦</i> Rezerwacja 24 h</div>
+
+    <div class="sub"><span class="eyebrow">Droga ogłoszenia</span></div>
+    <div class="flow">
+      <div class="step card"><div class="hd"><span class="num">01</span><img src="img/s-aparat.webp" alt=""></div><b>Wystawiasz</b><p>Zdjęcie zrobione teraz, aparatem, nie z&nbsp;galerii. Do tego tytuł, cena i&nbsp;miejsce odbioru.</p></div>
+      <div class="step card"><div class="hd"><span class="num">02</span><img src="img/s-oczekuje.webp" alt=""></div><b>AI sprawdza</b><p>Zwykle do minuty. Niepewne przypadki idą do człowieka, nie do kosza.</p></div>
+      <div class="step card"><div class="hd"><span class="num">03</span><img src="img/s-zarezerwowane.webp" alt=""></div><b>Rezerwacja 24&nbsp;h</b><p>Czat w&nbsp;aplikacji. Numer telefonu widać dopiero po rezerwacji.</p></div>
+      <div class="step card"><div class="hd"><span class="num">04</span><img src="img/s-gwiazdka.webp" alt=""></div><b>Odbiór i&nbsp;opinia</b><p>Spotkanie w&nbsp;szkole. Po potwierdzeniu odbioru 7&nbsp;dni na opinię z&nbsp;imieniem i&nbsp;klasą.</p></div>
+    </div>
+
+    <div class="mini">
+      <div class="card"><img src="img/s-lokalizacja.webp" alt=""><div><b>Odbiór w&nbsp;szkole</b><span>Szatnia, biblioteka albo sala. Bez wysyłek i&nbsp;bez spotkań po mieście.</span></div></div>
+      <div class="card"><img src="img/s-powiadomienie.webp" alt=""><div><b>Powiadomienia</b><span>Gdy cena spadnie albo rzecz zniknie z&nbsp;listy obserwowanych.</span></div></div>
+      <div class="card"><img src="img/s-upload.webp" alt=""><div><b>Limit 5 na dobę</b><span>Pięć nowych ogłoszeń dziennie na osobę. Bez spamu.</span></div></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>Górka<i>Market</i></b> · propozycja aplikacji dla szkoły</span><span class="m">gorkaapi.pl/propozycja005</span></div>
+</section>
+
+<!-- ============ PAGE 4: safety ============ -->
+<section class="page">
+  <svg class="tubes" viewBox="0 0 210 297" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M180 -10 C 200 30, 240 20, 250 50"/>
+  </svg>
+  <div class="inner">
+    <div class="sec-head">
+      <span class="tag"><span class="n">(03)</span>Bezpieczeństwo</span>
+      <h2>AI sprawdza szybko<span class="cm">,</span><br><span class="mark">człowiek<svg viewBox="0 0 240 22" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14C44 5 84 19 124 10S204 5 236 13"/></svg></span> decyduje</h2>
+      <p class="lead">Model dostaje zdjęcie, tytuł, opis i&nbsp;cenę. Co oczywiste, przechodzi albo odpada od razu. Co niepewne, trafia do moderatora z&nbsp;Samorządu.</p>
+    </div>
+
+    <div class="safe">
+      <div class="queue dark">
+        <div class="qh"><div><span class="eyebrow">Panel moderatora</span><b>Kolejka decyzji</b></div><span class="cnt">dziś 4</span></div>
+        <div class="dec"><img src="img/s-odrzucone.webp" alt=""><div><div class="st bad">Zablokowane</div><div class="tt">Gotowe wypracowanie z&nbsp;polskiego</div><p class="rs">Zakazane w&nbsp;regulaminie, punkt&nbsp;4.</p><div class="acts"><span class="btn solid">Odwołaj się</span><span class="btn ghost">Regulamin</span></div></div></div>
+        <div class="dec"><img src="img/s-oczekuje.webp" alt=""><div><div class="st info">Do człowieka</div><div class="tt">Słuchawki bezprzewodowe</div><p class="rs">Zdjęcie wygląda na katalogowe. Wysłane do moderatora.</p></div></div>
+        <div class="dec"><img src="img/s-zglos.webp" alt=""><div><div class="st warn">Do sprawdzenia</div><div class="tt">Kalkulator graficzny</div><p class="rs">Cena 1&nbsp;zł przy takim opisie. Może być literówka.</p></div></div>
+        <div class="dec"><img src="img/s-zatwierdzone.webp" alt=""><div><div class="st ok">Zatwierdzone</div><div class="tt">Matematyka. Zbiór zadań, klasa&nbsp;2</div><p class="rs">25&nbsp;zł · odbiór w&nbsp;bibliotece</p></div></div>
+      </div>
+
+      <div class="rules card">
+        <div class="rule"><img src="img/gorkaapi-icon.webp" alt=""><div><b>Tylko prawdziwi uczniowie</b><p>Konta wydaje GorkaAPI. Sklep dostaje tylko imię, nazwę użytkownika, klasę i&nbsp;szkolny e-mail.</p></div></div>
+        <div class="rule"><img src="img/s-aparat.webp" alt=""><div><b>Zdjęcie zrobione teraz</b><p>Aparat, nie galeria. Sprawdzamy metadane, więc nie da się wystawić cudzej rzeczy z&nbsp;internetu.</p></div></div>
+        <div class="rule"><img src="img/s-oczekuje.webp" alt=""><div><b>AI i&nbsp;człowiek</b><p>Niepewne przypadki idą do moderatora z&nbsp;Samorządu, nie do kosza.</p></div></div>
+        <div class="rule"><img src="img/s-wiadomosc.webp" alt=""><div><b>Odwołanie czyta człowiek</b><p>Każde zdjęte ogłoszenie ma przycisk „Odwołaj się”. Powód decyzji i&nbsp;kto ją podjął zostają w&nbsp;logu.</p></div></div>
+        <div class="rule"><img src="img/s-upload.webp" alt=""><div><b>Limit pięciu ogłoszeń na dobę</b><p>Mniej spamu, mniej pracy dla moderatorów.</p></div></div>
+        <div class="rule"><img src="img/s-gwiazdka.webp" alt=""><div><b>Opinie podpisane</b><p>Tylko po potwierdzonym odbiorze, przez 7&nbsp;dni, z&nbsp;imieniem i&nbsp;klasą.</p></div></div>
+      </div>
+    </div>
+
+    <div class="ban card">
+      <div class="hd"><img src="img/s-odrzucone.webp" alt=""><b>Czego nie wystawiamy</b><span>pełna lista w&nbsp;regulaminie</span></div>
+      <div class="chips">
+        <span class="chip">Gotowe wypracowania i&nbsp;prace domowe</span>
+        <span class="chip">Odpowiedzi do sprawdzianów</span>
+        <span class="chip">Energetyki</span>
+        <span class="chip">Alkohol i&nbsp;e-papierosy</span>
+        <span class="chip">Leki</span>
+        <span class="chip">Noże i&nbsp;broń</span>
+        <span class="chip">Podróbki</span>
+      </div>
+    </div>
+
+    <div class="duo">
+      <div class="card"><div class="hd"><img src="img/shield.webp" alt=""><b>Panel nauczyciela: bezpiecznik, nie&nbsp;etat</b></div><p>Kolejkę prowadzi moderator z&nbsp;Samorządu. Nauczyciel widzi wynik i&nbsp;log decyzji, a&nbsp;w&nbsp;razie potrzeby może wszystko cofnąć.</p></div>
+      <div class="card"><div class="hd"><img src="img/s-check.webp" alt=""><b>Szkoła nie pośredniczy w&nbsp;płatnościach</b></div><p>Aplikacja łączy kupującego ze sprzedającym. Płatność i&nbsp;odbiór ustalają między sobą, osobiście, w&nbsp;szkole.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>Górka<i>Market</i></b> · propozycja aplikacji dla szkoły</span><span class="m">gorkaapi.pl/propozycja005</span></div>
+</section>
+
+<!-- ============ PAGE 5: app, needs, contact ============ -->
+<section class="page">
+  <svg class="tubes" viewBox="0 0 210 297" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M175 -10 C 195 25, 235 15, 245 45"/>
+  </svg>
+  <div class="inner">
+    <div class="sec-head">
+      <span class="tag"><span class="n">(04)</span>Aplikacja i&nbsp;start</span>
+      <h2>W&nbsp;telefonie i&nbsp;<span class="mark">na&nbsp;stronie<svg viewBox="0 0 240 22" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14C44 5 84 19 124 10S204 5 236 13"/></svg></span></h2>
+      <p class="lead">Ta sama lista na iOS, Androidzie i&nbsp;w&nbsp;przeglądarce. Jedno konto szkolne, bez zakładania nowych haseł.</p>
+    </div>
+
+    <div class="app">
+      <div class="phone">
+        <div class="screen">
+          <span class="notch"></span>
+          <div class="sbar"><span>9:41</span><span>100%</span></div>
+          <div class="abar"><img src="img/logo2.webp" alt=""><span class="wm">Górka<i>Market</i></span><span class="back">Wróć</span></div>
+          <div class="shot"><img src="img/t-sluchawki.jpg" alt=""><span class="fav"><img src="img/s-ulubione.webp" alt=""></span><span class="ok"><img src="img/s-zatwierdzone.webp" alt="">Sprawdzone</span></div>
+          <div class="ld">
+            <div class="ct">Elektronika</div>
+            <div class="tt">Słuchawki HyperX Cloud&nbsp;II</div>
+            <div class="pr">180 zł</div>
+            <div class="meta"><span><img src="img/s-lokalizacja.webp" alt="">Odbiór: szatnia</span><span><img src="img/s-zegar.webp" alt="">2 godz. temu</span></div>
+          </div>
+          <div class="seller"><span class="av">MR</span><div><b>Michał · 4a</b><small>12 opinii</small></div><span class="st"><img src="img/s-gwiazdka.webp" alt="">4,8</span></div>
+          <div class="resv"><img src="img/s-zarezerwowane.webp" alt=""><div><b>Rezerwacja na 24 h</b>Numer telefonu zobaczysz po rezerwacji. Do tego czasu piszecie na czacie.</div></div>
+          <div class="cta"><span class="w">Napisz</span><span class="m">Zarezerwuj</span></div>
+        </div>
+      </div>
+
+      <div class="feats">
+        <div class="feat card"><img src="img/gorkaapi-icon.webp" alt=""><div><b>Logowanie przez GorkaAPI</b><p>Szkolne konto, które uczniowie już znają. Bez nowych haseł i&nbsp;bez obcych osób.</p><span class="gbtn"><img src="/brand/gorka-mark.png" alt=""><span>Zaloguj przez GorkaAPI</span></span></div></div>
+        <div class="feat card"><img src="img/s-wiadomosc.webp" alt=""><div><b>Czat przed rezerwacją</b><p>Pytania o&nbsp;stan i&nbsp;odbiór w&nbsp;aplikacji. Numer telefonu dopiero po rezerwacji.</p></div></div>
+        <div class="feat card"><img src="img/s-filtr.webp" alt=""><div><b>Filtry i&nbsp;wyszukiwarka</b><p>Kategoria, cena, miejsce odbioru albo tylko rzeczy za darmo.</p></div></div>
+        <div class="feat card"><img src="img/s-powiadomienie.webp" alt=""><div><b>Powiadomienia</b><p>Nowa wiadomość, rezerwacja, spadek ceny obserwowanej rzeczy.</p></div></div>
+        <div class="feat card"><img src="img/s-nowe.webp" alt=""><div><b>Razem z&nbsp;Górka Community</b><p>Ogłoszenia z&nbsp;GórkaMarket mogą pojawiać się na tablicy Górka Community (propozycja&nbsp;001).</p></div></div>
+      </div>
+    </div>
+
+    <div class="needs card">
+      <div class="hd"><b>Czego potrzeba od szkoły</b><span class="tag">koszt: 0 zł</span></div>
+      <ol>
+        <li><span class="n">01</span><span><b>Zgoda Dyrekcji</b> na projekt w&nbsp;szkole.</span></li>
+        <li><span class="n">02</span><span><b>Regulamin</b> zatwierdzony przez Dyrekcję i&nbsp;Samorząd. Szkic przygotuję ja.</span></li>
+        <li><span class="n">03</span><span><b>2 lub 3 moderatorów</b> z&nbsp;Samorządu do kolejki i&nbsp;odwołań.</span></li>
+        <li><span class="n">04</span><span><b>Nauczyciel-opiekun</b> z&nbsp;dostępem do panelu i&nbsp;logu.</span></li>
+      </ol>
+    </div>
+
+    <div class="contact dark">
+      <img class="deco" src="img/chrome-stars.webp" alt="">
+      <div>
+        <span class="eyebrow">Pytania i&nbsp;uwagi</span>
+        <div class="big">Miłego dnia!</div>
+        <p>Chętnie pokażę projekt na żywo, w&nbsp;przeglądarce i&nbsp;na telefonie.</p>
+      </div>
+      <div class="dc"><span>Discord</span><b>reimaginedpixel</b></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>Górka<i>Market</i></b> · propozycja aplikacji dla szkoły</span><span class="m">gorkaapi.pl/propozycja005</span></div>
+</section>
+
+</body>
+</html>
