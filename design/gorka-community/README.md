@@ -18,7 +18,7 @@ rebuilt its two pages (same fonts, sizes and positions) and added page 2,
 | 2 | Kto i dlaczego: who proposes and confirms it, why, what it gives the school |
 | 3 | O co chodzi: the three parts, projects that already work, what students, the council and the school each get, what is needed |
 | 4 | Szkolne social media: the feed on a phone, what each part does, from idea to change |
-| 5 | Zakładki, and how anonymous opinions stay free of hate (rules, examples, the path of a post) |
+| 5 | Zakładki (with GórkaLab: asking a teacher for a 3D print, more later), and how anonymous opinions stay free of hate (rules, examples, the path of a post) |
 | 6 | The phone app with the "Zaloguj przez GorkaAPI" button, contact |
 
 | File | What it is |

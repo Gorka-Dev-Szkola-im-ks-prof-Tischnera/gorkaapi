@@ -244,25 +244,32 @@
   .feat p { font-size: 9pt; line-height: 1.5; margin-top: 1mm; }
   .feat .later { display: inline-block; font-size: 6.6pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gray); border: .3mm solid var(--line); border-radius: 99mm; padding: .2mm 1.6mm .4mm; margin-left: 1.4mm; vertical-align: .5mm; }
   .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 3mm; border: .3mm solid var(--line); border-radius: 3.5mm; overflow: hidden; }
-  .step { position: relative; padding: 4.2mm 4.6mm 4.6mm; }
+  .step { position: relative; padding: 3.8mm 4.4mm 4.2mm; }
+  .step .hd { display: flex; align-items: center; gap: 2.2mm; }
   .step + .step { border-left: .3mm solid var(--line); }
-  .step .n { display: inline-grid; place-items: center; width: 5.6mm; height: 5.6mm; border-radius: 50%; background: var(--mint); color: var(--green); font-weight: 800; font-size: 8pt; }
+  .step .n { flex: none; display: inline-grid; place-items: center; width: 5.6mm; height: 5.6mm; border-radius: 50%; background: var(--mint); color: var(--green); font-weight: 800; font-size: 8pt; }
   .step:last-child .n { background: var(--green); color: #fff; }
-  .step b { display: block; font-weight: 700; font-size: 10pt; color: var(--navy); margin-top: 2.4mm; letter-spacing: -.01em; font-variation-settings: 'opsz' 32; }
-  .step p { font-size: 8.6pt; line-height: 1.45; margin-top: 1mm; }
+  .step b { display: block; font-weight: 700; font-size: 10pt; color: var(--navy); letter-spacing: -.01em; font-variation-settings: 'opsz' 32; }
+  .step p { font-size: 8.6pt; line-height: 1.45; margin-top: 1.8mm; }
 
   /* ---------- page 5: tabs and anonymous posts ---------- */
   .tabsgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin-top: 4.4mm; }
-  .tab { border: .3mm solid var(--line); border-radius: 3.5mm; padding: 4mm 4mm 4.4mm; }
-  .tab .ic { margin-bottom: 2.8mm; }
+  .tab { border: .3mm solid var(--line); border-radius: 3.5mm; padding: 3.5mm 4mm 3.9mm; }
+  .tab .ic { margin-bottom: 2.2mm; }
   .tab .ic svg { color: var(--green); }
   .tab b { display: block; font-weight: 700; font-size: 10pt; color: var(--navy); letter-spacing: -.01em; line-height: 1.25; font-variation-settings: 'opsz' 32; }
   .tab p { font-size: 8.4pt; line-height: 1.45; margin-top: 1.2mm; }
   .tab.sam { background: var(--mint); border-color: var(--mint); }
   .tab.sam .ic { background: #fff; }
+  .tab.lab { grid-column: 1 / -1; display: flex; align-items: center; gap: 4mm; padding: 3.6mm 4.6mm; background: var(--lilac); border-color: var(--lilac); }
+  .tab.lab .ic { margin: 0; background: #fff; }
+  .tab.lab .ic svg { color: var(--violet); }
+  .tab.lab > div:nth-child(2) { flex: 1; }
+  .tab.lab p { margin-top: .8mm; max-width: 120mm; }
+  .soon { flex: none; font-size: 6.8pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--violet); border: .3mm dashed var(--violet); border-radius: 99mm; padding: .9mm 2.6mm 1.1mm; }
   .anon { display: grid; grid-template-columns: 1fr 72mm; gap: 7mm; margin-top: 3.4mm; align-items: start; }
   .rules { list-style: none; padding: 0; margin: 0; }
-  .rules li { display: flex; gap: 3mm; padding: 2.9mm 0 3.1mm; border-top: .3mm solid var(--line); font-size: 9.2pt; line-height: 1.5; }
+  .rules li { display: flex; gap: 3mm; padding: 2.4mm 0 2.6mm; border-top: .3mm solid var(--line); font-size: 9.2pt; line-height: 1.5; }
   .rules li:first-child { border-top: 0; padding-top: 0; }
   .rules svg { width: 4.4mm; height: 4.4mm; color: var(--green); flex: none; margin-top: .3mm; }
   .rules b { color: var(--navy); font-weight: 700; }
@@ -361,6 +368,7 @@
     <symbol id="i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></g></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="18" rx="4"/><path d="m10 8.5 5 3.5-5 3.5z"/></g></symbol>
     <symbol id="i-home" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .71-1.53l7-6a2 2 0 0 1 2.58 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></g></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .25.96l5.5 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.76-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.45 15h11.1M8.5 2h7"/></g></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
   </defs>
 </svg>
@@ -488,7 +496,7 @@
     <div class="sec muted">Co dostaje każdy</div>
     <div class="gets">
       <div class="who"><svg><use href="#i-users"/></svg>Uczniowie</div>
-      <p class="its"><span>Posty, oznaczenia i&nbsp;notatki</span><span>Propozycje z&nbsp;podpisami</span><span>Anonimowe zgłoszenia</span><span>Darmowy adres na swój projekt</span></p>
+      <p class="its"><span>Posty, oznaczenia i&nbsp;notatki</span><span>Propozycje z&nbsp;podpisami</span><span>Anonimowe zgłoszenia</span><span>Darmowy adres na projekt</span><span>GórkaLab: druk 3D</span></p>
       <div class="who"><svg><use href="#i-mega"/></svg>Samorząd</div>
       <p class="its"><span class="long">Skrzynka pomysłów z&nbsp;samorzad.radiogorka.pl przenosi się na <b>samorzad.gorkacommunity.pl</b></span><span>Ankiety i&nbsp;przypięte posty</span><span>Zakładka: kto jest kim i&nbsp;co robi</span></p>
       <div class="who"><svg><use href="#i-shield"/></svg>Szkoła</div>
@@ -559,10 +567,10 @@
 
     <div class="sec muted">Od pomysłu do zmiany</div>
     <div class="flow">
-      <div class="step"><span class="n">1</span><b>Zgłaszasz</b><p>Piszesz propozycję i&nbsp;dlaczego jest potrzebna.</p></div>
-      <div class="step"><span class="n">2</span><b>Podpisy</b><p>Inni uczniowie się podpisują. Najmocniejsze idą w&nbsp;górę.</p></div>
-      <div class="step"><span class="n">3</span><b>Samorząd</b><p>Bierze je na rozmowę ze szkołą i&nbsp;pisze, co dalej.</p></div>
-      <div class="step"><span class="n">4</span><b>Zmiana</b><p>Gotowe trafia do zakładki „Zmiany w&nbsp;szkole”.</p></div>
+      <div class="step"><div class="hd"><span class="n">1</span><b>Zgłaszasz</b></div><p>Piszesz propozycję i&nbsp;dlaczego jest potrzebna.</p></div>
+      <div class="step"><div class="hd"><span class="n">2</span><b>Podpisy</b></div><p>Inni uczniowie się podpisują. Najmocniejsze idą w&nbsp;górę.</p></div>
+      <div class="step"><div class="hd"><span class="n">3</span><b>Samorząd</b></div><p>Bierze je na rozmowę ze szkołą i&nbsp;pisze, co dalej.</p></div>
+      <div class="step"><div class="hd"><span class="n">4</span><b>Zmiana</b></div><p>Gotowe trafia do zakładki „Zmiany w&nbsp;szkole”.</p></div>
     </div>
   </div>
   <div class="foot"><span><b>Górka Community</b> · propozycja aplikacji dla szkoły</span><span>gorkaapi.pl/propozycja001</span></div>
@@ -584,6 +592,11 @@
       <div class="tab"><div class="ic"><svg><use href="#i-play"/></svg></div><b>TikToki i&nbsp;Reelsy</b><p>Najnowsze filmy Górki w&nbsp;jednym miejscu.</p></div>
       <div class="tab"><div class="ic"><svg><use href="#i-upload"/></svg></div><b>Zgłoś swój film</b><p>Do TikToka Górki, GórkaGuessera albo Górka Ksero.</p></div>
       <div class="tab"><div class="ic"><svg><use href="#i-inbox"/></svg></div><b>Anonimowe zgłoszenia</b><p>Prosto do Samorządu, bez podpisu.</p></div>
+      <div class="tab lab">
+        <div class="ic"><svg><use href="#i-flask"/></svg></div>
+        <div><b>GórkaLab</b><p>Poproś nauczyciela o&nbsp;coś ze szkolnego sprzętu, na przykład wydruk na drukarce&nbsp;3D. Dodajesz plik i&nbsp;opis, a&nbsp;nauczyciel odpisuje, kiedy będzie gotowe.</p></div>
+        <span class="soon">Więcej wkrótce</span>
+      </div>
     </div>
 
     <div class="sec muted">Anonimowe opinie i&nbsp;zgłoszenia</div>
@@ -599,23 +612,23 @@
         <div class="ex">
           <div class="hd"><span class="who"><svg><use href="#i-eyeoff"/></svg>Anonimowa opinia</span><span class="st ok"><svg><use href="#i-check"/></svg>Opublikowana</span></div>
           <p class="t">Przydałyby się gniazdka przy ławkach na korytarzu.</p>
-          <p class="r"><em>Uzasadnienie</em>Dużo osób uczy się na przerwach z&nbsp;laptopem, a&nbsp;telefony padają przed końcem lekcji.</p>
+          <p class="r"><em>Uzasadnienie</em>Dużo osób uczy się na przerwach z&nbsp;laptopem.</p>
           <div class="agree"><svg><use href="#i-up"/></svg>38 osób się zgadza</div>
         </div>
         <div class="ex bad">
           <div class="hd"><span class="who"><svg><use href="#i-eyeoff"/></svg>Anonimowa opinia</span><span class="st no"><svg><use href="#i-x"/></svg>Odrzucona</span></div>
           <div class="bars"><i style="width:22mm"></i><i style="width:9mm"></i><i style="width:16mm"></i><i style="width:12mm"></i><i style="width:20mm"></i><i style="width:8mm"></i></div>
-          <p class="r">Brak uzasadnienia i&nbsp;atak na konkretną osobę.</p>
+          <p class="r">Brak uzasadnienia, atak na osobę.</p>
         </div>
       </div>
     </div>
 
     <div class="sec muted">Droga każdego wpisu</div>
     <div class="flow">
-      <div class="step"><span class="n">1</span><b>Piszesz</b><p>Post, zdjęcie albo anonimową opinię z&nbsp;uzasadnieniem.</p></div>
-      <div class="step"><span class="n">2</span><b>AI sprawdza</b><p>Moderator AI skanuje tekst i&nbsp;zdjęcia w&nbsp;kilka sekund.</p></div>
-      <div class="step"><span class="n">3</span><b>Moderator</b><p>Wątpliwe wpisy ogląda człowiek, zanim pójdą dalej.</p></div>
-      <div class="step"><span class="n">4</span><b>Publikacja</b><p>Wpis jest widoczny, a&nbsp;anonimowy zostaje anonimowy.</p></div>
+      <div class="step"><div class="hd"><span class="n">1</span><b>Piszesz</b></div><p>Wpis z&nbsp;uzasadnieniem, też anonimowy.</p></div>
+      <div class="step"><div class="hd"><span class="n">2</span><b>AI sprawdza</b></div><p>Tekst i&nbsp;zdjęcia, w&nbsp;kilka sekund.</p></div>
+      <div class="step"><div class="hd"><span class="n">3</span><b>Moderator</b></div><p>Wątpliwe wpisy ogląda człowiek.</p></div>
+      <div class="step"><div class="hd"><span class="n">4</span><b>Publikacja</b></div><p>Anonimowy wpis zostaje anonimowy.</p></div>
     </div>
   </div>
   <div class="foot"><span><b>Górka Community</b> · propozycja aplikacji dla szkoły</span><span>gorkaapi.pl/propozycja001</span></div>
