@@ -96,9 +96,9 @@ export const PROPOSALS = {
     file: 'propozycja001.pdf',
     title: 'Górka Community',
     audience: 'Samorząd Uczniowski',
-    date: 'listopad 2026',
+    date: 'grudzień 2026',
     summary:
-      'Darmowe miejsce w sieci na projekty uczniów i nowy adres dla skrzynki pomysłów Samorządu.',
+      'Szkolne social media Górki: posty z oznaczeniami, propozycje z podpisami, ankiety, przypięte ogłoszenia Samorządu i moderowane anonimowe opinie, bez hejtu. Do tego darmowe miejsce na projekty uczniów i aplikacja na iOS i Androida.',
     why: 'Dużo osób robi projekty, ale mało kto je publikuje, a szkoła jest mało ze sobą połączona. Tu można dzielić się notatkami i poznawać ludzi ze szkoły.',
     people: [
       { role: 'Proponuje i robi', who: 'Konrad Kukuła' },
