@@ -73,6 +73,9 @@ Screenshots were taken on a local instance with a made-up student
 - Access and id tokens last 1 hour, refresh tokens 30 days and rotate on use.
 - Sign-up only for addresses on `ALLOWED_EMAIL_DOMAINS`. With one domain the
   form asks for `nazwisko.imie` and adds the domain itself.
+- A step-by-step sign-up help wizard at `/pomoc` that suggests the school
+  address from a name, and `screen=register` on `/authorize` for apps whose
+  own button says "Create account".
 - Developer panel: register an app (up to 10 redirect URIs), rotate its secret,
   delete it. The secret is shown once and stored only as a hash.
 - Integration guide at `/docs` with runnable samples, and a "Sign in with
@@ -228,6 +231,7 @@ committed.
 | `COOKIE_SECURE`         | no                  | true in production   | Forces `Secure` on cookies. Set `false` only to run production mode over plain HTTP locally. |
 | `SCHOOL_WEBMAIL_URL`    | no                  | `https://outlook.office.com/` | Where students read their school mail. Shown on the "enter your code" page so they look in the right inbox. |
 | `EXTRA_CORS_ORIGINS`    | no                  | empty                | Extra allowed CORS origins on top of registered client redirect URI origins. |
+| `GORKAGUESSER_URL`      | no                  | `https://gorkaguesser.pl` | Górka Guesser's base URL (a trailing slash is dropped). The `/pomoc` sign-up wizard sends account tickets to `<this>/contact?kategoria=konto&email=<address>`, and its finish page links back to `<this>/login`. |
 
 
 ## Project structure

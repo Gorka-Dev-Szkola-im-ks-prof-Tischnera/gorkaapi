@@ -1,30 +1,48 @@
 <%# Design note: step 2 of 3. The "where do I find the code" block matters    %>
 <%# more than it looks: students do not check their school mailbox and will   %>
 <%# assume the mail never arrived. Keep the webmail link prominent.           %>
+<%#                                                                            %>
+<%# Reached from the /pomoc wizard (pomoc is true), the same page wears the    %>
+<%# wizard's progress bar and back link instead, and every form carries      %>
+<%# pomoc=1 so the next page does too.                                        %>
 <%- include('partials/head', { title: t('register.code.title') }) %>
 
-<div class="card">
+<% if (pomoc) { %>
+  <div class="wiz">
+    <a class="wiz-back" href="<%= backHref %>"><%= t('help.back') %></a>
+<% } %>
+
+<div class="card<%= pomoc ? ' wiz-card' : '' %>">
   <div class="card__head card__head--cyan">
     <span class="dots"><span></span><span></span><span></span></span>
-    <span class="kicker"><%= t('register.code.headKicker') %></span>
+    <span class="kicker"><%= pomoc ? t('help.headKicker') : t('register.code.headKicker') %></span>
   </div>
   <div class="card__body">
-    <div class="steps"><span class="on"></span><span class="on"></span><span></span></div>
-    <p class="kicker"><%= t('register.step', { n: 2 }) %> &middot; <%= t('register.code.kicker') %></p>
+    <% if (pomoc) { %>
+      <%- include('partials/help-progress', { progress: progress }) %>
+    <% } else { %>
+      <div class="steps"><span class="on"></span><span class="on"></span><span></span></div>
+      <p class="kicker"><%= t('register.step', { n: 2 }) %> &middot; <%= t('register.code.kicker') %></p>
+    <% } %>
     <h1><%= t('register.code.title') %></h1>
 
     <%# The email is user input, so it is always escaped output, never raw. %>
     <p><%= t('register.code.sentTo', { email: emailMasked }) %></p>
 
+    <%# One span inside the flex .alert, so the link flows on after the text %>
+    <%# instead of becoming a second, squashed column beside it.            %>
     <p class="alert alert--info">
-      <%= t('register.code.mailbox') %>
-      <a href="<%= webmailUrl %>" target="_blank" rel="noopener noreferrer"><%= webmailUrl %></a>
+      <span>
+        <%= t('register.code.mailbox') %>
+        <a href="<%= webmailUrl %>" target="_blank" rel="noopener noreferrer"><%= webmailUrl %><span class="vh"> <%= t('help.newTab') %></span></a>
+      </span>
     </p>
 
-    <% if (error) { %><p class="alert"><%= error %></p><% } %>
+    <% if (error) { %><p class="alert" role="alert"><%= error %></p><% } %>
 
     <form method="post" action="/register/verify">
       <input type="hidden" name="email" value="<%= email %>" />
+      <% if (pomoc) { %><input type="hidden" name="pomoc" value="1" /><% } %>
       <div class="field">
         <label for="code"><%= t('register.code.label') %></label>
         <input
@@ -47,9 +65,19 @@
     <p class="hint"><%= t('register.code.nothing') %></p>
     <form method="post" action="/register/email">
       <input type="hidden" name="email" value="<%= email %>" />
+      <input type="hidden" name="step" value="code" />
+      <% if (pomoc) { %><input type="hidden" name="pomoc" value="1" /><% } %>
       <button class="btn-secondary" type="submit"><%= t('register.code.resend') %></button>
     </form>
+
+    <% if (!pomoc) { %>
+      <%- include('partials/help-link', { href: helpHref }) %>
+    <% } %>
   </div>
 </div>
+
+<% if (pomoc) { %>
+  </div>
+<% } %>
 
 <%- include('partials/foot') %>

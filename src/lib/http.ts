@@ -32,8 +32,13 @@ export const forbidden = (message = 'Not allowed'): HttpError =>
 export const notFound = (message = 'Not found'): HttpError =>
   new HttpError(404, 'not_found', message);
 
-export const tooManyRequests = (message: string, retryAfterSeconds: number): HttpError =>
-  new HttpError(429, 'too_many_requests', message, { retryAfterSeconds });
+/**
+ * `reason` says which limit it was ('email', 'ip') when that changes what the
+ * student should do about it. errorText() looks for `error.too_many_requests.<reason>`
+ * before the generic line.
+ */
+export const tooManyRequests = (message: string, retryAfterSeconds: number, reason?: string): HttpError =>
+  new HttpError(429, 'too_many_requests', message, { retryAfterSeconds, ...(reason ? { reason } : {}) });
 
 /**
  * Express 5 forwards rejected promises to the error handler on its own, but

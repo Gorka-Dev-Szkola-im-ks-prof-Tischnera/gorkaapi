@@ -33,10 +33,12 @@ export type CookieOptions = { maxAgeMs?: number; path?: string };
  * with src/lib/tokens.ts before it is stored. oidc-provider sets its own
  * cookies with its own options (cookieOptions in src/oidc/provider.ts).
  *
- * Our cookie names: gorka_sid (login session, src/lib/session.ts), gorka_reg
- * and gorka_reg_return (registration ticket and where to go afterwards,
+ * Our cookie names: gorka_sid (login session, src/lib/session.ts), gorka_reg,
+ * gorka_reg_return and gorka_reg_name (registration ticket, where to go
+ * afterwards, and the /pomoc wizard's name for the display name field,
  * src/routes/register.ts), gorka_lang (language) and gorka_a11y
- * (accessibility settings).
+ * (accessibility settings). A new one also needs a row in the cookie policy
+ * (src/lib/legal.ts).
  */
 
 export const setCookie = (res: Response, name: string, value: string, options: CookieOptions = {}): void => {

@@ -495,6 +495,10 @@ const pl: DocsPage = {
           'Krok 4 nigdy z przeglądarki',
           'Jeśli sekret trafi do JavaScriptu na froncie, do aplikacji mobilnej albo do repo, każdy może go przeczytać i podszywać się pod Twoją apkę. Dlatego nawet przykład dla Reacta ma mały backend.',
         ),
+        info(
+          'Przycisk „Załóż konto” w Twojej apce',
+          'Dodaj do `/authorize` parametr `screen=register`. Strona GorkaAPI zacznie wtedy od zakładania konta i linku do [pomocy krok po kroku](/pomoc), a formularz logowania schowa pod spodem. Bez tego parametru wszystko działa jak zwykle.',
+        ),
       ],
     },
     {
@@ -751,7 +755,7 @@ const pl: DocsPage = {
           ['Otwarte żądanie logowania (`/authorize` do callbacku)', '30 minut'],
           ['Redirect URI na apkę', '10'],
           ['Próby logowania', '10 na minutę, 60 na godzinę'],
-          ['Maile z kodem przy rejestracji', '1 na minutę, 5 na godzinę'],
+          ['Maile z kodem przy rejestracji', '1 na minutę i 5 na godzinę na jeden adres; 60 na minutę i 400 na godzinę z jednego adresu IP (cała szkoła wychodzi przez jedno IP, a odrzucone ponowienia go nie obciążają)'],
           ['`POST /token`, `/token/introspection`, `/token/revocation` razem', '300 na minutę, 5000 na godzinę z jednego adresu IP'],
         ),
       ],
@@ -936,6 +940,10 @@ const en: DocsPage = {
         warn(
           'Never do step 4 in the browser',
           'If the secret ends up in front-end JavaScript, in a mobile app or in a repo, anyone can read it and pretend to be your app. That is why even the React example has a small backend.',
+        ),
+        info(
+          'A "Create account" button in your app',
+          'Add `screen=register` to `/authorize`. The GorkaAPI page then leads with creating an account and a link to the [step-by-step help](/pomoc), with the sign-in form folded underneath. Without the parameter, nothing changes.',
         ),
       ],
     },
@@ -1193,7 +1201,7 @@ const en: DocsPage = {
           ['An open sign-in request (`/authorize` to callback)', '30 minutes'],
           ['Redirect URIs per app', '10'],
           ['Sign-in attempts', '10 a minute, 60 an hour'],
-          ['Sign-up code emails', '1 a minute, 5 an hour'],
+          ['Sign-up code emails', '1 a minute and 5 an hour per address; 60 a minute and 400 an hour per IP address (the whole school shares one IP, and refused resends do not count against it)'],
           ['`POST /token`, `/token/introspection`, `/token/revocation` together', '300 a minute, 5000 an hour per IP address'],
         ),
       ],

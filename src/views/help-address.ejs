@@ -1,0 +1,52 @@
+<%#
+  /pomoc/adres, step 3. The suggested address, big enough to check letter by
+  letter, and the same address in an editable field. Confirming is a GET to
+  /pomoc/poczta, which checks it against ALLOWED_EMAIL_DOMAINS and sends it
+  back here with the reason if it fails. Nothing is mailed yet: the first
+  mail goes out on step 5, after the student has said this is them.
+
+  `typing` is the same step for a student who chose "Znam swój adres, wpiszę
+  go" on step 2 (?wpisz=1): no guess, an empty field, and a heading that
+  asks for the address instead of asking whether the guess is right.
+%>
+<% const title = typing ? t('help.address.typeTitle') : t('help.address.title'); %>
+<%- include('partials/head', { title: title }) %>
+<%- include('partials/help-open') %>
+
+<h1><%= title %></h1>
+<p><%= typing ? t('help.address.typeBody') : t('help.address.body') %></p>
+
+<% if (ctx.email) { %>
+  <div class="wiz-addr">
+    <p class="kicker"><%= t('help.address.preview') %></p>
+    <p class="wiz-addr__value"><%- include('partials/address', { address: ctx.email }) %></p>
+  </div>
+<% } %>
+
+<% if (error) { %><p class="alert" role="alert"><%= error %></p><% } %>
+
+<form method="get" action="/pomoc/poczta">
+  <% if (ctx.imie) { %><input type="hidden" name="imie" value="<%= ctx.imie %>" /><% } %>
+  <% if (ctx.nazwisko) { %><input type="hidden" name="nazwisko" value="<%= ctx.nazwisko %>" /><% } %>
+  <% if (ctx.returnTo) { %><input type="hidden" name="returnTo" value="<%= ctx.returnTo %>" /><% } %>
+  <% if (typing) { %><input type="hidden" name="wpisz" value="1" /><% } %>
+  <%- include('partials/email-field', {
+    id: 'email',
+    name: 'email',
+    label: t('help.address.label'),
+    value: value,
+    domain: emailDomain,
+  }) %>
+  <p class="hint"><%= t('help.address.check') %></p>
+  <button class="btn" type="submit"><%= typing ? t('help.address.typeSubmit') : t('help.address.submit') %></button>
+</form>
+
+<a class="wiz-choice" href="<%= links.other %>">
+  <span class="wiz-choice__text">
+    <span class="wiz-choice__title"><%= t('help.address.other') %></span>
+    <span class="wiz-choice__body"><%= t('help.address.otherBody') %></span>
+  </span>
+</a>
+
+<%- include('partials/help-close') %>
+<%- include('partials/foot') %>

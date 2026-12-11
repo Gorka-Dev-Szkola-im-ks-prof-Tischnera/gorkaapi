@@ -1,0 +1,19 @@
+<%# /pomoc/nie-znam-adresu: nobody here can look an address up, a teacher can. %>
+<%- include('partials/head', { title: t('help.unknown.title') }) %>
+<%- include('partials/help-open', { tone: 'yellow' }) %>
+
+<img class="object object--sm" src="/img/gorka_obj_43.png" alt="" width="250" height="257" />
+<h1><%= t('help.unknown.title') %></h1>
+<p><%= t('help.unknown.body') %></p>
+
+<ul class="wiz-people">
+  <li><%= t('help.unknown.it') %></li>
+  <li><%= t('help.unknown.tutor') %></li>
+</ul>
+
+<p><%= t('help.unknown.say') %></p>
+
+<a class="btn" href="<%= links.name %>"><%= t('help.unknown.back') %></a>
+
+<%- include('partials/help-close') %>
+<%- include('partials/foot') %>

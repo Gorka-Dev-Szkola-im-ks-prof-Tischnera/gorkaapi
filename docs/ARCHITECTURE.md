@@ -127,6 +127,14 @@ class and password. If the student came from an app, a return path cookie
 sends them back to the waiting `/interaction/<uid>` afterwards
 (`src/lib/return-to.ts`).
 
+The help wizard at `/pomoc` (`src/routes/help.ts`, with the logic that needs
+no HTTP in `src/lib/wizard.ts`) is a row of GET pages in front of that same
+flow: it suggests the address from a name, explains the dead ends, and ends on
+a prefilled copy of the first step that posts to `/register/email` with
+`pomoc=1`. When no app is waiting for the new account, registration then ends
+on the wizard's `/pomoc/gotowe` instead of `/account`. More in
+[FEATURES.md](FEATURES.md#the-sign-up-help-wizard).
+
 ## Pages, languages and the rest
 
 - Views are EJS in `src/views/`, styled by `src/public/style.css`. The CSP has
