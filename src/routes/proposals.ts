@@ -7,8 +7,8 @@ import { env } from '../config.js';
  *
  * Each has a short link, such as gorkaapi.pl/propozycja001 for the Górka
  * Community app proposal for the whole school, and gorkaapi.pl/propozycja002 for
- * the Gazetka Górka offer to teachers, up to gorkaapi.pl/propozycja004 for the
- * school trailer. The files live in public/propozycje,
+ * the Gazetka Górka offer to teachers, up to gorkaapi.pl/propozycja005 for
+ * GórkaMarket, the students' market. The files live in public/propozycje,
  * so /propozycje/<name>.pdf works too, and the cover thumbnail for the list is
  * public/propozycje/okladki/<slug>.jpg (page one of the PDF).
  *
@@ -47,6 +47,22 @@ export type Proposal = {
 };
 
 export const PROPOSALS = {
+  propozycja005: {
+    file: 'propozycja005.pdf',
+    title: 'GórkaMarket',
+    audience: 'Dyrekcja, Samorząd i uczniowie',
+    date: 'grudzień 2026',
+    summary:
+      'Szkolny market ogłoszeń tylko dla uczniów: podręczniki, elektronika, druk 3D, usługi i rzeczy do oddania, z odbiorem w szkole. Logowanie przez GorkaAPI, każde ogłoszenie sprawdza AI i moderator z Samorządu, a szkoła nie pośredniczy w płatnościach. Za darmo.',
+    why: 'W szkole ciągle ktoś czegoś szuka albo coś sprzedaje, a dzieje się to na grupach i w prywatnych wiadomościach, bez zasad i bez pewności, kto jest po drugiej stronie.',
+    people: [
+      { role: 'Proponuje i robi', who: 'Konrad Kukuła' },
+      { role: 'Moderacja', who: 'Samorząd Uczniowski (proponowany)' },
+      { role: 'Opiekun', who: 'Nauczyciel z panelem (proponowany)' },
+      { role: 'Potwierdza', who: 'Dyrektor szkoły' },
+    ],
+    active: true,
+  },
   propozycja004: {
     file: 'propozycja004.pdf',
     title: 'Trailer szkoły',
