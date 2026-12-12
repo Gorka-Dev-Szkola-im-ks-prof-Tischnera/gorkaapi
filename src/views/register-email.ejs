@@ -24,7 +24,13 @@
 
     <p><%= help %></p>
 
-    <% if (error) { %><p class="alert"><%= error %></p><% } %>
+    <% if (error) { %><p class="alert" role="alert"><%= error %></p><% } %>
+
+    <%# A per-address 429: a code went to this address a moment ago, and the
+        page that takes it is otherwise reachable only by URL. %>
+    <% if (locals.codeHref) { %>
+      <a class="btn" href="<%= codeHref %>"><%= t('register.email.haveCode') %></a>
+    <% } %>
 
     <form method="post" action="/register/email">
       <%- include('partials/email-field', {
@@ -34,13 +40,15 @@
         value: email,
         domain: emailDomain,
       }) %>
-      <button class="btn" type="submit"><%= t('register.email.submit') %></button>
+      <button class="<%= locals.codeHref ? 'btn-secondary' : 'btn' %>" type="submit"><%= t('register.email.submit') %></button>
     </form>
 
     <%# signInHref carries whatever sent the student here, so someone who came
         from an app's sign-in prompt and turns out to have an account already
         goes back into that same request rather than to their account page. %>
     <p class="hint"><%= t('register.email.have') %> <a href="<%= signInHref %>"><%= t('login.submit') %></a>.</p>
+
+    <%- include('partials/help-link', { href: helpHref }) %>
   </div>
 </div>
 

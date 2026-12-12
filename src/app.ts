@@ -20,6 +20,7 @@ import { brandRouter } from './routes/brand.js';
 import { devRouter } from './routes/dev.js';
 import { docsRouter } from './routes/docs.js';
 import { healthRouter } from './routes/health.js';
+import { helpRouter } from './routes/help.js';
 import { interactionRouter } from './routes/interaction.js';
 import { legalRouter } from './routes/legal.js';
 import { proposalsRouter } from './routes/proposals.js';
@@ -130,6 +131,7 @@ export const createApp = async (): Promise<Express> => {
 
   app.use(healthRouter());
   app.use(registerRouter());
+  app.use(helpRouter());
   app.use(authRouter());
   app.use(accountRouter());
   app.use(devRouter());

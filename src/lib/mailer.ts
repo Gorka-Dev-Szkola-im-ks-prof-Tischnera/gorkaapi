@@ -1,11 +1,18 @@
 import { Resend } from 'resend';
 import { env } from '../config.js';
 import { logger } from '../logger.js';
+import { DEFAULT_LANG, type Lang } from './i18n.js';
 
 export type Mail = {
   to: string;
   subject: string;
   text: string;
+  /**
+   * A simple HTML version next to the text one. Optional: the text part is
+   * always the complete message, because some school mail clients show only
+   * that, and the tests read the code and the reset link out of it.
+   */
+  html?: string;
 };
 
 export type Mailer = {
@@ -27,6 +34,7 @@ const consoleMailer: Mailer = {
       `to:      ${mail.to}`,
       `from:    ${env().MAIL_FROM}`,
       `subject: ${mail.subject}`,
+      ...(mail.html ? ['(also has an HTML part, not shown)'] : []),
       '',
       mail.text,
       '------------------------------------------------------------------',
@@ -60,6 +68,7 @@ const resendMailer = (): Mailer => {
         to: mail.to,
         subject: mail.subject,
         text: mail.text,
+        ...(mail.html ? { html: mail.html } : {}),
       });
       if (error) throw new Error(`Resend refused the message: ${error.message}`);
     },
@@ -87,23 +96,162 @@ export const setMailer = (next: Mailer | null): void => {
   cached = next;
 };
 
-export const verificationEmail = (code: string): Pick<Mail, 'subject' | 'text'> => ({
-  subject: 'Your GorkaAPI verification code',
-  text: [
-    `Your verification code is ${code}`,
-    '',
-    'It is valid for 10 minutes and can be used once.',
-    'If you did not ask to register, ignore this message.',
-  ].join('\n'),
-});
+const escapeHtml = (value: string): string =>
+  value.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
-export const passwordResetEmail = (resetUrl: string): Pick<Mail, 'subject' | 'text'> => ({
-  subject: 'Reset your GorkaAPI password',
-  text: [
-    'Open this link to choose a new password:',
-    resetUrl,
-    '',
-    'The link is valid for 30 minutes and can be used once.',
-    'If you did not ask for a reset, ignore this message.',
-  ].join('\n'),
-});
+/**
+ * The HTML part. Inline styles and one table-free column, because mail
+ * clients strip <style> blocks and Outlook's renderer is older than this
+ * school. Brand ink, paper and lime only, so it reads the same as the site.
+ */
+const htmlMail = (lang: Lang, title: string, body: string): string =>
+  [
+    '<!doctype html>',
+    `<html lang="${lang}"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title></head>`,
+    '<body style="margin:0;padding:24px 12px;background:#f7f7f4;color:#111111;',
+    "font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5\">",
+    '<div style="max-width:480px;margin:0 auto;background:#ffffff;border:3px solid #111111;',
+    'border-radius:14px;padding:24px">',
+    body,
+    '<p style="margin:24px 0 0;font-size:12px;color:#444444">GorkaAPI &middot; ',
+    lang === 'pl' ? 'jedno konto do szkolnych apek' : 'one account for every school app',
+    '</p></div></body></html>',
+  ].join('');
+
+const minutesOf = (ms: number): number => Math.round(ms / 60_000);
+
+/**
+ * The six digit code. The code goes in the subject as well as the body, so a
+ * student can read it straight off the inbox list without opening anything:
+ * the code page is waiting in another tab, and every extra click is one more
+ * chance to give up. It names the mailbox it was sent to, because students
+ * with a private address on the same phone look in the wrong one.
+ */
+export const verificationEmail = (
+  code: string,
+  options: { to: string; ttlMs: number; lang?: Lang },
+): Pick<Mail, 'subject' | 'text' | 'html'> => {
+  const lang = options.lang ?? DEFAULT_LANG;
+  const minutes = minutesOf(options.ttlMs);
+  const to = options.to;
+
+  if (lang === 'en') {
+    const subject = `Your GorkaAPI code: ${code}`;
+    return {
+      subject,
+      text: [
+        'Hi!',
+        '',
+        `Your GorkaAPI code: ${code}`,
+        '',
+        `Type it on the sign-up page. It is valid for ${minutes} minutes and works once.`,
+        '',
+        `We sent it to your school mailbox, ${to}, because someone (probably you) is creating a GorkaAPI account with that address.`,
+        'Not you? Ignore this message. Nobody can create an account on your address without this code.',
+      ].join('\n'),
+      html: htmlMail(
+        lang,
+        subject,
+        [
+          '<p style="margin:0 0 8px;font-weight:700">Your GorkaAPI code:</p>',
+          `<p style="margin:0 0 16px;font-family:'Courier New',monospace;font-size:34px;font-weight:700;letter-spacing:6px;background:#c6ff3d;border:3px solid #111111;border-radius:12px;padding:10px 14px;text-align:center">${escapeHtml(code)}</p>`,
+          `<p style="margin:0 0 12px">Type it on the sign-up page. It is valid for <strong>${minutes} minutes</strong> and works once.</p>`,
+          `<p style="margin:0 0 12px">We sent it to your school mailbox, <strong>${escapeHtml(to)}</strong>, because someone (probably you) is creating a GorkaAPI account with that address.</p>`,
+          '<p style="margin:0">Not you? Ignore this message. Nobody can create an account on your address without this code.</p>',
+        ].join(''),
+      ),
+    };
+  }
+
+  const subject = `Twój kod do GorkaAPI: ${code}`;
+  return {
+    subject,
+    text: [
+      'Cześć!',
+      '',
+      `Twój kod do GorkaAPI: ${code}`,
+      '',
+      `Wpisz go na stronie rejestracji. Kod jest ważny ${minutes} minut i działa tylko raz.`,
+      '',
+      `Wysłaliśmy go na Twoją szkolną skrzynkę, ${to}, bo ktoś (pewnie Ty) zakłada na ten adres konto GorkaAPI.`,
+      'To nie Ty? Zignoruj tę wiadomość. Bez tego kodu nikt nie założy konta na Twój adres.',
+    ].join('\n'),
+    html: htmlMail(
+      lang,
+      subject,
+      [
+        '<p style="margin:0 0 8px;font-weight:700">Twój kod do GorkaAPI:</p>',
+        `<p style="margin:0 0 16px;font-family:'Courier New',monospace;font-size:34px;font-weight:700;letter-spacing:6px;background:#c6ff3d;border:3px solid #111111;border-radius:12px;padding:10px 14px;text-align:center">${escapeHtml(code)}</p>`,
+        `<p style="margin:0 0 12px">Wpisz go na stronie rejestracji. Kod jest ważny <strong>${minutes} minut</strong> i działa tylko raz.</p>`,
+        `<p style="margin:0 0 12px">Wysłaliśmy go na Twoją szkolną skrzynkę, <strong>${escapeHtml(to)}</strong>, bo ktoś (pewnie Ty) zakłada na ten adres konto GorkaAPI.</p>`,
+        '<p style="margin:0">To nie Ty? Zignoruj tę wiadomość. Bez tego kodu nikt nie założy konta na Twój adres.</p>',
+      ].join(''),
+    ),
+  };
+};
+
+/**
+ * The reset link. The link is the first URL in the text part on purpose: it
+ * is the one a plain-text client turns into something clickable.
+ */
+export const passwordResetEmail = (
+  resetUrl: string,
+  options: { to: string; ttlMs: number; lang?: Lang },
+): Pick<Mail, 'subject' | 'text' | 'html'> => {
+  const lang = options.lang ?? DEFAULT_LANG;
+  const minutes = minutesOf(options.ttlMs);
+  const to = options.to;
+  const url = escapeHtml(resetUrl);
+  const button = (label: string): string =>
+    `<p style="margin:0 0 16px"><a href="${url}" style="display:inline-block;background:#c6ff3d;color:#111111;border:3px solid #111111;border-radius:14px;padding:12px 18px;font-weight:700;text-decoration:none">${label}</a></p>`;
+
+  if (lang === 'en') {
+    const subject = 'Set a new GorkaAPI password';
+    return {
+      subject,
+      text: [
+        'Open this link to choose a new password:',
+        resetUrl,
+        '',
+        `It is valid for ${minutes} minutes and works once.`,
+        `Someone (probably you) asked for a new password for the GorkaAPI account on ${to}.`,
+        'Not you? Ignore this message and your password stays as it is.',
+      ].join('\n'),
+      html: htmlMail(
+        lang,
+        subject,
+        [
+          `<p style="margin:0 0 12px">Someone (probably you) asked for a new password for the GorkaAPI account on <strong>${escapeHtml(to)}</strong>.</p>`,
+          button('Choose a new password'),
+          `<p style="margin:0 0 12px">The link is valid for <strong>${minutes} minutes</strong> and works once. If the button does nothing, copy this address into your browser:</p>`,
+          `<p style="margin:0 0 12px;font-family:'Courier New',monospace;font-size:13px;word-break:break-all">${url}</p>`,
+          '<p style="margin:0">Not you? Ignore this message and your password stays as it is.</p>',
+        ].join(''),
+      ),
+    };
+  }
+
+  const subject = 'Ustaw nowe hasło do GorkaAPI';
+  return {
+    subject,
+    text: [
+      'Otwórz ten link, żeby ustawić nowe hasło:',
+      resetUrl,
+      '',
+      `Link jest ważny ${minutes} minut i działa tylko raz.`,
+      `Ktoś (pewnie Ty) poprosił o nowe hasło do konta GorkaAPI na adres ${to}.`,
+      'To nie Ty? Zignoruj tę wiadomość, a Twoje hasło się nie zmieni.',
+    ].join('\n'),
+    html: htmlMail(
+      lang,
+      subject,
+      [
+        `<p style="margin:0 0 12px">Ktoś (pewnie Ty) poprosił o nowe hasło do konta GorkaAPI na adres <strong>${escapeHtml(to)}</strong>.</p>`,
+        button('Ustaw nowe hasło'),
+        `<p style="margin:0 0 12px">Link jest ważny <strong>${minutes} minut</strong> i działa tylko raz. Jeśli przycisk nie działa, skopiuj ten adres do przeglądarki:</p>`,
+        `<p style="margin:0 0 12px;font-family:'Courier New',monospace;font-size:13px;word-break:break-all">${url}</p>`,
+        '<p style="margin:0">To nie Ty? Zignoruj tę wiadomość, a Twoje hasło się nie zmieni.</p>',
+      ].join(''),
+    ),
+  };
+};

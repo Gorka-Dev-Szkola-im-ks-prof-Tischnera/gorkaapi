@@ -11,14 +11,14 @@ import {
 } from '../lib/codes.js';
 import { checkSchoolEmail } from '../lib/email.js';
 import { HttpError, badRequest, tooManyRequests } from '../lib/http.js';
+import type { Lang } from '../lib/i18n.js';
 import { mailer, verificationEmail } from '../lib/mailer.js';
 import { checkPasswordStrength, hashPassword } from '../lib/password.js';
 import {
-  REGISTRATION_SEND_IP_RULES,
-  REGISTRATION_SEND_RULES,
   VERIFY_IP_RULES,
   VERIFY_RULES,
   consumeRateLimits,
+  consumeSendLimits,
   rateLimitMessage,
 } from '../lib/ratelimit.js';
 import { signToken, verifyToken } from '../lib/tokens.js';
@@ -71,25 +71,24 @@ export const resolveSchoolEmail = (input: string): string => {
   throw badRequest('invalid_email', 'That does not look like an email address.');
 };
 
-/** Step 1: POST /register/email. */
+/** Step 1: POST /register/email. `lang` picks the language of the mail. */
 export const sendVerificationCode = async (
-  input: { emailInput: string; ip: string },
+  input: { emailInput: string; ip: string; lang?: Lang },
   now: number = Date.now(),
 ): Promise<{ email: string; expiresAt: Date }> => {
   const email = resolveSchoolEmail(input.emailInput);
 
-  // Strict per address, looser per IP: the school sits behind one NAT address.
-  // Charged before the "account already exists" check on purpose: otherwise
-  // this endpoint would answer "is X registered?" as fast as anyone could ask.
-  const limit = await consumeRateLimits(
-    'register:send',
-    [
-      { keys: [email], rules: REGISTRATION_SEND_RULES },
-      { keys: [input.ip], rules: REGISTRATION_SEND_IP_RULES },
-    ],
-    now,
-  );
-  if (!limit.allowed) throw tooManyRequests(rateLimitMessage(limit.rule), limit.retryAfterSeconds);
+  // Strict per address, much looser per IP: the school sits behind one NAT
+  // address (see REGISTRATION_SEND_IP_RULES). The address goes first, and the
+  // school's shared IP budget pays only for a send the address limit let
+  // through (consumeSendLimits), so double clicks and early resends cost the
+  // class nothing. Charged before the "account already exists" check on
+  // purpose: otherwise this endpoint would answer "is X registered?" as fast
+  // as anyone could ask. The label says which of the two ran out.
+  const limit = await consumeSendLimits('register:send', email, input.ip, now);
+  if (!limit.allowed) {
+    throw tooManyRequests(rateLimitMessage(limit.rule, limit.label), limit.retryAfterSeconds, limit.label);
+  }
 
   const existing = await prisma.student.findUnique({ where: { email } });
   if (existing) throw emailTakenError();
@@ -106,7 +105,7 @@ export const sendVerificationCode = async (
     data: { email, codeHash: await hashCode(code), expiresAt },
   });
 
-  const body = verificationEmail(code);
+  const body = verificationEmail(code, { to: email, ttlMs: CODE_TTL_MS, lang: input.lang });
   await mailer().send({ to: email, ...body });
 
   return { email, expiresAt };

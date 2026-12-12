@@ -4,16 +4,16 @@ import { env } from '../config.js';
 import { prisma } from '../db.js';
 import { normaliseEmail } from '../lib/email.js';
 import { HttpError, badRequest, tooManyRequests, unauthorized } from '../lib/http.js';
+import type { Lang } from '../lib/i18n.js';
 import { mailer, passwordResetEmail } from '../lib/mailer.js';
 import { checkPasswordStrength, hashPassword, verifyPassword } from '../lib/password.js';
 import {
   LOGIN_ACCOUNT_FAIL_RULES,
   LOGIN_IP_RULES,
   LOGIN_RULES,
-  REGISTRATION_SEND_IP_RULES,
-  REGISTRATION_SEND_RULES,
   consumeRateLimit,
   consumeRateLimits,
+  consumeSendLimits,
   peekRateLimit,
   rateLimitMessage,
 } from '../lib/ratelimit.js';
@@ -90,23 +90,19 @@ const hashToken = (token: string): string => createHash('sha256').update(token).
  * domains are public policy rather than a secret.
  */
 export const requestPasswordReset = async (
-  input: { emailInput: string; ip: string },
+  input: { emailInput: string; ip: string; lang?: Lang },
   now: number = Date.now(),
 ): Promise<void> => {
   // Completes the address first when the school has one domain, so the form
   // can go on asking for just the part before "@", then applies the allowlist.
   const email = resolveSchoolEmail(input.emailInput);
 
-  const limit = await consumeRateLimits(
-    'password:reset',
-    [
-      { keys: [email], rules: REGISTRATION_SEND_RULES },
-      // Looser per IP: the school sits behind one NAT address.
-      { keys: [input.ip], rules: REGISTRATION_SEND_IP_RULES },
-    ],
-    now,
-  );
-  if (!limit.allowed) throw tooManyRequests(rateLimitMessage(limit.rule), limit.retryAfterSeconds);
+  // Strict per address, looser per IP: the school sits behind one NAT
+  // address. The IP pays only for requests the address limit let through.
+  const limit = await consumeSendLimits('password:reset', email, input.ip, now);
+  if (!limit.allowed) {
+    throw tooManyRequests(rateLimitMessage(limit.rule, limit.label), limit.retryAfterSeconds, limit.label);
+  }
 
   const student = await prisma.student.findUnique({ where: { email } });
   if (!student) return;
@@ -129,7 +125,10 @@ export const requestPasswordReset = async (
 
   // The token travels in the link and is never stored: only its SHA-256 is.
   const url = `${env().ISSUER_URL}/reset-password?token=${encodeURIComponent(token)}`;
-  await mailer().send({ to: student.email, ...passwordResetEmail(url) });
+  await mailer().send({
+    to: student.email,
+    ...passwordResetEmail(url, { to: student.email, ttlMs: RESET_TTL_MS, lang: input.lang }),
+  });
 };
 
 /** Consumes the reset token and sets the new password. */

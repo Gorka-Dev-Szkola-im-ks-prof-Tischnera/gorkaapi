@@ -9,7 +9,18 @@ export type Rule = {
 
 export type RateLimitResult =
   | { allowed: true }
-  | { allowed: false; rule: Rule; retryAfterSeconds: number };
+  | {
+      allowed: false;
+      rule: Rule;
+      retryAfterSeconds: number;
+      /**
+       * Which group of consumeRateLimits() said no, when the caller named it
+       * ('email', 'ip'). Lets the page tell "this address has had enough
+       * codes" apart from "this whole network has", which need different
+       * advice.
+       */
+      label?: string;
+    };
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -22,8 +33,9 @@ export const HOUR = 60 * MINUTE;
  * a script on the school Wi-Fi must not lock the building out.
  *
  * Who uses which set:
- *   POST /register/email, /forgot-password   REGISTRATION_SEND_RULES (email)
- *                                            + REGISTRATION_SEND_IP_RULES (IP)
+ *   POST /register/email, /forgot-password   REGISTRATION_SEND_RULES (email), then
+ *                                            REGISTRATION_SEND_IP_RULES (IP), through
+ *                                            consumeSendLimits()
  *   POST /register/verify                    VERIFY_RULES (email) + VERIFY_IP_RULES (IP)
  *   POST /login, /interaction/:uid/login     LOGIN_RULES (account+IP) + LOGIN_IP_RULES (IP),
  *                                            LOGIN_ACCOUNT_FAIL_RULES (failures only)
@@ -38,10 +50,19 @@ export const REGISTRATION_SEND_RULES: readonly Rule[] = [
   { name: 'per hour', limit: 5, windowMs: HOUR },
 ];
 
-/** Sending a code or a reset link, per caller IP. */
+/**
+ * Sending a code or a reset link, per caller IP.
+ *
+ * Deliberately far above the per-address rules: every student in the building
+ * shares one NAT address, and the day a teacher has a few classes sign up in
+ * one lesson is exactly the day this must not trip. 60 an hour used to, after
+ * two classes. The per-address rules above are what protects a mailbox; this
+ * is only the ceiling on one device mailing the whole school, so it has to
+ * stay at least 300 an hour.
+ */
 export const REGISTRATION_SEND_IP_RULES: readonly Rule[] = [
-  { name: 'per minute', limit: 30, windowMs: MINUTE },
-  { name: 'per hour', limit: 60, windowMs: HOUR },
+  { name: 'per minute', limit: 60, windowMs: MINUTE },
+  { name: 'per hour', limit: 400, windowMs: HOUR },
 ];
 
 /** Sign-in attempts per (identifier, IP) pair: the brute-force brake. */
@@ -133,11 +154,17 @@ export const consumeRateLimit = async (
 /**
  * Charges several (keys, rules) groups for one action and reports the first
  * rejection. Every group is charged even after one has rejected, for the same
- * reason consumeRateLimit charges rejected calls.
+ * reason consumeRateLimit charges rejected calls. A group's `label` comes back
+ * on the rejection it caused.
  */
 export const consumeRateLimits = async (
   scope: string,
-  groups: readonly { keys: readonly string[]; rules: readonly Rule[]; suffix?: string }[],
+  groups: readonly {
+    keys: readonly string[];
+    rules: readonly Rule[];
+    suffix?: string;
+    label?: string;
+  }[],
   now: number = Date.now(),
 ): Promise<RateLimitResult> => {
   let rejection: RateLimitResult | null = null;
@@ -148,9 +175,38 @@ export const consumeRateLimits = async (
       group.rules,
       now,
     );
-    if (!result.allowed && !rejection) rejection = result;
+    if (!result.allowed && !rejection) {
+      rejection = group.label ? { ...result, label: group.label } : result;
+    }
   }
   return rejection ?? { allowed: true };
+};
+
+/**
+ * The send limits for one code or reset link: the address first, then the
+ * caller's IP, and the IP only for a send the address let through.
+ *
+ * Unlike consumeRateLimits(), a rejection stops the charging. The IP budget
+ * is the whole school's, shared by everyone behind its one NAT address, and a
+ * send the address limit refuses never mails anyone: a double click on slow
+ * school Wi-Fi, an impatient "send a new code", a retry of an address that
+ * already has an account. Charging the school for those used to eat into a
+ * class's minute for nothing. The address is still charged on every call,
+ * refused ones included, so hammering one address stays as expensive as
+ * before, and the IP still pays for every send that gets past it, which is
+ * what caps one device mailing the whole school.
+ */
+export const consumeSendLimits = async (
+  scope: string,
+  email: string,
+  ip: string,
+  now: number = Date.now(),
+): Promise<RateLimitResult> => {
+  const byAddress = await consumeRateLimit(scope, [email], REGISTRATION_SEND_RULES, now);
+  if (!byAddress.allowed) return { ...byAddress, label: 'email' };
+  const byIp = await consumeRateLimit(scope, [ip], REGISTRATION_SEND_IP_RULES, now);
+  if (!byIp.allowed) return { ...byIp, label: 'ip' };
+  return { allowed: true };
 };
 
 /** Like consumeRateLimit, but only reads the counters: nothing is charged. */
@@ -188,5 +244,12 @@ const pruneRateLimits = async (now: number = Date.now()): Promise<number> => {
   return count;
 };
 
-export const rateLimitMessage = (rule: Rule): string =>
-  `Too many requests. The limit is ${rule.limit} ${rule.limit === 1 ? 'request' : 'requests'} ${rule.name}.`;
+/** What the labels of the send limits mean, for the English API message. */
+const LABEL_TEXT: Record<string, string> = {
+  email: ' for this email address',
+  ip: ' from this IP address',
+};
+
+export const rateLimitMessage = (rule: Rule, label?: string): string =>
+  `Too many requests. The limit is ${rule.limit} ${rule.limit === 1 ? 'request' : 'requests'} ${rule.name}` +
+  `${(label && LABEL_TEXT[label]) ?? ''}.`;

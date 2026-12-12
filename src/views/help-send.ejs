@@ -1,0 +1,40 @@
+<%#
+  /pomoc/wyslij, step 5: the ordinary first step of registration, prefilled.
+  It posts to /register/email like the plain form does, plus pomoc=1 so the
+  code and profile pages that follow keep the wizard's progress bar. Also
+  rendered by POST /register/email when that refuses a wizard submission, so
+  everything here comes from sendStepLocals() in src/lib/wizard.ts, plus
+  codeHref on a per-address 429.
+%>
+<%- include('partials/head', { title: t('help.send.title') }) %>
+<%- include('partials/help-open') %>
+
+<h1><%= t('help.send.title') %></h1>
+<p><%= t('help.send.body') %></p>
+
+<% if (error) { %><p class="alert" role="alert"><%= error %></p><% } %>
+
+<%# Refused because this address got a mail a moment ago: the code is most
+    likely in the inbox, so typing it is the way forward and sending again
+    steps back. codeHref is set only then (POST /register/email). %>
+<% if (locals.codeHref) { %>
+  <a class="btn" href="<%= codeHref %>"><%= t('register.email.haveCode') %></a>
+<% } %>
+
+<form method="post" action="/register/email">
+  <input type="hidden" name="pomoc" value="1" />
+  <%- include('partials/email-field', {
+    id: 'email',
+    name: 'email',
+    label: t('help.send.label'),
+    value: email,
+    domain: emailDomain,
+  }) %>
+  <button class="<%= locals.codeHref ? 'btn-secondary' : 'btn' %>" type="submit"><%= t('help.send.submit') %></button>
+</form>
+
+<p class="hint"><%= t('help.send.subject') %></p>
+<p class="hint"><%= t('help.haveAccount') %> <a href="<%= signInHref %>"><%= t('help.signIn') %></a></p>
+
+<%- include('partials/help-close') %>
+<%- include('partials/foot') %>

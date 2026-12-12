@@ -1,42 +1,75 @@
+<%# Step 3 of 3, or step 7 of 7 when reached from the /pomoc wizard (pomoc). %>
+<%#                                                                        %>
+<%# Every field says what it takes before anyone submits: a student who     %>
+<%# just spent six steps on "hasło do poczty" must not read "Hasło" here    %>
+<%# and type that one again. The pattern, minlength and maxlength mirror    %>
+<%# completeBody in src/routes/register.ts (the username is lowercased      %>
+<%# there, so capitals are fine here), and a failed submit comes back with  %>
+<%# the fields it complained about in `invalid`.                            %>
 <%- include('partials/head', { title: t('register.profile.title') }) %>
+<% const bad = locals.invalid || {}; %>
+<% const describedBy = (field) => field + '-hint' + (bad[field] && error ? ' profile-error' : ''); %>
 
-<div class="card">
+<div class="card<%= pomoc ? ' wiz-card' : '' %>">
   <div class="card__head card__head--lime">
     <span class="dots"><span></span><span></span><span></span></span>
-    <span class="kicker"><%= t('register.profile.headKicker') %></span>
+    <span class="kicker"><%= pomoc ? t('help.headKicker') : t('register.profile.headKicker') %></span>
   </div>
   <div class="card__body">
-    <div class="steps"><span class="on"></span><span class="on"></span><span class="on"></span></div>
-    <p class="kicker"><%= t('register.step', { n: 3 }) %> &middot; <%= t('register.profile.kicker') %></p>
+    <% if (pomoc) { %>
+      <%- include('partials/help-progress', { progress: progress }) %>
+    <% } else { %>
+      <div class="steps"><span class="on"></span><span class="on"></span><span class="on"></span></div>
+      <p class="kicker"><%= t('register.step', { n: 3 }) %> &middot; <%= t('register.profile.kicker') %></p>
+    <% } %>
     <h1><%= t('register.profile.title') %></h1>
 
     <img class="object" src="/img/gorka_obj_09.png" alt="" width="150" height="132" />
 
     <p><%= t('register.profile.body') %></p>
 
-    <% if (error) { %><p class="alert"><%= error %></p><% } %>
+    <% if (error) { %><p class="alert" role="alert" id="profile-error"><%= error %></p><% } %>
 
     <form method="post" action="/register/complete">
+      <% if (pomoc) { %><input type="hidden" name="pomoc" value="1" /><% } %>
       <div class="field">
         <label for="username"><%= t('register.profile.username') %></label>
         <input id="username" name="username" type="text" autocomplete="username"
-               autocapitalize="none" spellcheck="false" required value="<%= values.username || '' %>" />
+               autocapitalize="none" autocorrect="off" spellcheck="false" required
+               minlength="3" maxlength="30" pattern="\s*[A-Za-z0-9][A-Za-z0-9._\-]{1,28}[A-Za-z0-9]\s*"
+               title="<%= t('register.profile.usernameHint') %>"
+               aria-describedby="<%= describedBy('username') %>"
+               <%= bad.username ? 'aria-invalid=true' : '' %>
+               value="<%= values.username || '' %>" />
+        <p class="field__hint" id="username-hint"><%= t('register.profile.usernameHint') %></p>
       </div>
 
       <div class="field">
         <label for="displayName"><%= t('register.profile.displayName') %></label>
-        <input id="displayName" name="displayName" type="text" autocomplete="name" required
+        <input id="displayName" name="displayName" type="text" autocomplete="name" required maxlength="80"
+               aria-describedby="<%= describedBy('displayName') %>"
+               <%= bad.displayName ? 'aria-invalid=true' : '' %>
                value="<%= values.displayName || '' %>" />
+        <p class="field__hint" id="displayName-hint"><%= t('register.profile.displayNameHint') %></p>
       </div>
 
       <div class="field">
         <label for="class"><%= t('register.profile.class') %></label>
-        <input id="class" name="class" type="text" autocapitalize="none" value="<%= values.class || '' %>" />
+        <input id="class" name="class" type="text" autocapitalize="none" autocorrect="off" spellcheck="false"
+               maxlength="10" pattern="\s*[A-Za-z0-9]{1,10}\s*"
+               title="<%= t('register.profile.classHint') %>"
+               aria-describedby="<%= describedBy('class') %>"
+               <%= bad.class ? 'aria-invalid=true' : '' %>
+               value="<%= values.class || '' %>" />
+        <p class="field__hint" id="class-hint"><%= t('register.profile.classHint') %></p>
       </div>
 
       <div class="field">
         <label for="password"><%= t('register.profile.password') %></label>
-        <input id="password" name="password" type="password" autocomplete="new-password" minlength="10" required />
+        <input id="password" name="password" type="password" autocomplete="new-password" minlength="10" required
+               aria-describedby="<%= describedBy('password') %>"
+               <%= bad.password ? 'aria-invalid=true' : '' %> />
+        <p class="field__hint" id="password-hint"><%= t('register.profile.passwordHint') %></p>
       </div>
 
       <button class="btn" type="submit"><%= t('register.profile.submit') %></button>

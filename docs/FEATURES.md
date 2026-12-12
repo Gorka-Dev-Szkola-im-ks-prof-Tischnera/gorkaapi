@@ -96,6 +96,89 @@ Completion never widens what is accepted:
 - with two or more domains nothing is completed at all, and the forms ask for
   the whole address, because `nowak.jan` would be a different person on each.
 
+## The sign-up help wizard
+
+`/pomoc` walks a student through creating an account one small page at a time,
+for whoever would otherwise give up on the bare three-field form. It starts
+with the question that decides everything ("Czy masz swojego maila? I czy
+pamiętasz hasło?"), then:
+
+1. `/pomoc/imie` asks for a first and last name, and `/pomoc/adres` suggests
+   `nazwisko.imie@<domain>` from them, in a field the student can edit. The
+   suggestion is built on the server (`suggestLocalPart` in
+   `src/lib/wizard.ts`): lowercase, Polish letters folded to ASCII (`ł` too,
+   which Unicode does not decompose), spaces removed, the hyphen of a
+   double-barrelled surname kept. Names are never stored on the server.
+   "Znam swój adres, wpiszę go" on the name step skips the guess
+   (`/pomoc/adres?wpisz=1`: an empty field and no preview). An address edited
+   back to Polish spelling (`łęcka.żaneta`) is answered with what is wrong
+   and the folded address in the field, ready to confirm.
+2. "Masz innego?" branches to: not knowing the address (ask the IT teacher or
+   the wychowawca), a school address of another shape (a ticket on Górka
+   Guesser), and wanting a private address (why the school one is needed, and
+   a ticket for a real reason, which carries no address: the reply goes where
+   the student says in the form, not to a school mailbox they may not read).
+   A forgotten mailbox password points at the IT teacher too: the school sets
+   it, not us.
+3. `/pomoc/poczta` opens `SCHOOL_WEBMAIL_URL` in a new tab, with a generic
+   envelope, not any mail provider's logo.
+4. `/pomoc/wyslij` is the ordinary first step of registration, prefilled, and
+   posts to `/register/email` with `pomoc=1`. The code and profile pages that
+   follow keep the wizard's progress bar while that flag is on. It also parks
+   the typed name in `gorka_reg_name` (httpOnly, path `/register`, 30 minutes,
+   cleared with the other registration cookies), so the profile step opens
+   with "Wyświetlana nazwa" already filled in.
+5. The profile step says what each field takes (a new GorkaAPI password, not
+   the mailbox one; the username rules; what the display name is for), checks
+   the same rules in the browser, and a submit that still fails comes back as
+   the same page in Polish with the bad fields marked, never as JSON.
+6. With an app waiting (`returnTo`), the new account goes straight back into
+   its sign-in request. Without one, which is how Górka Guesser's "Pokaż krok
+   po kroku" link arrives, the wizard ends on `/pomoc/gotowe`: a stamped
+   school ID, and a button back to `GORKAGUESSER_URL/login`.
+
+Everything the wizard knows travels in the query string (`imie`, `nazwisko`,
+`email`, `returnTo`), cleaned on every request by `readWizardContext`, because
+there is no script to keep state in and no reason to store a half-typed name.
+An `?email=` only ever gets through if the form would have accepted it anyway
+(`prefillEmail`: junk such as `mailto:`, spaces, angle brackets and a trailing
+full stop is stripped, then the usual allowlist check). `/register?email=`
+uses the same rule.
+
+Tickets go to `GORKAGUESSER_URL/contact?kategoria=konto`, with `&email=` only
+where the address is the subject of the ticket: the one page with a ticket
+form, `/pomoc/inny-szkolny`, sends the address the student types there, and
+widens `form-action` to that origin for itself only. Names never go along.
+
+The animations (a note sliding onto a desk, cards sliding in, the envelope
+opening) are CSS keyframes declared only under
+`prefers-reduced-motion: no-preference` and only when the "mniej ruchu"
+setting is off, so either switch leaves still, finished pages.
+
+### screen=register
+
+An app that has its own "Załóż konto" button can add `screen=register` to its
+`/authorize` request (`extraParams` in `src/oidc/provider.ts`). The sign-in
+page then leads with creating an account and the wizard, and folds the sign-in
+form into a `<details>` for whoever pressed the wrong button. Any other value,
+or none, gives the ordinary page.
+
+### Send limits that fit one school behind one IP
+
+Codes and reset links are limited per address (1 a minute, 5 an hour), which
+is what protects a mailbox, and per IP at 60 a minute and 400 an hour. The IP
+cap is high on purpose: the whole building reaches us from one NAT address,
+and a few classes signing up in one lesson must not trip it. The address is
+checked first and the IP is charged only for what the address let through
+(`consumeSendLimits` in `src/lib/ratelimit.ts`), so double clicks and early
+resends do not spend the school's shared budget. The 429 page says which
+limit ran out, so "this address was used a moment ago" (worded so it never
+claims a mail went out, because the address is charged before we know whether
+it has an account) and "half the school is signing up right now, wait a
+moment" are different messages. The per-address one links straight to the
+code page ("Mam już kod, wpiszę go"), since that code is probably in the
+inbox already.
+
 ## Developer docs
 
 `/docs` is the integration guide for students building apps, in Polish and

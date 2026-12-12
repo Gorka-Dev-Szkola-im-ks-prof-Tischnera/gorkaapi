@@ -1,0 +1,29 @@
+<%#
+  The sign-in form itself, shared by the ordinary sign-in page and the
+  sign-up-first variant (screen=register) that folds it under a disclosure.
+  Locals: action, returnTo, identifier.
+%>
+<form method="post" action="<%= action %>">
+  <% if (returnTo) { %><input type="hidden" name="returnTo" value="<%= returnTo %>" /><% } %>
+
+  <div class="field">
+    <label for="identifier"><%= t('login.identifier') %></label>
+    <input
+      id="identifier"
+      name="identifier"
+      type="text"
+      autocomplete="username"
+      autocapitalize="none"
+      spellcheck="false"
+      required
+      value="<%= identifier %>"
+    />
+  </div>
+
+  <div class="field">
+    <label for="password"><%= t('login.password') %></label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required />
+  </div>
+
+  <button class="btn btn--ink" type="submit"><%= t('login.submit') %></button>
+</form>

@@ -85,6 +85,13 @@ const buildProvider = (): Provider => {
       introspection: '/token/introspection',
     },
 
+    // Authorization parameters of our own that oidc-provider should keep on
+    // the interaction instead of dropping. `screen=register` asks the login
+    // prompt to open on the sign-up path (src/routes/interaction.ts); it only
+    // changes which page is shown first, so any other value is just ignored
+    // there rather than refused here.
+    extraParams: ['screen'],
+
     // The library's prompts plus our own confirmation screen. See policy.ts:
     // a signed-in student must still press a button on a GorkaAPI page before
     // an app is handed their identity.

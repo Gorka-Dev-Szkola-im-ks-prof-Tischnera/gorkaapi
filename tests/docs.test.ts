@@ -11,6 +11,7 @@ import {
   type DocsBlock,
   type DocsPage,
 } from '../src/lib/docs.js';
+import { MINUTE, REGISTRATION_SEND_IP_RULES } from '../src/lib/ratelimit.js';
 import { startTestServer, type TestServer } from './helpers/server.js';
 
 const shape = (page: DocsPage): string[] =>
@@ -29,6 +30,16 @@ describe('the docs content', () => {
   it('has the same sections and blocks in both languages', () => {
     // A section added in one language only would ship half translated.
     expect(shape(DOCS.en)).toEqual(shape(DOCS.pl));
+  });
+
+  it('states every send limit in the limits table, the per-IP minute included', () => {
+    // The school's whole NAT shares the IP rules, so an app author debugging
+    // a 429 needs both of them, not just the hourly one.
+    for (const rule of REGISTRATION_SEND_IP_RULES) {
+      const perMinute = rule.windowMs === MINUTE;
+      expect(JSON.stringify(DOCS.pl)).toContain(`${rule.limit} ${perMinute ? 'na minutę' : 'na godzinę'}`);
+      expect(JSON.stringify(DOCS.en)).toContain(`${rule.limit} ${perMinute ? 'a minute' : 'an hour'}`);
+    }
   });
 
   it('ships every sample it refers to, and none it does not', () => {

@@ -205,7 +205,7 @@ const pl: Record<LegalSlug, LegalDoc> = {
     slug: 'privacy',
     title: 'Polityka prywatności',
     kicker: 'twoje dane',
-    updated: 'wrzesień 2026',
+    updated: 'grudzień 2026',
     intro: 'Co zbieramy, po co, komu to trafia i jak długo to trzymamy.',
     sections: [
       {
@@ -234,6 +234,7 @@ const pl: Record<LegalSlug, LegalDoc> = {
             'Sesje logowania oraz zgody wydane aplikacjom (który uczeń, jakiej aplikacji, na jakie zakresy).',
             'Aplikacje zarejestrowane przez Ciebie jako autora: nazwa, logo, adresy powrotu i skrót sekretu.',
             'Techniczne liczniki limitów zapytań, potrzebne do powstrzymania ataków siłowych.',
+            'Imię i nazwisko wpisane w pomocy przy zakładaniu konta (/pomoc). Służą tylko do podpowiedzi szkolnego adresu i do wypełnienia pola „Wyświetlana nazwa”. Nie zapisujemy ich na serwerze: podróżują w adresie strony, więc zostają w historii przeglądarki (na wspólnym komputerze, na przykład w pracowni, użyj okna prywatnego), a do kroku z profilem przez najwyżej 30 minut w ciasteczku gorka_reg_name.',
           ),
           p(
             'Logi serwera zapisują metodę, ścieżkę, kod odpowiedzi i czas obsługi żądania. Nie zapisują adresów IP ani zawartości zapytań, bo w adresach podróżują kody weryfikacyjne.',
@@ -273,6 +274,9 @@ const pl: Record<LegalSlug, LegalDoc> = {
           ),
           p(
             'Poza tym dane trafiają wyłącznie do dostawców niezbędnych do działania serwisu: hostingu aplikacji i bazy danych oraz usługi wysyłki poczty, która dostarcza kody weryfikacyjne i linki resetu hasła. Nie korzystamy z narzędzi analitycznych, sieci reklamowych ani skryptów śledzących.',
+          ),
+          p(
+            'Przycisk „Napisz zgłoszenie” w pomocy przy zakładaniu konta otwiera formularz kontaktowy Górka Guesser, a w adresie tego formularza może być wpisany przez Ciebie adres e-mail. Zgłoszenie, które tam wyślesz, trafia do Górka Guesser i jest obsługiwane według jego własnej polityki prywatności.',
           ),
         ],
       },
@@ -326,7 +330,7 @@ const pl: Record<LegalSlug, LegalDoc> = {
     slug: 'cookies',
     title: 'Polityka cookies',
     kicker: 'ciasteczka',
-    updated: 'wrzesień 2026',
+    updated: 'grudzień 2026',
     intro: 'Krótka lista, bo używamy tylko tego, co jest niezbędne.',
     sections: [
       {
@@ -365,9 +369,9 @@ const pl: Record<LegalSlug, LegalDoc> = {
               life: 'do 30 minut, kasowane po zakończeniu logowania',
             },
             {
-              name: 'gorka_reg, gorka_reg_return',
+              name: 'gorka_reg, gorka_reg_return, gorka_reg_name',
               purpose:
-                'Prowadzą przez zakładanie konta: pierwsze pamięta, że kod z maila się zgadzał, drugie: do której aplikacji wrócić, gdy konto już istnieje.',
+                'Prowadzą przez zakładanie konta: pierwsze pamięta, że kod z maila się zgadzał, drugie: do której aplikacji wrócić, gdy konto już istnieje, a trzecie: imię i nazwisko wpisane w pomocy krok po kroku, żeby wypełnić nimi pole „Wyświetlana nazwa”.',
               life: 'do 30 minut, kasowane w chwili założenia konta',
             },
           ),
@@ -624,7 +628,7 @@ const en: Record<LegalSlug, LegalDoc> = {
     slug: 'privacy',
     title: 'Privacy policy',
     kicker: 'your data',
-    updated: 'September 2026',
+    updated: 'December 2026',
     intro: 'What we collect, why, who else sees it, and how long we keep it.',
     sections: [
       {
@@ -651,6 +655,7 @@ const en: Record<LegalSlug, LegalDoc> = {
             'Sign-in sessions and the consents you granted to apps: which student, which app, which scopes.',
             'Apps you registered as an author: name, logo, redirect URIs, and a hash of the secret.',
             'Rate-limit counters, which is what stops brute-force attempts.',
+            'The first and last name typed into the sign-up help (/pomoc). They are used only to suggest your school address and to fill in the "Display name" field. We do not store them on the server: they travel in the page address, so they stay in the browser history (on a shared computer, in a computer lab say, use a private window), and reach the profile step in the gorka_reg_name cookie, for at most 30 minutes.',
           ),
           p(
             'Server logs record the method, path, response code and how long a request took. They do not record IP addresses or query strings, because verification codes travel in those.',
@@ -690,6 +695,9 @@ const en: Record<LegalSlug, LegalDoc> = {
           ),
           p(
             'Beyond that, data reaches only the providers the service needs to run: application and database hosting, and the mail service that delivers verification codes and password reset links. We use no analytics, no ad networks and no tracking scripts.',
+          ),
+          p(
+            'The "Write a ticket" button in the sign-up help opens Górka Guesser’s contact form, and the address of that form can carry the email address you typed. A ticket you send there goes to Górka Guesser, which handles it under its own privacy policy.',
           ),
         ],
       },
@@ -743,7 +751,7 @@ const en: Record<LegalSlug, LegalDoc> = {
     slug: 'cookies',
     title: 'Cookie policy',
     kicker: 'cookies',
-    updated: 'September 2026',
+    updated: 'December 2026',
     intro: 'A short list, because we only set what is necessary.',
     sections: [
       {
@@ -779,9 +787,9 @@ const en: Record<LegalSlug, LegalDoc> = {
               life: 'up to 30 minutes, cleared when the sign-in finishes',
             },
             {
-              name: 'gorka_reg, gorka_reg_return',
+              name: 'gorka_reg, gorka_reg_return, gorka_reg_name',
               purpose:
-                'Carry you through creating an account: the first remembers that the code from your mail checked out, the second which app to return to once the account exists.',
+                'Carry you through creating an account: the first remembers that the code from your mail checked out, the second which app to return to once the account exists, and the third the name typed into the step-by-step help, to fill in the "Display name" field.',
               life: 'up to 30 minutes, cleared the moment the account exists',
             },
           ),

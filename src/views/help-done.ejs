@@ -1,0 +1,54 @@
+<%#
+  /pomoc/gotowe: the wizard's last page, for a student whose new account no
+  app was waiting for. They mostly came from Górka Guesser's "Pokaż krok po
+  kroku", which opens /pomoc with no returnTo, so the way on is back there
+  and its "Zaloguj szkolnym kontem" button. /account stays one link away.
+
+  The picture is a school ID card that gets stamped: the card rises, the
+  stamp drops onto its corner, the card dips under the blow and a few ink
+  flecks fly. CSS only, and only when motion is welcome; otherwise the card
+  simply lies there, stamped.
+%>
+<%- include('partials/head', { title: t('help.done.title') }) %>
+<%- include('partials/help-open', { tone: 'lime' }) %>
+
+<svg class="done-art" viewBox="0 0 240 170" width="240" height="170" aria-hidden="true" focusable="false">
+  <g class="done-id">
+    <rect class="done-id__card" x="16" y="22" width="196" height="124" rx="14" />
+    <path class="done-id__band" d="M16 52 V36 Q16 22 30 22 H198 Q212 22 212 36 V52 Z" />
+    <rect class="done-id__mark" x="30" y="33" width="58" height="8" rx="4" />
+    <rect class="done-id__photo" x="30" y="64" width="52" height="66" rx="8" />
+    <circle class="done-id__face" cx="56" cy="88" r="11" />
+    <path class="done-id__face" d="M38 128 Q38 106 56 106 Q74 106 74 128 Z" />
+    <rect class="done-id__line" x="96" y="70" width="96" height="8" rx="4" />
+    <rect class="done-id__line" x="96" y="88" width="68" height="8" rx="4" />
+    <rect class="done-id__line" x="96" y="106" width="40" height="8" rx="4" />
+  </g>
+  <g class="done-splats">
+    <path class="done-splat" d="M150 91 L142 83" />
+    <path class="done-splat" d="M211 99 L221 94" />
+    <path class="done-splat" d="M207 142 L215 150" />
+    <path class="done-splat" d="M145 137 L135 142" />
+  </g>
+  <g class="done-stamp">
+    <circle class="done-stamp__disc" cx="178" cy="118" r="30" />
+    <circle class="done-stamp__rim" cx="178" cy="118" r="22" />
+    <path class="done-stamp__tick" d="M166 118 L175 127 L191 108" />
+  </g>
+</svg>
+
+<h1><%= t('help.done.title') %></h1>
+<p><%= t('help.done.body') %></p>
+
+<ul class="facts wiz-facts">
+  <li><span class="k"><%= t('help.done.login') %></span><span class="v"><%= student.username %></span></li>
+  <li><span class="k"><%= t('help.done.email') %></span><span class="v"><%- include('partials/address', { address: student.email }) %></span></li>
+</ul>
+
+<p class="alert alert--info"><%= t('help.done.next') %></p>
+
+<a class="btn" href="<%= gorkaGuesserHref %>"><%= t('help.done.back') %></a>
+<a class="btn-secondary" href="/account"><%= t('help.done.account') %></a>
+
+<%- include('partials/help-close') %>
+<%- include('partials/foot') %>
