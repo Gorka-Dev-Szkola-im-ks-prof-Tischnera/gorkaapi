@@ -9,8 +9,9 @@
      Who opens this: pani Dyrektor, the student council and teachers. They
      arrive asking "what is it, is it safe, what do you need from us". So:
      the cover, who and why (p. 2), how it works with the categories and the
-     path of a listing (p. 3), safety and moderation (p. 4), the phone app,
-     what is needed from the school and contact (p. 5).
+     path of a listing (p. 3), safety and moderation (p. 4), the design of the
+     phone screens (p. 5) and of the website with the look (p. 6), the phone
+     app, what is needed from the school and contact (p. 7).
      Left out: tech stack, dates, anything that costs the school money.
 
      Look: the GórkaSklep UI design (its palette, Plus Jakarta Sans, the
@@ -266,7 +267,215 @@
   .duo b { font-size: 10.4pt; font-weight: 800; letter-spacing: -.02em; }
   .duo p { font-size: 8.2pt; line-height: 1.45; color: var(--gray); margin-top: 2.6mm; }
 
-  /* ---------- page 5 ---------- */
+  /* ---------- pages 5 and 6: the design ----------
+     The screens are drawn at the size of the big phone on page 7 and shrunk
+     with zoom, so they share its classes (.sbar, .abar, .notch). Nothing
+     inside a zoomed screen casts a blurred shadow: render.mjs bakes those
+     and cannot measure a zoomed box. */
+  .ico { width: 5mm; height: 5mm; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .screens { display: grid; grid-template-columns: repeat(3, 56mm); justify-content: space-between; margin-top: 7.4mm; }
+  .phone.sm { width: 56mm; height: 126mm; border-radius: 8.6mm; padding: 1.7mm; box-shadow: 0 4mm 11mm rgba(18,20,26,.2); }
+  .phone.sm .screen { border-radius: 7mm; }
+  .z { zoom: .76; position: relative; width: 69.2mm; height: 161.3mm; }
+  .abar .bell { margin-left: auto; position: relative; width: 8mm; height: 8mm; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 .25mm var(--line); display: grid; place-items: center; color: var(--ink); }
+  .abar .bell .ico { width: 4.4mm; height: 4.4mm; }
+  .abar .bell::after { content: ''; position: absolute; right: 1.5mm; top: 1.4mm; width: 1.8mm; height: 1.8mm; border-radius: 50%; background: var(--mag-b); box-shadow: 0 0 0 .5mm #fff; }
+  .srch { display: flex; align-items: center; gap: 2mm; margin: 0 3.4mm; height: 9.4mm; padding: 0 3.6mm; border-radius: 99mm; background: #fff; box-shadow: inset 0 0 0 .25mm var(--line); font-size: 7.4pt; font-weight: 600; color: #8a93a2; }
+  .srch .ico { width: 4.2mm; height: 4.2mm; color: var(--ink); }
+  .srch .f { margin-left: auto; width: 6.4mm; height: 6.4mm; border-radius: 50%; background: var(--field); display: grid; place-items: center; }
+  .srch .f img { width: 4.4mm; }
+  .crow { display: flex; gap: 1.6mm; margin: 3mm 0 0 3.4mm; white-space: nowrap; overflow: hidden; }
+  .crow span { display: inline-flex; align-items: center; gap: 1.2mm; padding: 1.3mm 3mm 1.4mm; border-radius: 99mm; font-size: 6.8pt; font-weight: 700; }
+  .crow span.on { background: var(--ink); color: #fff; }
+  .rh { display: flex; align-items: baseline; justify-content: space-between; margin: 4.4mm 3.4mm 2.2mm; }
+  .rh b { font-size: 10pt; font-weight: 800; letter-spacing: -.02em; }
+  .rh span { font-size: 6.6pt; font-weight: 700; color: var(--mag); }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2.2mm; margin: 0 3.4mm; }
+  .mc { background: #fff; border-radius: 3.6mm; padding: 1.5mm; box-shadow: var(--shadow); }
+  .mc .tl { height: 25mm; border-radius: 2.6mm; display: grid; place-items: center; position: relative; overflow: hidden; }
+  .mc .tl > img { height: 29mm; }
+  .mc .tl .fav { position: absolute; right: 1.4mm; top: 1.4mm; width: 5.4mm; height: 5.4mm; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+  .mc .tl .fav img { width: 3.4mm; }
+  .mc .tl .rz { position: absolute; left: 1.4mm; bottom: 1.4mm; padding: .6mm 1.8mm .7mm; border-radius: 99mm; background: var(--ink); color: #fff; font-size: 5.4pt; font-weight: 700; }
+  .mc .c { font-size: 5.8pt; font-weight: 700; margin: 1.8mm .6mm 0; }
+  .mc .t { font-size: 7pt; font-weight: 700; line-height: 1.25; margin: .5mm .6mm 0; letter-spacing: -.01em; }
+  .mc .p { font-size: 9.6pt; font-weight: 800; letter-spacing: -.03em; margin: 1mm .6mm .6mm; }
+  .tabs { position: absolute; left: 0; right: 0; bottom: 0; height: 15.5mm; padding: 0 3mm 2.6mm; background: #fff; box-shadow: inset 0 .25mm 0 var(--line); display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; }
+  .tabs span { display: grid; justify-items: center; gap: .6mm; font-size: 5.6pt; font-weight: 700; color: #8a93a2; }
+  .tabs span.on { color: var(--mag); }
+  .tabs .add { width: 10.4mm; height: 10.4mm; border-radius: 50%; background: var(--mag); color: #fff; place-items: center; box-shadow: 0 0 0 1mm #fde4f3; }
+  .tabs .add .ico { width: 5.4mm; height: 5.4mm; stroke-width: 2.6; }
+
+  .tbar { display: flex; align-items: center; gap: 2mm; padding: 1mm 3.4mm 2.4mm; }
+  .tbar .x { width: 8mm; height: 8mm; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 .25mm var(--line); display: grid; place-items: center; }
+  .tbar .x .ico { width: 4mm; height: 4mm; }
+  .tbar b { font-size: 9.6pt; font-weight: 800; letter-spacing: -.02em; }
+  .tbar .lim { margin-left: auto; font-family: 'DM Mono', monospace; font-size: 6.4pt; padding: 1mm 2.4mm; border-radius: 99mm; background: #fff; box-shadow: inset 0 0 0 .25mm var(--line); color: var(--gray); }
+  .cam { margin: 0 3.4mm; height: 44mm; border-radius: 4mm; background: #f0e9fe; display: grid; place-items: center; position: relative; overflow: hidden; }
+  .cam > img { height: 50mm; }
+  .cam .src { position: absolute; left: 2.4mm; bottom: 2.4mm; display: inline-flex; align-items: center; gap: 1.2mm; padding: .9mm 2.4mm .9mm 1.2mm; border-radius: 99mm; background: #fff; font-size: 6pt; font-weight: 700; }
+  .cam .src img { width: 4mm; }
+  .ff { margin: 2.2mm 3.4mm 0; padding: 2.2mm 3mm 2.4mm; background: #fff; border-radius: 3.4mm; box-shadow: var(--shadow); }
+  .ff small { display: block; font-size: 5.8pt; font-weight: 700; color: #8a93a2; text-transform: uppercase; letter-spacing: .06em; }
+  .ff b { display: flex; align-items: center; gap: 1.4mm; font-size: 8pt; font-weight: 700; margin-top: .8mm; }
+  .ff b img { width: 4mm; }
+  .ff2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2.2mm; margin: 0 3.4mm; }
+  .ff2 .ff { margin: 2.2mm 0 0; }
+  .dim { position: absolute; inset: 0; background: rgba(18,20,26,.26); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; padding: 2.4mm 4.4mm 5mm; background: #fff; border-radius: 6mm 6mm 0 0; }
+  .sheet .hdl { width: 11mm; height: 1.1mm; border-radius: 99mm; background: var(--line); margin: 0 auto 3.6mm; }
+  .sheet .top { display: flex; align-items: center; gap: 2.8mm; }
+  .sheet .top img { width: 11mm; height: 11mm; object-fit: contain; }
+  .sheet .top b { display: block; font-size: 10.4pt; font-weight: 800; letter-spacing: -.02em; }
+  .sheet .top small { display: block; font-size: 6.8pt; color: var(--gray); margin-top: .4mm; }
+  .bar { height: 1.6mm; border-radius: 99mm; background: var(--field); box-shadow: inset 0 0 0 .2mm var(--line); margin: 3.6mm 0 1.6mm; overflow: hidden; }
+  .bar i { display: block; width: 68%; height: 100%; border-radius: 99mm; background: var(--grad); }
+  .chk { display: flex; align-items: center; gap: 2.2mm; padding: 2mm 0; border-top: .25mm solid var(--line); font-size: 7.4pt; font-weight: 700; }
+  .chks .chk:first-child { border-top: 0; }
+  .chk .d { width: 5mm; height: 5mm; border-radius: 50%; display: grid; place-items: center; background: #e6f7ef; color: var(--ok); flex: none; }
+  .chk .d .ico { width: 3.2mm; height: 3.2mm; stroke-width: 3; }
+  .chk .d.w { background: var(--field); box-shadow: inset 0 0 0 .3mm var(--violet); }
+  .chk .d.w::after { content: ''; width: 1.6mm; height: 1.6mm; border-radius: 50%; background: var(--violet); }
+  .chk em { margin-left: auto; font-style: normal; font-size: 6.4pt; font-weight: 600; color: var(--gray); }
+  .sheet .note { font-size: 6.6pt; line-height: 1.45; color: var(--gray); margin-top: 2.6mm; }
+  .sheet .go { margin-top: 3.4mm; height: 9mm; border-radius: 99mm; display: grid; place-items: center; background: var(--field); box-shadow: inset 0 0 0 .3mm var(--line); font-size: 7.6pt; font-weight: 800; }
+
+  .chead { display: flex; align-items: center; gap: 2.2mm; padding: 1mm 3.4mm 2.4mm; }
+  .chead .ico { width: 4.4mm; height: 4.4mm; }
+  .chead .av { width: 8mm; height: 8mm; font-size: 6.6pt; }
+  .chead b { display: block; font-size: 8.6pt; font-weight: 800; letter-spacing: -.01em; }
+  .chead small { display: flex; align-items: center; gap: .8mm; font-size: 6.2pt; font-weight: 600; color: var(--gray); margin-top: .3mm; }
+  .chead small img { width: 3.2mm; }
+  .item { display: flex; align-items: center; gap: 2.4mm; margin: 0 3.4mm; padding: 1.8mm; background: #fff; border-radius: 3.6mm; box-shadow: var(--shadow); }
+  .item .th { width: 11mm; height: 11mm; border-radius: 2.4mm; background: #e6f7ef; display: grid; place-items: center; overflow: hidden; flex: none; }
+  .item .th img { height: 13mm; }
+  .item b { display: block; font-size: 7.4pt; font-weight: 700; }
+  .item small { display: block; font-size: 7.4pt; font-weight: 800; color: var(--ok); margin-top: .4mm; }
+  .timer { margin: 2mm 3.4mm 0; padding: 2.2mm 2.8mm 2.4mm; border-radius: 3.4mm; background: #f0e9fe; color: #3b2a72; }
+  .timer .r { display: flex; align-items: center; gap: 1.6mm; font-size: 6.8pt; font-weight: 800; color: #6435d4; }
+  .timer .r img { width: 4.6mm; }
+  .timer .r span { margin-left: auto; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 6.6pt; }
+  .timer .tb { height: 1.2mm; border-radius: 99mm; background: rgba(100,53,212,.16); margin-top: 1.8mm; overflow: hidden; }
+  .timer .tb i { display: block; width: 96%; height: 100%; background: #7c4dee; border-radius: 99mm; }
+  .msgs { display: flex; flex-direction: column; gap: 1.8mm; margin: 3.4mm 3.4mm 0; }
+  .bub { max-width: 47mm; padding: 2mm 3mm 2.2mm; border-radius: 3.6mm; font-size: 7.2pt; line-height: 1.4; font-weight: 600; }
+  .bub.in { align-self: flex-start; background: #fff; box-shadow: var(--shadow); border-bottom-left-radius: 1mm; }
+  .bub.out { align-self: flex-end; background: var(--mag); color: #fff; border-bottom-right-radius: 1mm; }
+  .bub i { display: block; font-style: normal; font-size: 5.6pt; font-weight: 600; opacity: .62; margin-top: .6mm; text-align: right; }
+  .sys { align-self: center; display: inline-flex; align-items: center; gap: 1.2mm; padding: 1.2mm 2.8mm; border-radius: 99mm; background: #e6f7ef; color: var(--ok); font-size: 6.2pt; font-weight: 700; text-align: center; }
+  .sys img { width: 3.8mm; }
+  .pick { display: flex; align-items: center; gap: 2.4mm; margin: 3mm 3.4mm 0; padding: 2.4mm 2.6mm; background: #fff; border-radius: 3.6mm; box-shadow: var(--shadow); }
+  .pick > img { width: 7mm; }
+  .pick b { display: block; font-size: 7.6pt; font-weight: 800; }
+  .pick small { display: block; font-size: 6.4pt; color: var(--gray); margin-top: .3mm; }
+  .pick span { margin-left: auto; padding: 1.6mm 2.8mm; border-radius: 99mm; background: var(--mag); color: #fff; font-size: 6.4pt; font-weight: 800; white-space: nowrap; }
+  .inp { position: absolute; left: 3.4mm; right: 3.4mm; bottom: 4mm; display: flex; align-items: center; gap: 2mm; }
+  .inp span { flex: 1; height: 9.4mm; padding: 0 3.6mm; border-radius: 99mm; background: #fff; box-shadow: inset 0 0 0 .25mm var(--line); display: flex; align-items: center; font-size: 7.2pt; font-weight: 600; color: #8a93a2; }
+  .inp i { width: 9.4mm; height: 9.4mm; border-radius: 50%; background: var(--mag); color: #fff; display: grid; place-items: center; }
+  .inp i .ico { width: 4.4mm; height: 4.4mm; }
+
+  .cap { margin-top: 5.4mm; padding: 0 1mm; }
+  .cap .num { font-family: 'DM Mono', monospace; font-weight: 500; font-size: 7.4pt; color: var(--mag); }
+  .cap b { display: block; font-size: 10.6pt; font-weight: 800; letter-spacing: -.02em; margin-top: 1mm; }
+  .cap p { font-size: 8pt; line-height: 1.45; color: var(--gray); margin-top: 1mm; }
+
+  .lstat { display: grid; grid-template-columns: repeat(5, 1fr); padding: 4mm 1mm 4.4mm; }
+  .lstat > div { padding: 0 3.4mm; border-left: .25mm solid var(--line); }
+  .lstat > div:first-child { border-left: 0; }
+  .lstat img { width: 9mm; height: 9mm; object-fit: contain; }
+  .lstat b { display: block; font-size: 9pt; font-weight: 800; letter-spacing: -.02em; margin-top: 2mm; }
+  .lstat p { font-size: 7.4pt; line-height: 1.4; color: var(--gray); margin-top: .8mm; }
+
+  .browser { position: relative; margin-top: 7.4mm; height: 124mm; border-radius: 5mm; background: #fff; box-shadow: 0 4mm 12mm rgba(18,20,26,.16), inset 0 0 0 .25mm var(--line); overflow: hidden; }
+  .bbar { display: flex; align-items: center; height: 9mm; padding: 0 4mm; background: var(--field); box-shadow: inset 0 -.25mm 0 var(--line); }
+  .bbar .dots { display: flex; gap: 1.4mm; }
+  .bbar .dots i { width: 2.4mm; height: 2.4mm; border-radius: 50%; }
+  .bbar .url { margin: 0 auto; display: inline-flex; align-items: center; gap: 1.4mm; height: 5.6mm; padding: 0 5mm; border-radius: 99mm; background: #fff; box-shadow: inset 0 0 0 .25mm var(--line); font-family: 'DM Mono', monospace; font-size: 6.6pt; color: var(--gray); }
+  .bbar .url .ico { width: 3mm; height: 3mm; color: var(--ok); }
+  .bbar .sp { width: 11mm; }
+  .zw { zoom: .58; width: 313.8mm; height: 198.3mm; background: var(--bg); position: relative; }
+  .wh { display: flex; align-items: center; gap: 5mm; height: 18mm; padding: 0 8mm; background: #fff; box-shadow: inset 0 -.3mm 0 var(--line); }
+  .wh .brand2 { display: flex; align-items: center; gap: 2.4mm; }
+  .wh .brand2 img { height: 9mm; }
+  .wh .brand2 .wm { font-size: 15pt; }
+  .wh .srch { flex: 1; max-width: 140mm; margin: 0 0 0 8mm; height: 10.4mm; font-size: 8.4pt; background: var(--field); }
+  .wh .nav { margin-left: auto; display: flex; align-items: center; gap: 3mm; }
+  .wh .nav .bell { width: 10mm; height: 10mm; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 .3mm var(--line); position: relative; }
+  .wh .nav .bell .ico { width: 5mm; height: 5mm; }
+  .wh .nav .bell::after { content: ''; position: absolute; right: 2mm; top: 1.8mm; width: 2.2mm; height: 2.2mm; border-radius: 50%; background: var(--mag-b); box-shadow: 0 0 0 .6mm #fff; }
+  .wh .nav .add { display: inline-flex; align-items: center; gap: 1.6mm; height: 10.4mm; padding: 0 5mm 0 4mm; border-radius: 99mm; background: var(--mag); color: #fff; font-size: 8.6pt; font-weight: 800; }
+  .wh .nav .add .ico { width: 4.6mm; height: 4.6mm; stroke-width: 2.6; }
+  .wh .nav .av { width: 10mm; height: 10mm; font-size: 8pt; }
+  .wb { display: grid; grid-template-columns: 62mm 1fr; gap: 7mm; padding: 7mm 8mm 0; }
+  .side { background: #fff; border-radius: 5mm; padding: 5mm 5mm 3mm; box-shadow: var(--shadow); align-self: start; }
+  .side h4 { margin: 0; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 7.4pt; letter-spacing: .12em; text-transform: uppercase; color: var(--gray); }
+  .side h4 + * { margin-top: 2.4mm; }
+  .side .cl { display: flex; align-items: center; gap: 2.4mm; padding: 1.7mm 2mm; margin: 0 -2mm; border-radius: 2.4mm; font-size: 8.6pt; font-weight: 700; }
+  .side .cl.on { background: var(--field); box-shadow: inset 0 0 0 .3mm var(--line); }
+  .side .cl i { width: 3mm; height: 3mm; border-radius: 50%; }
+  .side .cl span { margin-left: auto; font-family: 'DM Mono', monospace; font-size: 7pt; font-weight: 500; color: var(--gray); }
+  .side hr { border: 0; height: .3mm; background: var(--line); margin: 3.6mm 0; }
+  .side .rng { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; }
+  .side .rng span { height: 9mm; border-radius: 2.6mm; background: var(--field); box-shadow: inset 0 0 0 .3mm var(--line); display: flex; align-items: center; padding: 0 3mm; font-size: 8pt; font-weight: 600; color: var(--gray); }
+  .side .cb { display: flex; align-items: center; gap: 2.4mm; padding: 1.3mm 0; font-size: 8.4pt; font-weight: 600; }
+  .side .cb i { width: 4.4mm; height: 4.4mm; border-radius: 1.2mm; box-shadow: inset 0 0 0 .35mm #c5ccd8; display: grid; place-items: center; color: #fff; }
+  .side .cb i.on { background: var(--mag); box-shadow: none; }
+  .side .cb i .ico { width: 3.2mm; height: 3.2mm; stroke-width: 3.4; }
+  .side .tg { display: flex; align-items: center; justify-content: space-between; font-size: 8.4pt; font-weight: 700; }
+  .side .tg i { width: 9mm; height: 5.4mm; border-radius: 99mm; background: var(--ok); position: relative; }
+  .side .tg i::after { content: ''; position: absolute; right: .7mm; top: .7mm; width: 4mm; height: 4mm; border-radius: 50%; background: #fff; }
+  .wm2 { display: flex; align-items: center; gap: 3mm; }
+  .wm2 h3 { font-size: 17pt; letter-spacing: -.035em; }
+  .wm2 .n { font-family: 'DM Mono', monospace; font-size: 8pt; color: var(--gray); }
+  .wm2 .sort { margin-left: auto; display: inline-flex; align-items: center; gap: 1.6mm; height: 8.6mm; padding: 0 3.6mm; border-radius: 99mm; background: #fff; box-shadow: inset 0 0 0 .3mm var(--line); font-size: 8pt; font-weight: 700; }
+  .wm2 .sort .ico { width: 3.6mm; height: 3.6mm; }
+  .act { display: flex; align-items: center; gap: 2mm; margin-top: 3.6mm; }
+  .act span { display: inline-flex; align-items: center; gap: 1.4mm; padding: 1.5mm 2.4mm 1.6mm 3.4mm; border-radius: 99mm; background: #fff; box-shadow: inset 0 0 0 .3mm var(--line); font-size: 8pt; font-weight: 700; }
+  .act span .ico { width: 3.4mm; height: 3.4mm; color: var(--gray); stroke-width: 2.6; }
+  .act em { font-style: normal; font-size: 8pt; font-weight: 700; color: var(--mag); margin-left: 1.4mm; }
+  .g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4.4mm; margin-top: 4.4mm; }
+  .g4 .mc { padding: 2mm; border-radius: 4.4mm; }
+  .g4 .mc .tl { height: 36mm; border-radius: 3.2mm; }
+  .g4 .mc .tl > img { height: 42mm; }
+  .g4 .mc .tl > img.flat { height: 15mm; }
+  .g4 .mc .tl .fav { width: 6.6mm; height: 6.6mm; right: 2mm; top: 2mm; }
+  .g4 .mc .tl .fav img { width: 4.2mm; }
+  .g4 .mc .tl .rz { font-size: 6.6pt; left: 2mm; bottom: 2mm; padding: .8mm 2.4mm .9mm; }
+  .g4 .mc .c { font-size: 7pt; margin-top: 2.4mm; }
+  .g4 .mc .t { font-size: 8.8pt; }
+  .g4 .mc .p { font-size: 12.4pt; margin-top: 1.2mm; }
+  .g4 .mc .sl { display: flex; align-items: center; gap: 1.6mm; margin: 2mm .6mm .6mm; font-size: 7pt; font-weight: 600; color: var(--gray); }
+  .g4 .mc .sl .av { width: 5.4mm; height: 5.4mm; font-size: 5.4pt; }
+
+  .ds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.6mm; }
+  .ds .card { padding: 4.4mm 4.6mm 4.6mm; }
+  .ds .card > .eyebrow { display: block; margin-bottom: 3mm; }
+  .grad { height: 9mm; border-radius: 2.8mm; background: var(--grad); display: flex; align-items: center; justify-content: space-between; padding: 0 3mm; font-family: 'DM Mono', monospace; font-size: 6.2pt; color: #fff; }
+  .sw { display: grid; grid-template-columns: 1fr 1fr; gap: 2.2mm 2mm; margin-top: 3.4mm; }
+  .sw div { display: flex; align-items: center; gap: 1.6mm; font-size: 7.4pt; font-weight: 700; white-space: nowrap; }
+  .sw i { width: 5.2mm; height: 5.2mm; border-radius: 50%; display: grid; place-items: center; flex: none; }
+  .sw i::after { content: ''; width: 2.2mm; height: 2.2mm; border-radius: 50%; background: currentColor; }
+  .aa { display: flex; align-items: flex-end; gap: 3.4mm; }
+  .aa b { font-size: 30pt; font-weight: 800; letter-spacing: -.05em; line-height: .9; }
+  .aa div { padding-bottom: 1mm; }
+  .aa strong { display: block; white-space: nowrap; font-size: 9.4pt; font-weight: 800; letter-spacing: -.02em; }
+  .aa small { display: block; font-size: 7pt; color: var(--gray); margin-top: .4mm; }
+  .wts { display: flex; gap: 3.4mm; margin-top: 3mm; font-size: 9pt; letter-spacing: -.02em; }
+  .mono { margin-top: 3mm; padding-top: 2.8mm; border-top: .25mm solid var(--line); }
+  .mono span { font-family: 'DM Mono', monospace; font-size: 9pt; font-weight: 500; }
+  .mono small { display: block; font-size: 7pt; color: var(--gray); margin-top: .6mm; }
+  .icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.4mm 3mm; padding: 0 1.4mm; }
+  .icons img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+  .kit { display: flex; flex-wrap: wrap; gap: 1.8mm; margin-top: 3.4mm; padding-top: 3.2mm; border-top: .25mm solid var(--line); }
+  .kit span { display: inline-flex; align-items: center; gap: 1.2mm; height: 7mm; padding: 0 3.4mm; border-radius: 99mm; font-size: 7.2pt; font-weight: 800; }
+  .kit .m { background: var(--mag); color: #fff; }
+  .kit .w { background: #fff; box-shadow: inset 0 0 0 .3mm var(--line); }
+  .kit .ok { background: #e6f7ef; color: var(--ok); padding-left: 1.4mm; }
+  .kit .ok img { width: 4.4mm; }
+  .kit .ch { background: #f0e9fe; color: #6435d4; }
+
+  /* ---------- page 7 ---------- */
   .app { display: grid; grid-template-columns: 74mm 1fr; gap: 6mm; margin-top: 5.6mm; align-items: start; }
   .phone { position: relative; width: 74mm; height: 135mm; border-radius: 11mm; background: #12141a; padding: 2.2mm; box-shadow: 0 5mm 14mm rgba(18,20,26,.22); }
   .screen { position: relative; width: 100%; height: 100%; border-radius: 9mm; overflow: hidden; background: var(--bg); }
@@ -562,14 +771,235 @@
   <div class="foot"><span><b>Górka<i>Market</i></b> · propozycja aplikacji dla szkoły</span><span class="m">gorkaapi.pl/propozycja005</span></div>
 </section>
 
-<!-- ============ PAGE 5: app, needs, contact ============ -->
+<!-- ============ PAGE 5: design, the phone ============ -->
+<section class="page">
+  <svg class="tubes" viewBox="0 0 210 297" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M-20 260 C 10 240, 30 290, 60 310"/>
+  </svg>
+  <div class="inner">
+    <div class="sec-head">
+      <span class="tag"><span class="n">(04)</span>Projekt: telefon</span>
+      <h2>Od zdjęcia <span class="mark">do&nbsp;odbioru<svg viewBox="0 0 240 22" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14C44 5 84 19 124 10S204 5 236 13"/></svg></span></h2>
+      <p class="lead">Trzy najważniejsze ekrany pierwszej wersji: lista ogłoszeń, dodawanie z&nbsp;kontrolą AI i&nbsp;czat z&nbsp;rezerwacją. To projekt, końcowy wygląd może się jeszcze trochę zmienić.</p>
+    </div>
+
+    <div class="screens">
+      <!-- 01 start -->
+      <div>
+        <div class="phone sm"><div class="screen"><div class="z">
+          <span class="notch"></span>
+          <div class="sbar"><span>9:41</span><span>100%</span></div>
+          <div class="abar"><img src="img/logo2.webp" alt=""><span class="wm">Górka<i>Market</i></span>
+            <span class="bell"><svg class="ico" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span></div>
+          <div class="srch"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Szukaj w&nbsp;szkole<span class="f"><img src="img/s-filtr.webp" alt=""></span></div>
+          <div class="crow">
+            <span class="on">Wszystko</span>
+            <span style="background:#fdeaf6;color:#c2117f">Podręczniki</span>
+            <span style="background:#e4f7fb;color:#0e7490">Elektronika</span>
+            <span style="background:#f0e9fe;color:#6435d4">Druk 3D</span>
+          </div>
+          <div class="rh"><b>Nowe dziś</b><span>Zobacz wszystkie</span></div>
+          <div class="g2">
+            <div class="mc"><div class="tl" style="background:#fdeaf6"><img src="img/t-podreczniki.jpg" alt=""></div><div class="c" style="color:#c2117f">Podręczniki</div><div class="t">Matematyka 2, zbiór zadań</div><div class="p">25 zł</div></div>
+            <div class="mc"><div class="tl" style="background:#f0e9fe"><img src="img/t-figurka.jpg" alt=""><span class="fav"><img src="img/s-ulubione.webp" alt=""></span></div><div class="c" style="color:#6435d4">Druk 3D</div><div class="t">Figurka smoka na zamówienie</div><div class="p">35 zł</div></div>
+            <div class="mc"><div class="tl" style="background:#f3e8fd"><img src="img/t-koszulka.jpg" alt=""></div><div class="c" style="color:#7c3aed">Merch</div><div class="t">Koszulka z&nbsp;Górki, rozmiar M</div><div class="p">40 zł</div></div>
+            <div class="mc"><div class="tl" style="background:#e6f7ef"><img src="img/t-plecak.jpg" alt=""><span class="rz">Zarezerwowane</span></div><div class="c" style="color:#047857">Oddam</div><div class="t">Plecak szkolny, jak nowy</div><div class="p">Za darmo</div></div>
+            <div class="mc"><div class="tl" style="background:#e6f1fb"><img src="img/t-narzedzia.jpg" alt=""></div><div class="c" style="color:#0369a1">Usługi</div><div class="t">Pomoc z&nbsp;komputerem</div><div class="p">od 20 zł</div></div>
+            <div class="mc"><div class="tl" style="background:#fdeaf1"><img src="img/t-paleta.jpg" alt=""></div><div class="c" style="color:#be1250">Grafika</div><div class="t">Logo dla klasy</div><div class="p">od 40 zł</div></div>
+          </div>
+          <div class="tabs">
+            <span class="on"><svg class="ico" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Start</span>
+            <span><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Szukaj</span>
+            <span><i class="add"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i></span>
+            <span><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Czat</span>
+            <span><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profil</span>
+          </div>
+        </div></div></div>
+        <div class="cap"><span class="num">01</span><b>Start</b><p>Każda kategoria w&nbsp;swoim kolorze, nowe ogłoszenia na górze. „Dodaj” zawsze pod kciukiem.</p></div>
+      </div>
+
+      <!-- 02 new listing, the AI check -->
+      <div>
+        <div class="phone sm"><div class="screen"><div class="z">
+          <span class="notch"></span>
+          <div class="sbar"><span>9:41</span><span>100%</span></div>
+          <div class="tbar"><span class="x"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span><b>Nowe ogłoszenie</b><span class="lim">dziś 2/5</span></div>
+          <div class="cam"><img src="img/t-figurka.jpg" alt=""><span class="src"><img src="img/s-aparat.webp" alt="">Zdjęcie z&nbsp;aparatu</span></div>
+          <div class="ff"><small>Tytuł</small><b>Figurka smoka na zamówienie</b></div>
+          <div class="ff2">
+            <div class="ff"><small>Kategoria</small><b style="color:#6435d4">Druk 3D</b></div>
+            <div class="ff"><small>Cena</small><b>35 zł</b></div>
+          </div>
+          <div class="ff"><small>Odbiór</small><b><img src="img/s-lokalizacja.webp" alt="">Biblioteka</b></div>
+          <div class="dim"></div>
+          <div class="sheet">
+            <div class="hdl"></div>
+            <div class="top"><img src="img/s-oczekuje.webp" alt=""><div><b>AI sprawdza ogłoszenie</b><small>Zwykle trwa to mniej niż minutę</small></div></div>
+            <div class="bar"><i></i></div>
+            <div class="chks">
+              <div class="chk"><span class="d"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>Zdjęcie zrobione teraz</div>
+              <div class="chk"><span class="d"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>Kategoria pasuje do zdjęcia</div>
+              <div class="chk"><span class="d w"></span>Tytuł, opis i&nbsp;cena<em>sprawdzam</em></div>
+            </div>
+            <p class="note">Możesz zamknąć aplikację. Gdy AI nie będzie pewne, ogłoszenie trafi do moderatora z&nbsp;Samorządu, a&nbsp;Ty dostaniesz powiadomienie.</p>
+            <div class="go">Wróć do listy</div>
+          </div>
+        </div></div></div>
+        <div class="cap"><span class="num">02</span><b>Dodaj ogłoszenie</b><p>Zdjęcie tylko z&nbsp;aparatu. Po kliknięciu „Wystaw” widać na żywo, co AI już sprawdziło.</p></div>
+      </div>
+
+      <!-- 03 chat and pickup -->
+      <div>
+        <div class="phone sm"><div class="screen"><div class="z">
+          <span class="notch"></span>
+          <div class="sbar"><span>9:41</span><span>100%</span></div>
+          <div class="chead"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span class="av">OM</span><div><b>Ola · 2c</b><small><img src="img/s-gwiazdka.webp" alt="">5,0 · 8 opinii</small></div></div>
+          <div class="item"><span class="th"><img src="img/t-plecak.jpg" alt=""></span><div><b>Plecak szkolny, jak nowy</b><small>Za darmo</small></div></div>
+          <div class="timer"><div class="r"><img src="img/s-zarezerwowane.webp" alt="">Zarezerwowane dla Ciebie<span>23:12</span></div><div class="tb"><i></i></div></div>
+          <div class="msgs">
+            <div class="bub out">Cześć! Plecak jeszcze jest?<i>10:02</i></div>
+            <div class="bub in">Jest. Mogę go dać jutro na długiej przerwie.<i>10:04</i></div>
+            <div class="bub out">Super, biblioteka o&nbsp;10:35?<i>10:05</i></div>
+            <span class="sys"><img src="img/s-zarezerwowane.webp" alt="">Ola zarezerwowała plecak dla Ciebie</span>
+            <div class="bub in">Pasuje, do jutra!<i>10:06</i></div>
+          </div>
+          <div class="pick"><img src="img/s-lokalizacja.webp" alt=""><div><b>Biblioteka</b><small>jutro, 10:35</small></div><span>Potwierdź odbiór</span></div>
+          <div class="inp"><span>Napisz wiadomość</span><i><svg class="ico" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></i></div>
+        </div></div></div>
+        <div class="cap"><span class="num">03</span><b>Czat i&nbsp;odbiór</b><p>Rezerwacja odlicza 24&nbsp;h. Po spotkaniu w&nbsp;szkole jedno kliknięcie „Potwierdź odbiór” i&nbsp;można dodać opinię.</p></div>
+      </div>
+    </div>
+
+    <div class="sub"><span class="eyebrow">Statusy ogłoszenia, które widzi uczeń</span></div>
+    <div class="lstat card">
+      <div><img src="img/s-oczekuje.webp" alt=""><b>Sprawdzane</b><p>AI patrzy na zdjęcie i&nbsp;opis. Zwykle do minuty.</p></div>
+      <div><img src="img/s-zatwierdzone.webp" alt=""><b>Na liście</b><p>Widzą je wszyscy uczniowie szkoły.</p></div>
+      <div><img src="img/s-zarezerwowane.webp" alt=""><b>Zarezerwowane</b><p>Na 24&nbsp;h dla jednej osoby. Potem wraca na listę.</p></div>
+      <div><img src="img/s-check.webp" alt=""><b>Odebrane</b><p>Kupujący potwierdził odbiór. 7&nbsp;dni na opinię.</p></div>
+      <div><img src="img/s-odrzucone.webp" alt=""><b>Zdjęte</b><p>Z&nbsp;powodem i&nbsp;przyciskiem „Odwołaj się”.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>Górka<i>Market</i></b> · propozycja aplikacji dla szkoły</span><span class="m">gorkaapi.pl/propozycja005</span></div>
+</section>
+
+<!-- ============ PAGE 6: design, the website and the look ============ -->
+<section class="page">
+  <svg class="tubes" viewBox="0 0 210 297" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M160 -10 C 185 20, 225 5, 240 35"/>
+  </svg>
+  <div class="inner">
+    <div class="sec-head">
+      <span class="tag"><span class="n">(05)</span>Projekt: strona</span>
+      <h2>Na dużym <span class="mark">ekranie<svg viewBox="0 0 240 22" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14C44 5 84 19 124 10S204 5 236 13"/></svg></span></h2>
+      <p class="lead">Na komputerze ta sama lista, tylko więcej naraz: filtry z&nbsp;boku i&nbsp;cztery ogłoszenia w&nbsp;rzędzie. Kolory, ikony i&nbsp;przyciski są te same co w&nbsp;telefonie.</p>
+    </div>
+
+    <div class="browser">
+      <div class="bbar">
+        <span class="dots"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></span>
+        <span class="url"><svg class="ico" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>market.gorkaapi.pl</span>
+        <span class="sp"></span>
+      </div>
+      <div class="zw">
+        <div class="wh">
+          <div class="brand2"><img src="img/logo2.webp" alt=""><span class="wm">Górka<i>Market</i></span></div>
+          <div class="srch"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Szukaj podręczników, słuchawek, wydruków…</div>
+          <div class="nav">
+            <span class="bell"><svg class="ico" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>
+            <span class="add"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Dodaj ogłoszenie</span>
+            <span class="av">KK</span>
+          </div>
+        </div>
+        <div class="wb">
+          <div class="side">
+            <h4>Kategorie</h4>
+            <div>
+              <div class="cl on"><i style="background:var(--grad)"></i>Wszystko<span>154</span></div>
+              <div class="cl"><i style="background:#c2117f"></i>Podręczniki<span>48</span></div>
+              <div class="cl"><i style="background:#0e7490"></i>Elektronika<span>31</span></div>
+              <div class="cl"><i style="background:#6435d4"></i>Druk 3D<span>12</span></div>
+              <div class="cl"><i style="background:#be1250"></i>Grafika<span>9</span></div>
+              <div class="cl"><i style="background:#7c3aed"></i>Merch<span>14</span></div>
+              <div class="cl"><i style="background:#0369a1"></i>Usługi<span>7</span></div>
+              <div class="cl"><i style="background:#047857"></i>Oddam<span>22</span></div>
+              <div class="cl"><i style="background:#5b6472"></i>Szukam<span>11</span></div>
+            </div>
+            <hr>
+            <h4>Cena</h4>
+            <div class="rng"><span>od 0 zł</span><span>do 200 zł</span></div>
+            <hr>
+            <h4>Odbiór</h4>
+            <div>
+              <div class="cb"><i class="on"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></i>Szatnia</div>
+              <div class="cb"><i class="on"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></i>Biblioteka</div>
+              <div class="cb"><i></i>Sala lekcyjna</div>
+            </div>
+            <hr>
+            <div class="tg">Tylko za darmo<i></i></div>
+          </div>
+          <div>
+            <div class="wm2"><h3>Wszystkie ogłoszenia</h3><span class="n">154</span><span class="sort">Najnowsze<svg class="ico" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></div>
+            <div class="act"><span>Szatnia<svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span><span>Biblioteka<svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span><em>Wyczyść filtry</em></div>
+            <div class="g4">
+              <div class="mc"><div class="tl" style="background:#fdeaf6"><img src="img/t-podreczniki.jpg" alt=""></div><div class="c" style="color:#c2117f">Podręczniki</div><div class="t">Matematyka 2, zbiór zadań</div><div class="p">25 zł</div><div class="sl"><span class="av">ZW</span>Zosia · 3b</div></div>
+              <div class="mc"><div class="tl" style="background:#e4f7fb"><img src="img/t-sluchawki.jpg" alt=""><span class="fav"><img src="img/s-ulubione.webp" alt=""></span></div><div class="c" style="color:#0e7490">Elektronika</div><div class="t">Słuchawki HyperX Cloud&nbsp;II</div><div class="p">180 zł</div><div class="sl"><span class="av">MR</span>Michał · 4a</div></div>
+              <div class="mc"><div class="tl" style="background:#f0e9fe"><img src="img/t-figurka.jpg" alt=""></div><div class="c" style="color:#6435d4">Druk 3D</div><div class="t">Figurka smoka na zamówienie</div><div class="p">35 zł</div><div class="sl"><span class="av">KS</span>Kuba · 3T</div></div>
+              <div class="mc"><div class="tl" style="background:#fdeaf1"><img src="img/t-paleta.jpg" alt=""></div><div class="c" style="color:#be1250">Grafika</div><div class="t">Logo dla klasy albo drużyny</div><div class="p">od 40 zł</div><div class="sl"><span class="av">AN</span>Ania · 2a</div></div>
+              <div class="mc"><div class="tl" style="background:#f3e8fd"><img src="img/t-koszulka.jpg" alt=""></div><div class="c" style="color:#7c3aed">Merch</div><div class="t">Koszulka z&nbsp;Górki, rozmiar M</div><div class="p">40 zł</div><div class="sl"><span class="av">IP</span>Igor · 1c</div></div>
+              <div class="mc"><div class="tl" style="background:#e6f1fb"><img src="img/t-narzedzia.jpg" alt=""></div><div class="c" style="color:#0369a1">Usługi</div><div class="t">Pomoc z&nbsp;komputerem i&nbsp;telefonem</div><div class="p">od 20 zł</div><div class="sl"><span class="av">WL</span>Wiktor · 4T</div></div>
+              <div class="mc"><div class="tl" style="background:#e6f7ef"><img src="img/t-plecak.jpg" alt=""><span class="rz">Zarezerwowane</span></div><div class="c" style="color:#047857">Oddam</div><div class="t">Plecak szkolny, jak nowy</div><div class="p">Za darmo</div><div class="sl"><span class="av">OM</span>Ola · 2c</div></div>
+              <div class="mc"><div class="tl" style="background:#eef1f6"><img class="flat" src="img/s-szukaj.webp" alt=""></div><div class="c" style="color:#5b6472">Szukam</div><div class="t">Kalkulator graficzny</div><div class="p">do 150 zł</div><div class="sl"><span class="av">BN</span>Bartek · 3a</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub"><span class="eyebrow">Język wyglądu</span></div>
+    <div class="ds">
+      <div class="card">
+        <span class="eyebrow">Kolory</span>
+        <div class="grad"><span>#22BFE3</span><span>marka</span><span>#E5199B</span></div>
+        <div class="sw">
+          <div><i style="background:#fdeaf6;color:#c2117f"></i>Podręczniki</div>
+          <div><i style="background:#e4f7fb;color:#0e7490"></i>Elektronika</div>
+          <div><i style="background:#f0e9fe;color:#6435d4"></i>Druk 3D</div>
+          <div><i style="background:#fdeaf1;color:#be1250"></i>Grafika</div>
+          <div><i style="background:#f3e8fd;color:#7c3aed"></i>Merch</div>
+          <div><i style="background:#e6f1fb;color:#0369a1"></i>Usługi</div>
+          <div><i style="background:#e6f7ef;color:#047857"></i>Oddam</div>
+          <div><i style="background:#eef1f6;color:#5b6472"></i>Szukam</div>
+        </div>
+      </div>
+      <div class="card">
+        <span class="eyebrow">Pismo</span>
+        <div class="aa"><b>Aa</b><div><strong>Plus Jakarta Sans</strong><small>tytuły, ceny i&nbsp;tekst</small></div></div>
+        <div class="wts"><span style="font-weight:400">Zwykły</span><span style="font-weight:600">Średni</span><span style="font-weight:800">Gruby</span></div>
+        <div class="mono"><span>(01) 25 ZŁ · 10:35</span><small>DM Mono: numery, godziny i&nbsp;etykiety</small></div>
+      </div>
+      <div class="card">
+        <span class="eyebrow">Ikony i&nbsp;przyciski</span>
+        <div class="icons">
+          <img src="img/s-zatwierdzone.webp" alt=""><img src="img/s-oczekuje.webp" alt=""><img src="img/s-zarezerwowane.webp" alt=""><img src="img/s-odrzucone.webp" alt="">
+          <img src="img/s-wiadomosc.webp" alt=""><img src="img/s-powiadomienie.webp" alt=""><img src="img/s-lokalizacja.webp" alt=""><img src="img/s-aparat.webp" alt="">
+        </div>
+        <div class="kit">
+          <span class="m">Zarezerwuj</span><span class="w">Napisz</span><span class="ok"><img src="img/s-zatwierdzone.webp" alt="">Sprawdzone</span><span class="ch">Druk 3D</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span><b>Górka<i>Market</i></b> · propozycja aplikacji dla szkoły</span><span class="m">gorkaapi.pl/propozycja005</span></div>
+</section>
+
+<!-- ============ PAGE 7: app, needs, contact ============ -->
 <section class="page">
   <svg class="tubes" viewBox="0 0 210 297" preserveAspectRatio="none" aria-hidden="true">
     <path d="M175 -10 C 195 25, 235 15, 245 45"/>
   </svg>
   <div class="inner">
     <div class="sec-head">
-      <span class="tag"><span class="n">(04)</span>Aplikacja i&nbsp;start</span>
+      <span class="tag"><span class="n">(06)</span>Aplikacja i&nbsp;start</span>
       <h2>W&nbsp;telefonie i&nbsp;<span class="mark">na&nbsp;stronie<svg viewBox="0 0 240 22" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14C44 5 84 19 124 10S204 5 236 13"/></svg></span></h2>
       <p class="lead">Ta sama lista na iOS, Androidzie i&nbsp;w&nbsp;przeglądarce. Jedno konto szkolne, bez zakładania nowych haseł.</p>
     </div>

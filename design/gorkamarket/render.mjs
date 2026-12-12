@@ -8,6 +8,9 @@
 // same paths as on the site, /brand/ to src/brand, for the mark on the
 // "Zaloguj przez GorkaAPI" button, and /design/ to the design folder.
 //
+// Blurred shadows are baked into pictures first (see ../shadows.mjs): drawn
+// live, the PDF viewer on iPhone, iPad and Mac shows them as grey boxes.
+//
 // Writes src/public/propozycje/propozycja005.pdf.
 
 import { createReadStream, existsSync, statSync } from 'node:fs';
@@ -15,6 +18,7 @@ import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { bakeShadows } from '../shadows.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -59,6 +63,8 @@ try {
   const page = await browser.newPage();
   await page.goto(`${base}/design/gorkamarket/propozycja005.html`);
   await page.evaluate(() => document.fonts.ready);
+  const baked = await bakeShadows(browser, page);
+  console.log(`baked ${baked} blurred shadows`);
   await page.pdf({ path: join(out, 'propozycja005.pdf'), format: 'A4', printBackground: true, preferCSSPageSize: true });
   await page.close();
 } finally {

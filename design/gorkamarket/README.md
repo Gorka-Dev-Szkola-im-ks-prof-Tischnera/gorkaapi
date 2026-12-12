@@ -22,11 +22,13 @@ shadow.
 | 2 | Kto i dlaczego: who proposes, moderates, looks after and confirms it, why, what it gives the school |
 | 3 | Jak to działa: the seven categories and "Szukam", the path of a listing, pickup, notifications, the daily limit |
 | 4 | Bezpieczeństwo: the moderator queue, the rules, what may not be listed, the teacher panel, no payments through the school |
-| 5 | The phone app with the "Zaloguj przez GorkaAPI" button, what is needed from the school, contact |
+| 5 | Projekt: telefon. Three phone screens (Start, Dodaj ogłoszenie with the AI check, Czat i odbiór) and the statuses a student sees |
+| 6 | Projekt: strona. The website in a browser window, and the look: colours, type, icons and buttons |
+| 7 | The phone app with the "Zaloguj przez GorkaAPI" button, what is needed from the school, contact |
 
 | File | What it is |
 | --- | --- |
-| `propozycja005.html` | The proposal, A4, 5 pages |
+| `propozycja005.html` | The proposal, A4, 7 pages |
 | `img/t-*.jpg` | Renders from the GórkaSklep design, baked with their tint tile and shadow |
 | `img/s-*.webp`, `img/*.webp` | Status icons, the G logo, the GorkaAPI icon and decorations from the same design |
 | `img/bloom-*.jpg`, `img/dark-*.jpg` | The grainy backgrounds, baked by `bloom.mjs` |
@@ -37,7 +39,19 @@ shadow.
 Why the baked images: Chromium stores a live grainy gradient, a CSS
 `drop-shadow` and every picture with transparency as a lossless bitmap. Drawn
 live, the PDF was 15 MB; with the backgrounds and the render tiles baked as
-JPEG files it is about 2 MB.
+JPEG files it is about 3 MB.
+
+The screens on pages 5 and 6 are drawn at the size of the big phone on
+page 7 and shrunk with CSS `zoom`, so they share its classes. The address in
+the browser window, `market.gorkaapi.pl`, is a placeholder.
+
+Why no blurred shadow reaches the PDF: Chromium writes a blurred
+`box-shadow` as a fill under a luminosity soft mask, and the PDF viewer on
+iPhone, iPad and Mac draws that fill as a grey box around every card.
+`render.mjs` calls `../shadows.mjs`, which bakes each blurred shadow into a
+transparent PNG placed under its element, so the HTML keeps plain CSS
+shadows. Keep blurred shadows off `::before` and `::after` and out of the
+zoomed screens: the script refuses the first and cannot measure the second.
 
 DM Mono and the Archivo font come from `src/public/fonts`. The sign-in button
 on page 5 is drawn as `src/brand/gorka-button.css` draws it, with
