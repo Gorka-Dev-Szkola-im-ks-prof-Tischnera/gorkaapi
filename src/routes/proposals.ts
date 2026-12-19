@@ -106,7 +106,7 @@ export const PROPOSALS = {
       { role: 'Robi', who: 'Konrad Kukuła' },
     ],
     active: true,
-    preview: { href: 'https://reimaginedpixel.github.io/GorkaGazetkaElektroniczna', label: 'Zobacz na żywo' },
+    preview: { href: 'https://gorka-dev-szkola-im-ks-prof-tischnera.github.io/GorkaGazetkaElektroniczna/', label: 'Zobacz na żywo' },
   },
   propozycja001: {
     file: 'propozycja001.pdf',

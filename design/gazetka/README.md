@@ -1,7 +1,7 @@
 # Gazetka Górka (propozycja 002)
 
 Source files for the proposal sent to teachers and the school management about
-the corridor screen ([GorkaGazetkaElektroniczna](https://github.com/ReimaginedPixel/GorkaGazetkaElektroniczna)).
+the corridor screen ([GorkaGazetkaElektroniczna](https://github.com/Gorka-Dev-Szkola-im-ks-prof-Tischnera/GorkaGazetkaElektroniczna)).
 Nothing here is served; `render.mjs` writes the outputs into `src/public/propozycje`.
 
 | File | What it is |
@@ -11,7 +11,7 @@ Nothing here is served; `render.mjs` writes the outputs into `src/public/propozy
 | `img/cover.jpg` | Cover photo, the same one as propozycja001 |
 | `img/rozeta.svg` | The rosette pattern from the screen |
 | `fonts/` | Schibsted Grotesk (SIL Open Font License, see `fonts/OFL.txt`) |
-| `qr.svg` | QR code to `https://reimaginedpixel.github.io/GorkaGazetkaElektroniczna/` |
+| `qr.svg` | QR code to `https://gorka-dev-szkola-im-ks-prof-tischnera.github.io/GorkaGazetkaElektroniczna/` |
 | `render.mjs` | Renders the PDF and its cover thumbnail with Playwright Chromium |
 
 ## Outputs
