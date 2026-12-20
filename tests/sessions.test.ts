@@ -196,7 +196,11 @@ describe('signing out of GorkaAPI', () => {
     await signInThroughApp(jar);
 
     const page = await jar.follow(`${server.url}/session/end?client_id=test-client`);
-    const xsrf = /name="xsrf" value="([^"]+)"/.exec(await page.text())?.[1];
+    const pageHtml = await page.text();
+    // Our own page in Polish, not oidc-provider's English default.
+    expect(pageHtml).toContain('Wylogować z GorkaAPI?');
+    expect(pageHtml).not.toContain('Do you want to sign-out');
+    const xsrf = /name="xsrf" value="([^"]+)"/.exec(pageHtml)?.[1];
     expect(xsrf).toBeTruthy();
     const ended = await jar.fetch(
       `${server.url}/session/end/confirm`,

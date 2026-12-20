@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import cors from 'cors';
-import express, { type Express } from 'express';
+import express, { Router, type Express } from 'express';
 import helmet from 'helmet';
 import { env } from './config.js';
 import { clientIp } from './lib/http.js';
@@ -41,6 +41,35 @@ const assetVersion = ((): string => {
   }
 })();
 
+/**
+ * Pages that hold something only the signed-in student should reach: the
+ * account page and the developer panel, where a fresh client secret is shown
+ * once. No sign-in ever passes through them, so they keep the full isolation.
+ */
+const isIsolatedPath = (path: string): boolean =>
+  path === '/' || path === '/account' || path === '/dev' || path.startsWith('/dev/');
+
+/**
+ * Cross-Origin-Opener-Policy for one path.
+ *
+ * An app may open the sign-in in a small popup window, the way "Sign in with
+ * Google" does, and wait for its own callback page in that popup to report
+ * back through `window.opener`. Under helmet's default `same-origin` the
+ * browser moves the popup into a new browsing context group the moment it
+ * lands on GorkaAPI: `window.opener` becomes null for good (even once the
+ * popup is back on the app's origin) and the app sees `popup.closed === true`
+ * at once, so it cannot tell a finished sign-in from a cancelled one.
+ *
+ * Every page a student can reach in the middle of a sign-in therefore sends
+ * `unsafe-none`: /authorize and its redirects, the login and consent screens,
+ * sign-up, the help wizard, password reset and the legal pages linked from the
+ * footer. That costs nothing those pages rely on: they run no script, cannot
+ * be framed (`frame-ancestors 'none'`) and show nothing a cross-origin opener
+ * could read through a window reference anyway.
+ */
+export const openerPolicy = (path: string): 'same-origin' | 'unsafe-none' =>
+  isIsolatedPath(path) ? 'same-origin' : 'unsafe-none';
+
 export const createApp = async (): Promise<Express> => {
   const config = env();
   const app = express();
@@ -68,9 +97,15 @@ export const createApp = async (): Promise<Express> => {
       },
       // Client apps live on other origins and load nothing from us.
       crossOriginResourcePolicy: { policy: 'same-site' },
+      // Set per path below, see openerPolicy.
+      crossOriginOpenerPolicy: false,
       referrerPolicy: { policy: 'no-referrer' },
     }),
   );
+  app.use((req, res, next) => {
+    res.setHeader('Cross-Origin-Opener-Policy', openerPolicy(req.path));
+    next();
+  });
 
   app.use(
     cors({
@@ -86,6 +121,25 @@ export const createApp = async (): Promise<Express> => {
   );
 
   app.use(requestLog());
+
+  // Page locals, then language (everything rendered needs t()), then the
+  // accessibility settings, so every page carries them (the sign-in screen a
+  // student is redirected into, not just /accessibility).
+  const pageSetup = Router();
+  pageSetup.use((req, res, next) => {
+    res.locals.assetVersion = assetVersion;
+    // Absolute URLs for Open Graph: Discord and Messenger will not follow a
+    // relative og:image.
+    res.locals.origin = config.ISSUER_URL;
+    res.locals.canonicalUrl = `${config.ISSUER_URL}${req.path}`;
+    next();
+  });
+  pageSetup.use(i18n(), a11y());
+
+  // oidc-provider draws pages of its own (errors, logout) through our views,
+  // src/oidc/pages.ts, so its paths get the same setup first. None of it reads
+  // the request body. Everything else gets it after the static files, below.
+  app.use((req, res, next) => (isOidcPath(req.path) ? pageSetup(req, res, next) : next()));
   // oidc-provider is a Koa app of its own: it must see the untouched URL, so it
   // is handed only the paths it owns rather than mounted on a prefix, and it
   // must run before the body parsers so it can read its own request bodies.
@@ -113,20 +167,7 @@ export const createApp = async (): Promise<Express> => {
   // its list page instead of being bounced to /propozycje/.
   app.use(express.static(here('./public'), { maxAge: config.isProduction ? '1h' : 0, redirect: false }));
 
-  app.use((req, res, next) => {
-    res.locals.assetVersion = assetVersion;
-    // Absolute URLs for Open Graph: Discord and Messenger will not follow a
-    // relative og:image.
-    res.locals.origin = config.ISSUER_URL;
-    res.locals.canonicalUrl = `${config.ISSUER_URL}${req.path}`;
-    next();
-  });
-
-  // Language first: everything rendered below needs t().
-  app.use(i18n());
-  // Then the accessibility settings, so every page rendered below carries them
-  // (the sign-in screen a student is redirected into, not just /accessibility).
-  app.use(a11y());
+  app.use(pageSetup);
   app.use(loadSession());
 
   app.use(healthRouter());

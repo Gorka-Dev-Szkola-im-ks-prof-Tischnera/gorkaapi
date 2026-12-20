@@ -55,9 +55,31 @@ const toAppView = (client: OAuthClient): AppView => ({
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
 /**
+ * Whether plain http is fine for this host: the loopback, or an IPv4 address
+ * in a private range (10/8, 172.16/12, 192.168/16) or 127/8. Students test on
+ * a phone against the laptop next to it, or on a Raspberry Pi in the
+ * classroom, at an address like http://192.168.1.20:3000, and none of those
+ * can get a certificate. A code sent back over such an address never leaves
+ * the local network; a public address still needs https, or the code would
+ * cross the internet in clear text.
+ *
+ * `url.hostname` comes out of the URL parser already normalised, so
+ * `http://0300.0250.1.1` arrives here as `192.168.1.1` and a name such as
+ * `192.168.1.1.example.com` does not look like an address at all.
+ */
+export const isLocalHttpHost = (hostname: string): boolean => {
+  if (LOOPBACK_HOSTS.has(hostname)) return true;
+  const match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(hostname);
+  if (!match) return false;
+  const [a, b] = [Number(match[1]), Number(match[2])];
+  return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+};
+
+/**
  * Redirect URIs are matched byte for byte at /authorize, so anything that
  * cannot be matched that way is refused here rather than confusing someone
- * later: no wildcards, no fragments, and plain HTTP only on the loopback.
+ * later: no wildcards, no fragments, and plain HTTP only on the loopback or a
+ * private network address.
  */
 export const validateRedirectUri = (raw: string): string => {
   const value = raw.trim();
@@ -78,10 +100,10 @@ export const validateRedirectUri = (raw: string): string => {
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
     throw badRequest('invalid_redirect_uri', `Only http and https are supported: ${value}`);
   }
-  if (url.protocol === 'http:' && !LOOPBACK_HOSTS.has(url.hostname)) {
+  if (url.protocol === 'http:' && !isLocalHttpHost(url.hostname)) {
     throw badRequest(
       'invalid_redirect_uri',
-      `Plain http is only allowed on localhost. Use https for ${url.hostname}.`,
+      `Plain http is only allowed on localhost and local network addresses (192.168.x.x, 10.x.x.x, 172.16-31.x.x). Use https for ${url.hostname}.`,
     );
   }
 

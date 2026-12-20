@@ -1,0 +1,11 @@
+<!-- 1. Once per page, next to gorka-button.css. -->
+<script src="/gorka-popup.js" defer></script>
+
+<!-- 2. The usual button plus data-gorka-popup. href is still your login route. -->
+<a class="gorka-btn" href="/login" data-gorka-popup>
+  <img class="gorka-btn__mark" src="{{ISSUER}}/brand/gorka-mark.png" alt="" width="220" height="245" />
+  <span>Zaloguj przez GorkaAPI</span>
+</a>
+
+<!-- React and Next.js: the same attribute, <a data-gorka-popup href="/api/auth/login">,
+     and the script tag in index.html or app/layout.tsx. -->

@@ -59,6 +59,9 @@ export const SKILL_REFERENCES = [
   'store-postgres.sql',
   'store-mysql.sql',
   'store-prisma',
+  'popup.js',
+  'popup-express.mjs',
+  'popup-callback.html',
 ] as const satisfies readonly SampleName[];
 
 const cache = new Map<string, Buffer>();

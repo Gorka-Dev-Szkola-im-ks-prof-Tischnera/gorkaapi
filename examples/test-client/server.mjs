@@ -33,7 +33,8 @@ const discovery = await fetch(`${ISSUER}/.well-known/openid-configuration`).then
 // In-memory stores keep the example to one file. They are lost on restart and
 // not shared between processes; a real app keeps both in its session store
 // or database.
-//   pending:  state -> PKCE verifier, for logins that have not come back yet.
+//   pending:  state -> PKCE verifier (and whether the login runs in a popup),
+//             for logins that have not come back yet.
 //   sessions: our own cookie value -> the profile we got from /userinfo.
 const pending = new Map();
 const sessions = new Map();
@@ -50,12 +51,68 @@ const page = (body) =>
   `<!doctype html><meta charset="utf-8"><title>GorkaAPI test client</title>` +
   `<body style="font-family:system-ui;max-width:40rem;margin:3rem auto;padding:0 1rem">${body}</body>`;
 
+// The signed-out page offers both ways in. The plain link leaves this page
+// for GorkaAPI and comes back. The popup link opens the same /login in a small
+// window, the way "Sign in with Google" does, and this page waits for the
+// callback in that window to report back. Without JavaScript, or with popups
+// blocked, the popup link simply works like the plain one.
+const POPUP_SCRIPT = `<script>
+  const link = document.querySelector('[data-gorka-popup]');
+  link.addEventListener('click', (event) => {
+    const width = 480, height = 720;
+    const left = Math.round(window.screenX + (window.outerWidth - width) / 2);
+    const top = Math.round(window.screenY + (window.outerHeight - height) / 2);
+    const url = new URL(link.href);
+    url.searchParams.set('popup', '1');
+    const popup = window.open(url, 'gorkaapi', \`popup,width=\${width},height=\${height},left=\${left},top=\${top}\`);
+    if (!popup) return; // blocked: follow the link the normal way
+    event.preventDefault();
+    popup.focus();
+  });
+  window.addEventListener('message', (event) => {
+    // Only our own callback page may report, and it posts to our origin only.
+    if (event.origin !== window.location.origin || event.data?.type !== 'gorkaapi:login') return;
+    if (event.data.ok) window.location.reload();
+    else document.querySelector('#status').textContent = 'Sign in failed: ' + event.data.error;
+  });
+</script>`;
+
+// What /callback answers inside the popup instead of a redirect: tell the
+// page that opened it how the login went, then close. The session cookie was
+// already set on this response, so the opener only has to reload. If the
+// opener is gone (the student closed the app's tab, or a phone opened the
+// "popup" as a tab of its own), carry on in this window instead.
+const popupDone = (result) => {
+  // JSON inside <script>: escape "<" so a value can never close the tag.
+  const json = JSON.stringify({ type: 'gorkaapi:login', ...result }).replace(/</g, '\\u003c');
+  return (
+    `<!doctype html><meta charset="utf-8"><title>GorkaAPI test client</title>` +
+    `<p>${result.ok ? 'Zalogowano.' : 'Nie udało się zalogować.'} To okno zamknie się samo.</p>` +
+    `<script>
+      const result = ${json};
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage(result, window.location.origin);
+        window.close();
+      } else {
+        window.location.replace('/');
+      }
+    </script>`
+  );
+};
+
 const app = express();
 
 app.get('/', (req, res) => {
   const profile = sessions.get(cookie(req, 'demo_sid'));
   if (!profile) {
-    res.send(page('<h1>GorkaAPI test client</h1><p><a href="/login">Sign in with GorkaAPI</a></p>'));
+    res.send(
+      page(
+        '<h1>GorkaAPI test client</h1>' +
+          '<p><a href="/login">Sign in with GorkaAPI</a></p>' +
+          '<p><a href="/login" data-gorka-popup>Sign in with GorkaAPI in a popup</a></p>' +
+          `<p id="status" role="status"></p>${POPUP_SCRIPT}`,
+      ),
+    );
     return;
   }
   res.send(
@@ -81,7 +138,7 @@ app.get('/login', (req, res) => {
   // key under which the verifier waits.
   const state = randomBytes(16).toString('base64url');
 
-  pending.set(state, verifier);
+  pending.set(state, { verifier, popup: req.query.popup === '1' });
   setTimeout(() => pending.delete(state), 10 * 60 * 1000).unref();
 
   // redirect_uri must match one registered on the app character for
@@ -104,20 +161,23 @@ app.get('/login', (req, res) => {
 // or with ?error=access_denied when the student pressed cancel.
 app.get('/callback', async (req, res) => {
   const { code, state, error, error_description: description } = req.query;
-  if (error) {
-    res.status(400).send(page(`<h1>Sign in failed</h1><p>${error}: ${description ?? ''}</p>`));
-    return;
-  }
 
   // An unknown state means this server did not start the login (or it is
   // older than ten minutes). Refuse it; never fall back to "accept anyway".
   // Deleting it right away makes each state single use.
-  const verifier = pending.get(state);
-  if (!verifier) {
+  const login = pending.get(state);
+  pending.delete(state);
+
+  if (error) {
+    if (login?.popup) return res.send(popupDone({ ok: false, error: String(error) }));
+    res.status(400).send(page(`<h1>Sign in failed</h1><p>${error}: ${description ?? ''}</p>`));
+    return;
+  }
+  if (!login) {
     res.status(400).send(page('<h1>Sign in failed</h1><p>Unknown or expired state.</p>'));
     return;
   }
-  pending.delete(state);
+  const { verifier } = login;
 
   // Step 3: swap the code for tokens, server to server. The code is worthless
   // without both the client secret and the verifier.
@@ -170,6 +230,7 @@ app.get('/callback', async (req, res) => {
   console.log('userinfo:', JSON.stringify(userinfo));
 
   res.setHeader('set-cookie', `demo_sid=${sid}; HttpOnly; Path=/; SameSite=Lax`);
+  if (login.popup) return res.send(popupDone({ ok: true }));
   res.redirect('/');
 });
 
