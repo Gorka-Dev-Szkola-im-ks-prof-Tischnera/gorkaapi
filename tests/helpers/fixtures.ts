@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import argon2 from 'argon2';
 import type { OAuthClient, Student } from '@prisma/client';
 import { prisma } from '../../src/db.js';
+import { hashClientSecret } from '../../src/lib/client-secret.js';
 import { hashPassword } from '../../src/lib/password.js';
 
 export const TEST_PASSWORD = 'a long enough password';
@@ -26,13 +27,17 @@ export const createClient = async (
     redirectUris?: string[];
     name?: string;
     isFirstParty?: boolean;
+    /** Store the secret the way rows written before the SHA-256 switch were. */
+    legacyArgon2?: boolean;
   } = {},
 ): Promise<{ client: OAuthClient; secret: string }> => {
   const secret = randomBytes(32).toString('base64url');
   const client = await prisma.oAuthClient.create({
     data: {
       clientId: overrides.clientId ?? 'test-client',
-      clientSecretHash: await argon2.hash(secret, { type: argon2.argon2id }),
+      clientSecretHash: overrides.legacyArgon2
+        ? await argon2.hash(secret, { type: argon2.argon2id })
+        : hashClientSecret(secret),
       name: overrides.name ?? 'Test Client',
       redirectUris: overrides.redirectUris ?? ['http://localhost:3001/callback'],
       isFirstParty: overrides.isFirstParty ?? false,

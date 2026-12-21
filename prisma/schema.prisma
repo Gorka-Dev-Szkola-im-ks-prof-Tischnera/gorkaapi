@@ -15,6 +15,7 @@ enum Role {
   ADMIN
 }
 
+/// A student (or teacher) account. `id` is the OIDC `sub` apps receive.
 model Student {
   id              String    @id @default(uuid())
   email           String    @unique
@@ -23,8 +24,14 @@ model Student {
   passwordHash    String
   displayName     String
   class           String?
+  /// STUDENT for everyone who registers. TEACHER and ADMIN are set by hand in
+  /// the database; there is no UI for it. ADMIN may edit or delete any app in
+  /// the developer panel, first-party ones included (src/services/apps.ts).
   role            Role      @default(STUDENT)
+  /// Set by hand when a student leaves; apps see it as `graduated: true`.
   graduatedAt     DateTime?
+  /// Reserved for a future account recovery feature. Nothing reads or writes
+  /// it yet.
   recoveryEmail   String?
   /// Every sign-in made before this moment is dead: our login cookie, the
   /// sessions oidc-provider keeps, and codes and refresh tokens. Set by a
@@ -40,6 +47,8 @@ model Student {
   @@map("students")
 }
 
+/// Six digit sign-up codes, stored as argon2id hashes (src/services/registration.ts).
+/// Only the newest unconsumed row per email is valid. Old rows are not pruned.
 model VerificationCode {
   id         String    @id @default(uuid())
   email      String
@@ -53,6 +62,8 @@ model VerificationCode {
   @@map("verification_codes")
 }
 
+/// Password reset links, stored as hashes of the token in the link.
+/// Old rows are not pruned.
 model PasswordReset {
   id         String    @id @default(uuid())
   studentId  String
@@ -67,14 +78,22 @@ model PasswordReset {
   @@map("password_resets")
 }
 
+/// An app registered in the developer panel (src/services/apps.ts). Read by
+/// oidc-provider through PrismaClientAdapter in src/oidc/adapter.ts.
 model OAuthClient {
   id               String   @id @default(uuid())
   clientId         String   @unique
+  /// "sha256:<hex>" of the secret (src/lib/client-secret.ts). Older rows may
+  /// still hold an argon2 hash; they are upgraded on first successful use.
   clientSecretHash String
   name             String
   logoUrl          String?
   redirectUris     String[]
+  /// Null when the owner's account was deleted (onDelete: SetNull below):
+  /// the app keeps working, but only an ADMIN can manage it from then on.
   ownerStudentId   String?
+  /// Apps the school ships itself. They skip the consent screen. Set by hand
+  /// or by scripts/seed-test-client.ts, never through the developer panel.
   isFirstParty     Boolean  @default(false)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt

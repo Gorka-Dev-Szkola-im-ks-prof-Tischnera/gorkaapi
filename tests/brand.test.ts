@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { prisma } from '../src/db.js';
 import { zip } from '../src/lib/zip.js';
-import { BRAND_FILES, brandFile, skillZip } from '../src/routes/brand.js';
+import { BRAND_FILES, SKILL_REFERENCES, brandFile, skillReference, skillZip } from '../src/routes/brand.js';
 import { startTestServer, type TestServer } from './helpers/server.js';
 
 const hasUnzip = (() => {
@@ -63,7 +63,7 @@ describe('the button kit', () => {
   });
 
   it('packs the skill folder with all of its files', () => {
-    const archive = skillZip('https://gorkaapi.pl').toString('latin1');
+    const archive = skillZip('gorkaapi-button', 'https://gorkaapi.pl').toString('latin1');
     for (const name of [
       'gorkaapi-button/SKILL.md',
       'gorkaapi-button/assets/gorka-button.css',
@@ -71,6 +71,77 @@ describe('the button kit', () => {
       'gorkaapi-button/assets/gorka-logo.png',
     ]) {
       expect(archive).toContain(name);
+    }
+  });
+});
+
+describe('the gorkaapi skill', () => {
+  const skill = brandFile('gorkaapi/SKILL.md', 'https://gorkaapi.pl').toString('utf8');
+
+  it('is a skill agents can load, naming this server', () => {
+    expect(skill).toMatch(/^---\nname: gorkaapi\ndescription: .+\n---\n/);
+    expect(skill).toContain('https://gorkaapi.pl/.well-known/openid-configuration');
+    expect(skill).toContain('https://gorkaapi.pl/dev/apps');
+    expect(skill).not.toContain('{{ISSUER}}');
+  });
+
+  it('points only at reference files it ships, and ships every one it points at', () => {
+    // An agent told to open a file that is not in the folder will write the
+    // OAuth flow from memory instead, which is what the skill is there to stop.
+    for (const name of SKILL_REFERENCES) expect(skill, name).toContain(`\`${name}\``);
+    // Bare file names in backticks are references, except where they say
+    // which file in the student's project the code goes into.
+    const destinations = ['server.mjs', 'index.php', 'app.py', 'vite.config.js'];
+    const named = [...skill.matchAll(/`([\w.-]+\.(?:mjs|jsx|js|ts|tsx|php|py|sql))`/g)].map((m) => m[1] ?? '');
+    expect(named.length).toBeGreaterThan(10);
+    for (const name of named) {
+      if (!destinations.includes(name)) expect(SKILL_REFERENCES as readonly string[], name).toContain(name);
+    }
+  });
+
+  it('serves the reference code straight from the docs samples', () => {
+    expect(skillReference('express.mjs', 'https://gorkaapi.pl')?.toString('utf8')).toContain(
+      "const ISSUER = 'https://gorkaapi.pl';",
+    );
+    // The button rules ride along without a second front matter block.
+    const button = skillReference('button.md', 'https://gorkaapi.pl')?.toString('utf8') ?? '';
+    expect(button.startsWith('# GorkaAPI sign-in button')).toBe(true);
+    expect(skillReference('../../config.ts', 'x')).toBeNull();
+    expect(skillReference('env', 'x')).toBeNull();
+  });
+
+  it('never tells the agent to take the secret anywhere near the browser', () => {
+    expect(skill).toMatch(/Never ask for the secret in the chat/);
+    expect(skill).toContain('NEXT_PUBLIC_');
+    expect(skill).toContain('S256');
+  });
+
+  it('packs the skill folder with its references and assets', () => {
+    const archive = skillZip('gorkaapi', 'https://gorkaapi.pl').toString('latin1');
+    for (const name of [
+      'gorkaapi/SKILL.md',
+      'gorkaapi/reference/button.md',
+      ...SKILL_REFERENCES.map((ref) => `gorkaapi/reference/${ref}`),
+      'gorkaapi/assets/gorka-button.css',
+      'gorkaapi/assets/gorka-mark.png',
+      'gorkaapi/assets/gorka-logo.png',
+    ]) {
+      expect(archive).toContain(name);
+    }
+    // Exactly one SKILL.md, or the agent would register two skills.
+    expect(archive.match(/SKILL\.md/g)?.length).toBe(2); // local header + central directory
+  });
+
+  it.skipIf(!hasUnzip)('unzips into a folder that matches what the docs serve', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gorka-skill-'));
+    try {
+      const archive = join(dir, 'gorkaapi.zip');
+      writeFileSync(archive, skillZip('gorkaapi', 'https://gorkaapi.pl'));
+      execFileSync('unzip', ['-q', archive, '-d', join(dir, 'out')]);
+      expect(readFileSync(join(dir, 'out/gorkaapi/SKILL.md'), 'utf8')).toBe(skill);
+      expect(readFileSync(join(dir, 'out/gorkaapi/reference/python.py'), 'utf8')).toContain('https://gorkaapi.pl');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });
@@ -100,12 +171,26 @@ describe('GET /brand', () => {
     expect(css).toContain(`${server.url}/brand/gorka-button.css`);
   });
 
-  it('hands out the skill as a zip download', async () => {
-    const response = await fetch(`${server.url}/brand/gorkaapi-button.zip`);
-    expect(response.status).toBe(200);
-    expect(response.headers.get('content-type')).toBe('application/zip');
-    expect(response.headers.get('content-disposition')).toContain('gorkaapi-button.zip');
-    const body = Buffer.from(await response.arrayBuffer());
-    expect(body.subarray(0, 4).toString('latin1')).toBe('PK\x03\x04');
+  it('hands out both skills as zip downloads', async () => {
+    for (const skill of ['gorkaapi-button', 'gorkaapi']) {
+      const response = await fetch(`${server.url}/brand/${skill}.zip`);
+      expect(response.status, skill).toBe(200);
+      expect(response.headers.get('content-type')).toBe('application/zip');
+      expect(response.headers.get('content-disposition')).toContain(`${skill}.zip`);
+      const body = Buffer.from(await response.arrayBuffer());
+      expect(body.subarray(0, 4).toString('latin1')).toBe('PK\x03\x04');
+    }
+  });
+
+  it('serves every reference file the skill names, as text', async () => {
+    for (const name of [...SKILL_REFERENCES, 'button.md']) {
+      const response = await fetch(`${server.url}/brand/gorkaapi/reference/${name}`);
+      expect(response.status, name).toBe(200);
+      expect(response.headers.get('content-type'), name).toMatch(/^text\/(plain|markdown); charset=utf-8/);
+      expect(response.headers.get('cross-origin-resource-policy'), name).toBe('cross-origin');
+      expect(await response.text(), name).not.toContain('{{ISSUER}}');
+    }
+    const missing = await fetch(`${server.url}/brand/gorkaapi/reference/env`);
+    expect(missing.status).toBe(404);
   });
 });

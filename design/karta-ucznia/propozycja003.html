@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Karta ucznia Górka API: propozycja dla Dyrekcji</title>
+<link rel="stylesheet" href="karta.css">
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: 'Archivo', system-ui, sans-serif;
+    font-weight: 500;
+    color: #1b1530;
+    -webkit-font-smoothing: antialiased;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .page { position: relative; width: 210mm; height: 297mm; overflow: hidden; break-after: page; }
+  .page:last-child { break-after: auto; }
+
+  /* ---------- cover ---------- */
+  .cover-top {
+    position: absolute; inset: 0 0 auto 0; height: 220mm;
+    background: #2a1760 url('cover.jpg') center top / 100% auto no-repeat;
+  }
+  .cover-top::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(42,23,96,0) 30%, rgba(42,23,96,.85) 62%, #2a1760 80%);
+  }
+  .cover-cards { position: absolute; z-index: 2; right: 14mm; top: 30mm; width: 112mm; height: 92mm; }
+  .cover-cards img { position: absolute; width: 92mm; border-radius: 4mm; box-shadow: 0 6mm 14mm rgba(10,4,30,.55), 0 1mm 2mm rgba(10,4,30,.4); }
+  .cover-cards .b { right: 0; top: 0; transform: rotate(9deg); }
+  .cover-cards .f { left: 0; top: 30mm; transform: rotate(-7deg); }
+
+  .cover-text { position: absolute; z-index: 3; left: 18mm; right: 18mm; top: 128mm; color: #fff; }
+  .eyebrow { font-family: 'DM Mono', monospace; font-weight: 500; font-size: 8.5pt; letter-spacing: .22em; color: #ffc93c; text-transform: uppercase; }
+  .cover-text h1 { font-family: 'Archivo'; font-weight: 900; font-size: 46pt; line-height: .98; letter-spacing: -.02em; margin: 5mm 0 0; }
+  .cover-text h1 span { color: #ff7ad9; }
+  .cover-text .lead { font-size: 12.5pt; line-height: 1.45; margin: 6mm 0 0; max-width: 150mm; color: #ece7ff; }
+  .chips { display: flex; gap: 2.5mm; margin-top: 7mm; }
+  .chip { display: inline-flex; align-items: center; gap: 2mm; font-size: 8.5pt; padding: 1.8mm 3.6mm; border: .3mm solid rgba(255,255,255,.35); border-radius: 99mm; color: #fff; }
+  .chip svg { width: 3.4mm; height: 3.4mm; }
+
+  .cover-info { position: absolute; left: 0; right: 0; bottom: 0; height: 77mm; background: #fff; padding: 12mm 18mm 0; display: flex; gap: 10mm; }
+  .facts { flex: 1; display: grid; grid-template-columns: 30mm 1fr; row-gap: 3.6mm; align-content: start; font-size: 9.5pt; }
+  .facts dt { display: flex; align-items: center; gap: 2.2mm; color: #4a4560; }
+  .facts dt svg { width: 3.6mm; height: 3.6mm; color: #2f9e55; }
+  .facts dd { margin: 0; font-weight: 700; color: #1b1530; }
+  .qr { width: 52mm; flex: none; background: #2a1760; border-radius: 4mm; padding: 5mm; color: #fff; text-align: center; align-self: start; }
+  .qr .code { background: #fff; border-radius: 2.5mm; padding: 3.5mm; }
+  .qr .code img { display: block; width: 100%; }
+  .qr b { display: block; font-size: 10.5pt; margin-top: 3.5mm; }
+  .qr small { display: block; font-family: 'DM Mono', monospace; font-size: 7pt; margin-top: 1mm; color: #cfc6ff; }
+
+  /* ---------- inner pages ---------- */
+  .inner { padding: 14mm 18mm 0; }
+  .sec { font-family: 'DM Mono', monospace; font-weight: 500; font-size: 7.5pt; letter-spacing: .2em; color: #2f9e55; text-transform: uppercase; margin: 0 0 2.5mm; }
+  .sec.muted { color: #6a6580; margin-top: 6mm; }
+  h2 { font-weight: 900; font-size: 21pt; letter-spacing: -.01em; margin: 0 0 3mm; }
+  p { font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  p b, li b { font-weight: 700; }
+
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-top: 6mm; }
+  .box { border-radius: 3.5mm; padding: 5mm 5.5mm; }
+  .box.green { background: #eaf4ec; border: .3mm solid #d3e8d8; }
+  .box.sand { background: #f5f3ee; border: .3mm solid #e6e2d8; }
+  .box.white { background: #fff; border: .3mm solid #e4e2ea; }
+  .box h3 { display: flex; align-items: center; gap: 2mm; font-size: 11pt; font-weight: 900; margin: 0 0 2mm; }
+  .box h3 svg { width: 4mm; height: 4mm; }
+  .box p { font-size: 9.5pt; }
+
+  .design { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-top: 3mm; }
+  .side { border: .3mm solid #e4e2ea; border-radius: 3.5mm; overflow: hidden; }
+  .side .stage { background: #f1effa; padding: 7mm 6mm; display: flex; justify-content: center; }
+  .side .stage img { width: 100%; border-radius: 3.4mm; box-shadow: 0 2mm 5mm rgba(27,21,48,.22), 0 .3mm .8mm rgba(27,21,48,.2); }
+  .side .cap { padding: 4mm 5mm 5mm; }
+  .tag { font-family: 'DM Mono', monospace; font-size: 7pt; letter-spacing: .18em; color: #2f9e55; }
+  .side .cap h4 { font-size: 11.5pt; font-weight: 900; margin: 1.2mm 0 1.5mm; }
+  .side .cap p { font-size: 9pt; color: #3d3852; }
+
+  .specs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin-top: 6mm; }
+  .spec { background: #f5f3ee; border-radius: 3mm; padding: 4mm; }
+  .spec b { display: block; font-size: 12pt; font-weight: 900; }
+  .spec span { display: block; font-size: 8pt; color: #5a5570; margin-top: 1mm; line-height: 1.35; }
+
+  .flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 3mm; }
+  .step { background: #eaf4ec; border: .3mm solid #d3e8d8; border-radius: 3.5mm; padding: 3.5mm 4mm; }
+  .step i { display: grid; place-items: center; width: 7mm; height: 7mm; border-radius: 50%; background: #2f9e55; color: #fff; font-style: normal; font-weight: 900; font-size: 10pt; }
+  .step b { display: block; font-size: 11pt; font-weight: 900; margin: 2.5mm 0 1mm; }
+  .step p { font-size: 9pt; color: #3d3852; }
+
+  ul.ticks { list-style: none; padding: 0; margin: 3mm 0 0; }
+  ul.ticks li { position: relative; padding-left: 5.5mm; font-size: 10pt; line-height: 1.45; margin-top: 2.2mm; }
+  ul.ticks li::before { content: ''; position: absolute; left: 0; top: 1.7mm; width: 2.2mm; height: 2.2mm; border-radius: 50%; background: #2f9e55; }
+  .big-url { font-weight: 900; font-size: 17pt; margin: 2mm 0 1mm; letter-spacing: -.01em; }
+
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-top: 3.5mm; }
+  .opt { border-radius: 3mm; padding: 4mm 4.5mm; background: #fff; border: .3mm solid #e6e2d8; }
+  .opt .lbl { font-family: 'DM Mono', monospace; font-size: 7pt; letter-spacing: .15em; }
+  .opt.good .lbl { color: #2f9e55; }
+  .opt.bad .lbl { color: #c2410c; }
+  .opt b { display: block; font-size: 11pt; font-weight: 900; margin: 1mm 0 1mm; }
+  .opt p { font-size: 8.8pt; color: #3d3852; }
+
+  .contact { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-top: 3mm; }
+  .contact .box { display: flex; align-items: center; gap: 4mm; padding: 4.5mm 5mm; }
+  .ic { width: 9mm; height: 9mm; border-radius: 2.5mm; background: #eaf4ec; display: grid; place-items: center; flex: none; }
+  .ic svg { width: 4.4mm; height: 4.4mm; color: #1b1530; }
+  .contact b { display: block; font-size: 10.5pt; font-weight: 900; }
+  .contact small { display: block; font-size: 8pt; color: #6a6580; margin-top: .6mm; }
+
+  .bye { text-align: center; margin-top: 5mm; }
+  .bye .hi { font-family: 'Overload', 'Archivo', sans-serif; font-size: 26pt; color: #9b4dff; }
+  .bye .hi svg { width: 5mm; height: 5mm; vertical-align: .6mm; margin-left: 1.5mm; }
+  .bye p { font-size: 9.5pt; color: #4a4560; margin-top: 2mm; }
+
+  .foot { position: absolute; left: 18mm; right: 18mm; bottom: 9mm; padding-top: 3mm; border-top: .3mm solid #e4e2ea; display: flex; justify-content: space-between; font-size: 7.5pt; color: #6a6580; }
+  .foot b { color: #1b1530; font-weight: 900; }
+
+  /* who and why (page 2) */
+  .kd .sec.muted { margin-top: 9mm; }
+  .team { display: grid; gap: 4.5mm; margin-top: 6mm; align-items: stretch; }
+  .team.c2 { grid-template-columns: 1fr 1fr; }
+  .rc { border: .3mm solid #e4e2ea; border-radius: 3.5mm; overflow: hidden; display: flex; flex-direction: column; }
+  .rc .top { background: #2a1760; color: #fff; padding: 4mm 5mm; display: flex; align-items: center; gap: 2.5mm; }
+  .rc .top svg { width: 5.2mm; height: 5.2mm; color: #ffc93c; flex: none; }
+  .rc .top span { font-family: 'DM Mono', monospace; font-size: 7.8pt; letter-spacing: .16em; text-transform: uppercase; }
+  .rc .body { padding: 5.5mm 5mm 5mm; display: flex; flex-direction: column; gap: 4.5mm; flex: 1; }
+  .person { display: flex; align-items: center; gap: 3.2mm; }
+  .av { width: 12mm; height: 12mm; border-radius: 50%; display: grid; place-items: center; flex: none; font-weight: 900; font-size: 10.5pt; letter-spacing: .02em; color: #1b1530; }
+  .av svg { width: 5.6mm; height: 5.6mm; }
+  .av.pink { background: #ffe3f6; } .av.cyan { background: #dff7ff; } .av.lime { background: #eaf8d6; } .av.yellow { background: #fff2cc; } .av.purple { background: #efe3ff; }
+  .person b { display: block; font-size: 12pt; font-weight: 900; line-height: 1.2; }
+  .person small { display: block; font-size: 8.5pt; color: #6a6580; margin-top: .6mm; line-height: 1.3; }
+  .rc .does { margin-top: auto; padding-top: 4mm; border-top: .3mm dashed #e4e2ea; font-size: 9.5pt; line-height: 1.45; color: #3d3852; }
+  .why { position: relative; margin-top: 3mm; background: #eaf4ec; border: .3mm solid #d3e8d8; border-radius: 3.5mm; padding: 11mm 12mm 10mm 28mm; }
+  .why > svg { position: absolute; left: 9mm; top: 10.5mm; width: 12mm; height: 12mm; color: #2f9e55; }
+  .why p { font-size: 16.5pt; line-height: 1.42; color: #1b1530; }
+  .why p + p { margin-top: 3mm; }
+  .why .sign { margin-top: 6mm; font-family: 'DM Mono', monospace; font-size: 7.8pt; letter-spacing: .14em; text-transform: uppercase; color: #6a6580; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></g></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></g></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M6 15h5"/></g></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v10c0 1.7 3 3 7 3s7-1.3 7-3V7M5 12c0 1.7 3 3 7 3s7-1.3 7-3"/></g></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></g></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18"/></g></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></g></symbol>
+    <symbol id="i-nfc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 9.2a5.5 5.5 0 0 1 0 5.6"/><path d="M8.6 6.6a10 10 0 0 1 0 10.8"/><path d="M12.2 4a14.5 14.5 0 0 1 0 16"/><path d="M15.8 1.6a19 19 0 0 1 0 20.8"/></g></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16.2 9.5"/></g></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M10 6.5C6.6 7.6 4.5 10.3 4.5 13.8V18h5.6v-5.6H7.2c.2-2 1.5-3.4 3.4-4.1zM19.5 6.5c-3.4 1.1-5.5 3.8-5.5 7.3V18h5.6v-5.6h-2.9c.2-2 1.5-3.4 3.4-4.1z" fill="currentColor"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<!-- ============ PAGE 1: cover ============ -->
+<section class="page">
+  <div class="cover-top"></div>
+  <div class="cover-cards">
+    <img class="b" src="/propozycje/karta/tyl.png" alt="">
+    <img class="f" src="/propozycje/karta/przod.png" alt="">
+  </div>
+  <div class="cover-text">
+    <div class="eyebrow">Propozycja dla Dyrekcji szkoły</div>
+    <h1>Karta ucznia<br><span>Górka API</span></h1>
+    <p class="lead">Szkoła wprowadza karty NFC do otwierania drzwi i sal. Proponuję, żeby dostały wspólny design w barwach Górka API: gotowy do druku i za darmo.</p>
+    <div class="chips">
+      <span class="chip"><svg style="color:#ffc93c"><use href="#i-coin"/></svg>0 zł za projekt</span>
+      <span class="chip"><svg style="color:#7ee2ff"><use href="#i-nfc"/></svg>Standard ISO, NFC</span>
+      <span class="chip"><svg style="color:#ff7ad9"><use href="#i-file"/></svg>Gotowy plik do druku</span>
+    </div>
+  </div>
+
+  <div class="cover-info">
+    <dl class="facts">
+      <dt><svg><use href="#i-user"/></svg>Przygotował</dt><dd>Konrad Kukuła, uczeń Technikum Programistycznego</dd>
+      <dt><svg><use href="#i-cal"/></svg>Data</dt><dd>grudzień 2026</dd>
+      <dt><svg><use href="#i-card"/></svg>Format</dt><dd>karta ISO (CR80), 85,6 × 54 mm, NFC</dd>
+      <dt><svg><use href="#i-coin"/></svg>Koszt</dt><dd>0 zł za projekt, poprawki i pliki</dd>
+      <dt><svg><use href="#i-chat"/></svg>Kontakt</dt><dd>Discord: reimaginedpixel</dd>
+    </dl>
+    <div class="qr">
+      <div class="code"><img src="qr.svg" alt="Kod QR do podglądu 3D"></div>
+      <b>Zobacz kartę w 3D</b>
+      <small>gorkaapi.pl/propozycja003/karta</small>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PAGE 2: who and why ============ -->
+<section class="page kd">
+  <div class="inner">
+    <div class="sec">Skąd ta propozycja</div>
+    <h2>Kto i dlaczego</h2>
+    <p>Kartę projektuję ja, a propozycję potwierdzają pan Waldemar Węglarz i pani&nbsp;Dyrektor.</p>
+
+    <div class="team c2">
+      <div class="rc">
+        <div class="top"><svg><use href="#i-card"/></svg><span>Proponuje i robi</span></div>
+        <div class="body">
+          <div class="person"><span class="av pink">KK</span><div><b>Konrad Kukuła</b><small>uczeń Technikum Programistycznego</small></div></div>
+          <p class="does">Projekt karty, pliki do druku i poprawki. Mogę też zaproponować cały system kart.</p>
+        </div>
+      </div>
+      <div class="rc">
+        <div class="top"><svg><use href="#i-check"/></svg><span>Potwierdzają</span></div>
+        <div class="body">
+          <div class="person"><span class="av yellow">WW</span><div><b>Waldemar Węglarz</b><small>od niego wiem o planie kart</small></div></div>
+          <div class="person"><span class="av purple"><svg><use href="#i-check"/></svg></span><div><b>Dyrektor szkoły</b></div></div>
+          <p class="does">Zgoda na wzór karty.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec muted">Dlaczego powstała</div>
+    <div class="why">
+      <svg><use href="#i-quote"/></svg>
+      <p>Usłyszałem, że szkoła chce wprowadzić system kart. O planie opowiedział mi pan&nbsp;Waldemar&nbsp;Węglarz.</p>
+      <p>Chciałbym w tym pomóc: zaprojektować kartę albo zaproponować cały system, zamiast przepłacać za gotowe rozwiązania. Mogę też zrobić sam projekt&nbsp;karty.</p>
+      <div class="sign">Konrad Kukuła</div>
+    </div>
+  </div>
+  <div class="foot"><span><b>Górka API</b> · karta ucznia, propozycja dla Dyrekcji</span><span>gorkaapi.pl/propozycja003</span></div>
+</section>
+
+<!-- ============ PAGE 3: idea + design ============ -->
+<section class="page">
+  <div class="inner">
+    <div class="sec">W skrócie</div>
+    <h2>O co chodzi</h2>
+    <p>Szkoła i tak zamawia karty dla wszystkich uczniów, ze wszystkich klas i kierunków. Zamiast białego plastiku z numerem może to być karta, którą uczniowie <b>chcą nosić</b>: w barwach szkolnego projektu, z własnym numerem seryjnym. Jeden wzór dla wszystkich, bez zdjęć i nazwisk, więc druk jest tani, a karta służy przez lata. Ja przygotowuję projekt, drukarnia albo dostawca systemu drzwi tylko go drukuje.</p>
+
+    <div class="duo">
+      <div class="box green">
+        <h3><svg><use href="#i-nfc"/></svg>Karta ucznia</h3>
+        <p>Działa jak klucz: przykładasz ją do czytnika przy wejściu albo przy sali i drzwi się otwierają. System decyduje, które sale otwiera. Numer seryjny na przodzie mówi sekretariatowi, kto ją teraz ma.</p>
+      </div>
+      <div class="box sand">
+        <h3><svg><use href="#i-lock"/></svg>Górka API</h3>
+        <p>Szkolny system logowania zrobiony przez uczniów. Jedno konto do wszystkich uczniowskich aplikacji. Karta nosi jego barwy i logo.</p>
+      </div>
+    </div>
+
+    <div class="sec muted">Projekt karty</div>
+    <div class="design">
+      <div class="side">
+        <div class="stage"><img src="/propozycje/karta/przod.png" alt="Przód karty"></div>
+        <div class="cap">
+          <div class="tag">PRZÓD</div>
+          <h4>Która to karta</h4>
+          <p>Logo, nazwa szkoły i numer seryjny. Ta sama karta dla każdej klasy. Żadnych danych osobowych, więc zgubiona karta nic nie zdradza. Białe tło i paski w barwach Górka API.</p>
+        </div>
+      </div>
+      <div class="side">
+        <div class="stage"><img src="/propozycje/karta/tyl.png" alt="Tył karty"></div>
+        <div class="cap">
+          <div class="tag">TYŁ</div>
+          <h4>Co robi</h4>
+          <p>Klucz z logo Górka API, prosta instrukcja „przyłóż do czytnika” i informacja dla znalazcy, gdzie oddać kartę.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="specs">
+      <div class="spec"><b>85,6 × 54 mm</b><span>rozmiar karty płatniczej (ISO CR80)</span></div>
+      <div class="spec"><b>2 mm spadu</b><span>plik gotowy dla drukarni kart PVC</span></div>
+      <div class="spec"><b>Bez danych</b><span>tylko numer seryjny, zero danych osobowych</span></div>
+      <div class="spec"><b>Każdy chip</b><span>nadruk nie zależy od rodzaju NFC</span></div>
+    </div>
+    <p style="margin-top:5mm;font-size:9pt;color:#5a5570">Karta dostępu nie zastępuje legitymacji szkolnej ani mLegitymacji. To klucz do budynku i sal z ładnym nadrukiem.</p>
+  </div>
+  <div class="foot"><span><b>Górka API</b> · karta ucznia, propozycja dla Dyrekcji</span><span>gorkaapi.pl/propozycja003</span></div>
+</section>
+
+<!-- ============ PAGE 4: offer + tips + contact ============ -->
+<section class="page">
+  <div class="inner">
+    <div class="sec">Propozycja</div>
+    <h2>Co dostaje szkoła</h2>
+    <div class="box green" style="margin-top:3mm">
+      <p>Wszystko gotowe, za darmo, pod adresem:</p>
+      <div class="big-url">gorkaapi.pl/propozycja003/karta</div>
+      <ul class="ticks">
+        <li><b>Plik do druku.</b> PDF w rozmiarze karty ISO ze spadami, gotowy do wysłania drukarni albo dostawcy systemu drzwi.</li>
+        <li><b>Jeden wzór, kolejne numery.</b> Wszystkie karty są takie same, drukarnia dodaje tylko numer seryjny (standardowa numeracja). Bez personalizacji, więc dużo taniej.</li>
+        <li><b>Poprawki do skutku.</b> Kolory, teksty, herb lub nazwę szkoły dopasuję do Państwa uwag.</li>
+        <li><b>Podgląd 3D.</b> Kartę można obrócić w przeglądarce i pokazać na radzie albo samorządowi przed zamówieniem.</li>
+      </ul>
+    </div>
+
+    <div class="sec muted">Jedna karta na lata</div>
+    <div class="flow">
+      <div class="step"><i>1</i><b>Wydanie</b><p>Sekretariat zapisuje w systemie: karta GA·000412 należy do ucznia z 1a.</p></div>
+      <div class="step"><i>2</i><b>Zgubiona</b><p>Blokujecie jeden numer, uczeń dostaje kolejną kartę. Zgubionej nikt nie użyje.</p></div>
+      <div class="step"><i>3</i><b>Koniec szkoły</b><p>Karta wraca, przypisanie się kasuje i dostaje ją nowy pierwszoklasista.</p></div>
+    </div>
+
+    <div class="sec muted">Warto wiedzieć</div>
+    <div class="box sand">
+      <h3><svg><use href="#i-lock"/></svg>Jaką kartę NFC wybrać</h3>
+      <p>Przy zakupie systemu warto wybrać karty z szyfrowaniem, żeby kartę odczytał tylko szkolny czytnik. Design działa na każdej z nich, bo to tylko nadruk.</p>
+      <div class="compare">
+        <div class="opt good"><div class="lbl">POLECAM</div><b>MIFARE DESFire EV2 / EV3</b><p>Karta i czytnik wymieniają klucze szyfrowane AES. Telefon z aplikacją NFC nie odczyta z niej niczego, co otwiera drzwi.</p></div>
+        <div class="opt bad"><div class="lbl">LEPIEJ UNIKAĆ</div><b>MIFARE Classic, 125 kHz (Unique, EM)</b><p>Tanie, ale łatwe do skopiowania. Kopiarka za kilkadziesiąt złotych zrobi duplikat w kilka sekund.</p></div>
+      </div>
+    </div>
+
+    <div class="sec muted">Kontakt</div>
+    <div class="contact">
+      <div class="box white"><div class="ic"><svg><use href="#i-chat"/></svg></div><div><b>reimaginedpixel</b><small>Discord</small></div></div>
+      <div class="box white"><div class="ic"><svg><use href="#i-bag"/></svg></div><div><b>konradkukula.dev</b><small>Portfolio</small></div></div>
+    </div>
+
+    <div class="bye">
+      <div class="hi">Miłego dnia!<svg><use href="#i-heart"/></svg></div>
+      <p>Dziękuję za przeczytanie. Chętnie pokażę kartę na żywo i odpowiem na pytania.</p>
+    </div>
+  </div>
+  <div class="foot"><span><b>Górka API</b> · karta ucznia, propozycja dla Dyrekcji</span><span>gorkaapi.pl/propozycja003</span></div>
+</section>
+</body>
+</html>

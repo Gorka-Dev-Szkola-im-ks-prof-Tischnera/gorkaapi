@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Karta ucznia Górka API: projekt</title>
+<link rel="stylesheet" href="karta.css">
+<style>
+  html, body { margin: 0; background: #ddd; }
+  body { padding: 10mm; display: flex; flex-direction: column; gap: 10mm; }
+  body.print { padding: 0; gap: 0; background: #fff; display: block; }
+  body.print .card-root { height: 58mm; overflow: hidden; }
+  body.print .card-root { break-after: page; }
+  body.print #back { break-after: auto; }
+  body.shot { padding: 0; background: transparent; }
+  @page { size: 89.6mm 58mm; margin: 0; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="nfc" viewBox="0 0 24 24">
+      <g fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round">
+        <path d="M5 9.2a5.5 5.5 0 0 1 0 5.6"/>
+        <path d="M8.6 6.6a10 10 0 0 1 0 10.8"/>
+        <path d="M12.2 4a14.5 14.5 0 0 1 0 16"/>
+        <path d="M15.8 1.6a19 19 0 0 1 0 20.8"/>
+      </g>
+    </symbol>
+    <g id="keyshape">
+      <circle cx="27" cy="30" r="22"/>
+      <rect x="44" y="20" width="11" height="20" rx="2.5"/>
+      <rect x="50" y="24" width="74" height="12" rx="6"/>
+      <rect x="89" y="30" width="9" height="16" rx="2"/>
+      <rect x="103" y="30" width="9" height="21" rx="2"/>
+    </g>
+  </defs>
+</svg>
+
+<!-- FRONT -->
+<div class="card-root front" id="front">
+  <div class="trim">
+    <div class="face">
+      <div class="stripes">
+        <i class="y"></i><i class="gap"></i>
+        <i class="c"></i><i class="gap"></i>
+        <i class="p"></i><i class="gap"></i>
+        <i class="m"></i>
+      </div>
+      <div class="safe">
+        <img class="logo" src="/img/gorka_logo_01.png" alt="GòrkaAPI">
+        <svg class="nfc"><use href="#nfc"/></svg>
+
+        <div class="who">
+          <span class="pill">KARTA WIELORAZOWA</span>
+          <div class="title">Karta <span>ucznia</span></div>
+          <div class="meta">Szkoła Tischnera</div>
+        </div>
+
+        <div class="serial">
+          <b>NR SERYJNY</b>
+          <span>GA·000412</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BACK -->
+<div class="card-root back" id="back">
+  <div class="trim">
+    <div class="face">
+      <div class="stripes">
+        <i class="y"></i><i class="gap"></i>
+        <i class="c"></i><i class="gap"></i>
+        <i class="p"></i><i class="gap"></i>
+        <i class="m"></i>
+      </div>
+      <div class="safe">
+        <div class="found"><p>Znalazłeś tę kartę?<br>Oddaj ją w sekretariacie.</p></div>
+        <img class="logo" src="/img/gorka_logo_01.png" alt="GòrkaAPI">
+
+        <svg class="key" viewBox="0 0 132 60" aria-hidden="true">
+          <use href="#keyshape" transform="translate(3.2 3.2)" fill="#111" stroke="#111" stroke-width="5" stroke-linejoin="round"/>
+          <use href="#keyshape" fill="#111" stroke="#111" stroke-width="5" stroke-linejoin="round"/>
+          <use href="#keyshape" fill="#ffd400"/>
+          <rect x="60" y="26.4" width="44" height="2.6" rx="1.3" fill="#fff3a6"/>
+          <path d="M12.5 21a17 17 0 0 1 11-8.6" fill="none" stroke="#fff3a6" stroke-width="2.8" stroke-linecap="round"/>
+          <circle cx="27" cy="30" r="12.5" fill="#fff" stroke="#111" stroke-width="2.6"/>
+          <text x="27" y="38.6" text-anchor="middle" font-family="Overload, Archivo, sans-serif" font-size="23" fill="#ff2ec4">G</text>
+        </svg>
+
+        <div class="tap">
+          <svg class="nfc"><use href="#nfc"/></svg>
+          <p>Przyłóż do czytnika<small>i drzwi stoją otworem</small></p>
+        </div>
+        <div class="url"><p>gorkaapi.pl</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

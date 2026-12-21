@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Gazetka Górka: propozycja dla nauczycieli i dyrekcji</title>
+<style>
+  @font-face { font-family: 'Schibsted Grotesk'; font-weight: 400 900; src: url(fonts/schibsted-grotesk-latin-ext-wght-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+  @font-face { font-family: 'Schibsted Grotesk'; font-weight: 400 900; src: url(fonts/schibsted-grotesk-latin-wght-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @page { size: A4; margin: 0; }
+  :root {
+    --ink: #141412; --paper: #F4F2EC; --cream: #F1ECE2; --mut: #5C5A53; --line: #D8D4C9; --soft: #E6E2D7;
+    --night: #161614; --night-mut: #A39F94; --amber: #EDBB4E; --green: #1F3D2B; --red: #A83226;
+    --lesson: #5DBB7E; --break: #E7A93E; --long: #A88BE6; --calm: #7FA6D9; --alarm: #C8361D;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: 'Schibsted Grotesk', sans-serif; color: var(--ink); font-size: 10pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  a { color: inherit; text-decoration: none; }
+  .page { width: 210mm; height: 297mm; position: relative; overflow: hidden; page-break-after: always; background: var(--paper); }
+  .page:last-child { page-break-after: auto; }
+  .kicker { display: flex; align-items: center; gap: 2.4mm; font-size: 7.5pt; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mut); }
+  .kicker::before { content: ''; width: 2.2mm; height: 2.2mm; background: var(--red); flex: none; }
+  h2 { font-size: 22pt; line-height: 1.04; font-weight: 900; letter-spacing: -0.025em; margin: 3mm 0 0; }
+  h3 { font-size: 11pt; font-weight: 800; margin: 0; letter-spacing: -0.005em; }
+  p { margin: 0; }
+  .lead { font-size: 11.5pt; line-height: 1.45; color: #34322D; margin-top: 4mm; max-width: 160mm; }
+  .shot { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--night); }
+
+  /* ── okładka ── */
+  .cover { background: var(--night); color: #EEEBE3; }
+  .cover .photo { position: absolute; left: 0; top: 0; width: 100%; height: 112mm; background: url(img/cover.jpg) center 30% / cover no-repeat; filter: grayscale(1) contrast(1.05); }
+  .cover .photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(22,22,20,0.35) 0%, rgba(22,22,20,0.55) 55%, #161614 100%); }
+  .cover .rozeta { position: absolute; right: -46mm; top: 60mm; width: 150mm; opacity: 0.07; filter: invert(1); }
+  .cover .head { position: absolute; left: 16mm; right: 16mm; top: 46mm; }
+  .cover .kicker { color: var(--amber); }
+  .cover .kicker::before { background: var(--amber); }
+  .cover h1 { font-size: 56pt; line-height: 0.92; font-weight: 900; letter-spacing: -0.04em; margin: 4mm 0 0; }
+  .cover .sub { font-size: 12.5pt; line-height: 1.45; color: #CFCBC0; margin-top: 5mm; max-width: 150mm; }
+  .chips { display: flex; gap: 2mm; margin-top: 5mm; }
+  .chip { padding: 1.6mm 3.2mm; border: 1px solid rgba(238,235,227,0.3); font-size: 8pt; font-weight: 700; }
+  .chip b { color: var(--amber); }
+  .tv { position: absolute; left: 16mm; right: 16mm; top: 120mm; }
+  .tv .frame { padding: 1.6mm; background: #050505; box-shadow: 0 6mm 16mm rgba(0,0,0,0.5), 0 0 0 0.3mm rgba(255,255,255,0.14); }
+  .tv .cap { display: flex; justify-content: space-between; gap: 8mm; margin-top: 3mm; font-size: 8.5pt; color: var(--night-mut); }
+  .tv .cap b { color: #EEEBE3; }
+  .meta { position: absolute; left: 0; right: 0; bottom: 0; height: 57mm; background: var(--paper); color: var(--ink); padding: 8mm 16mm 0; display: flex; gap: 10mm; }
+  .meta dl { flex: 1; margin: 0; display: grid; grid-template-columns: 24mm 1fr; row-gap: 2.6mm; font-size: 9pt; align-content: start; }
+  .meta dt { color: var(--mut); font-weight: 600; }
+  .meta dd { margin: 0; font-weight: 600; }
+  .qr { flex: none; width: 46mm; text-align: center; }
+  .qr img { width: 28mm; height: 28mm; display: block; margin: 0 auto; }
+  .qr .t { font-weight: 800; font-size: 10pt; margin-top: 2.6mm; }
+  .qr .s { font-size: 7.5pt; color: var(--mut); line-height: 1.35; margin-top: 0.6mm; }
+
+  /* ── strona 2 ── */
+  .pad { position: absolute; left: 16mm; right: 16mm; top: 15mm; bottom: 14mm; }
+  .bar { display: flex; margin-top: 5mm; border: 1px solid var(--line); background: #FBFAF6; }
+  .bar div { flex: 1; padding: 2.6mm 3mm; font-size: 8pt; line-height: 1.3; border-left: 1px solid var(--line); }
+  .bar div:first-child { border-left: 0; }
+  .bar i { display: block; width: 100%; height: 1.2mm; margin-bottom: 1.8mm; }
+  .bar b { display: block; font-size: 8.5pt; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7mm 5mm; margin-top: 7mm; }
+  .tile .shot { box-shadow: 0 0 0 0.25mm rgba(20,20,18,0.25); }
+  .tile h3 { margin-top: 2.6mm; }
+  .tile p { font-size: 8.5pt; color: var(--mut); margin-top: 0.6mm; line-height: 1.38; }
+  .foot { position: absolute; left: 16mm; right: 16mm; bottom: 8mm; display: flex; justify-content: space-between; font-size: 7.5pt; color: var(--mut); border-top: 1px solid var(--line); padding-top: 2.6mm; }
+
+  /* ── strona 3 ── */
+  .admin { display: flex; gap: 7mm; margin-top: 6mm; align-items: flex-start; }
+  .admin .big { flex: 1; min-width: 0; }
+  .admin .big img { width: 100%; height: 118mm; object-fit: cover; object-position: top; display: block; box-shadow: 0 0 0 0.25mm rgba(20,20,18,0.25); }
+  .admin .phone { flex: none; width: 38mm; }
+  .admin .phone img { width: 100%; height: 104mm; object-fit: cover; object-position: top; display: block; border: 1.4mm solid #141412; border-radius: 4mm; }
+  .admin .phone p { font-size: 7.5pt; color: var(--mut); margin-top: 2mm; line-height: 1.35; }
+  ul.points { list-style: none; padding: 0; margin: 5mm 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 8mm; }
+  ul.points li { font-size: 9pt; line-height: 1.4; padding-left: 4.4mm; position: relative; }
+  ul.points li::before { content: ''; position: absolute; left: 0; top: 1.5mm; width: 2mm; height: 2mm; background: var(--green); }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin-top: 3mm; }
+  .card { background: #FBFAF6; border: 1px solid var(--line); padding: 3.4mm; }
+  .card h3 { font-size: 9.5pt; }
+  .card p { font-size: 8pt; color: var(--mut); margin-top: 1.2mm; line-height: 1.38; }
+  .need { margin-top: 5mm; display: flex; gap: 6mm; align-items: stretch; }
+  .need .box { flex: none; width: 56mm; background: var(--green); color: var(--paper); padding: 4mm; }
+  .need .box .k { font-size: 7.5pt; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; opacity: 0.75; }
+  .need .box .v { font-size: 13pt; font-weight: 900; line-height: 1.1; margin-top: 2mm; letter-spacing: -0.01em; }
+  .need dl { flex: 1; margin: 0; display: grid; grid-template-columns: 26mm 1fr; row-gap: 1.8mm; font-size: 8.8pt; align-content: center; }
+  .need dt { font-weight: 800; }
+  .need dd { margin: 0; color: #34322D; }
+  .end { margin-top: 6mm; display: flex; align-items: center; justify-content: space-between; gap: 6mm; background: var(--night); color: #EEEBE3; padding: 5mm 6mm; }
+  .end .t { font-size: 15pt; font-weight: 900; letter-spacing: -0.02em; }
+  .end .s { font-size: 8.5pt; color: var(--night-mut); margin-top: 1mm; max-width: 105mm; }
+  .end .c { display: grid; grid-template-columns: auto auto; gap: 1mm 4mm; font-size: 8.5pt; }
+  .end .c span { color: var(--night-mut); }
+  .end .c b { color: var(--amber); }
+
+  /* ── strona 2: kto i dlaczego ── */
+  .team { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-top: 7mm; }
+  .rc { background: #FBFAF6; border: 1px solid var(--line); display: flex; flex-direction: column; }
+  .rc .top { background: var(--green); color: var(--paper); padding: 3.4mm 4.4mm; display: flex; align-items: center; gap: 2.4mm; font-size: 7.5pt; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+  .rc .top i { width: 2.2mm; height: 2.2mm; background: var(--amber); flex: none; }
+  .rc .body { padding: 5.5mm 4.4mm 4.6mm; display: flex; flex-direction: column; gap: 4.5mm; flex: 1; }
+  .person { display: flex; align-items: center; gap: 3.4mm; }
+  .av { width: 12mm; height: 12mm; display: grid; place-items: center; flex: none; font-weight: 900; font-size: 11pt; letter-spacing: 0.02em; color: var(--ink); }
+  .person b { display: block; font-size: 13pt; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
+  .person small { display: block; font-size: 8.5pt; color: var(--mut); margin-top: 0.6mm; }
+  .rc .does { margin-top: auto; padding-top: 3.8mm; border-top: 1px solid var(--soft); font-size: 9.2pt; color: #34322D; line-height: 1.42; }
+  .why { position: relative; margin-top: 3mm; background: var(--night); color: #EEEBE3; padding: 11mm 12mm 10mm 28mm; }
+  .why > svg { position: absolute; left: 9mm; top: 10.5mm; width: 12mm; height: 12mm; color: var(--amber); }
+  .why p { font-size: 16.5pt; line-height: 1.4; letter-spacing: -0.005em; }
+  .why p + p { margin-top: 3mm; }
+  .why .sign { margin-top: 6mm; font-size: 7.5pt; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--night-mut); }
+  .users { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 3mm; }
+  .users .card { border-top: 1.4mm solid var(--line); padding: 4mm 4mm 4.2mm; }
+  .users .card h3 { font-size: 10.5pt; }
+  .users .card p { font-size: 8.8pt; margin-top: 1.6mm; }
+</style>
+</head>
+<body>
+
+<!-- 1. okładka -->
+<section class="page cover">
+  <div class="photo"></div>
+  <img class="rozeta" src="img/rozeta.svg" alt="">
+  <div class="head">
+    <div class="kicker">Propozycja dla nauczycieli i dyrekcji</div>
+    <h1>Gazetka Górka</h1>
+    <p class="sub">Elektroniczna gazetka na szkolny korytarz. Zrobiłem ją sam i za darmo dla naszej szkoły. Chciałbym, żeby zawisła w Górce.</p>
+    <div class="chips"><span class="chip"><b>0 zł</b> dla szkoły</span><span class="chip">Panel z telefonu</span><span class="chip">Działa bez internetu</span><span class="chip">Open source</span></div>
+  </div>
+  <div class="tv">
+    <div class="frame"><img class="shot" src="img/news.jpg" alt="Ekran gazetki: aktualność ze strony szkoły, na dole czas do dzwonka"></div>
+    <div class="cap"><span><b>Tak wygląda ekran w trakcie lekcji.</b> Na górze aktualność ze strony szkoły, na dole zawsze: ile zostało do dzwonka, numerek, pogoda i godzina.</span><span style="flex:none">Czytelne z 5 do 10 metrów</span></div>
+  </div>
+  <div class="meta">
+    <dl>
+      <dt>Przygotował</dt><dd>Konrad Kukuła, uczeń Technikum Programistycznego</dd>
+      <dt>Data</dt><dd>grudzień 2026</dd>
+      <dt>Podgląd</dt><dd><a href="https://gorka-dev-szkola-im-ks-prof-tischnera.github.io/GorkaGazetkaElektroniczna/">GitHub Pages (Górka Dev)</a></dd>
+      <dt>Koszt</dt><dd>0 zł: aplikację, instalację i pomoc przy montażu daję za darmo</dd>
+      <dt>Kontakt</dt><dd>Discord: reimaginedpixel</dd>
+    </dl>
+    <a class="qr" href="https://gorka-dev-szkola-im-ks-prof-tischnera.github.io/GorkaGazetkaElektroniczna/">
+      <img src="qr.svg" alt="Kod QR do podglądu gazetki">
+      <div class="t">Zobacz na żywo</div>
+      <div class="s">Zeskanuj telefonem albo kliknij. Działa w każdej przeglądarce.</div>
+    </a>
+  </div>
+</section>
+
+<!-- 2. kto i dlaczego -->
+<section class="page">
+  <div class="pad">
+    <div class="kicker">Skąd ta propozycja</div>
+    <h2>Pomysł nauczyciela, aplikacja ucznia.</h2>
+    <p class="lead">Gazetkę zaproponował pan Piotr Wąchala, nauczyciel. Aplikację na ekran zrobiłem ja.</p>
+    <div class="team">
+      <div class="rc">
+        <div class="top"><i></i>Pomysł</div>
+        <div class="body">
+          <div class="person"><span class="av" style="background:var(--break)">PW</span><div><b>Piotr Wąchala</b><small>nauczyciel</small></div></div>
+          <p class="does">Zaproponował ekran z ogłoszeniami na szkolnym korytarzu.</p>
+        </div>
+      </div>
+      <div class="rc">
+        <div class="top"><i></i>Robi</div>
+        <div class="body">
+          <div class="person"><span class="av" style="background:var(--lesson)">KK</span><div><b>Konrad Kukuła</b><small>uczeń Technikum Programistycznego</small></div></div>
+          <p class="does">Aplikacja, instalacja i pomoc przy montażu. Za&nbsp;darmo.</p>
+        </div>
+      </div>
+    </div>
+    <div class="kicker" style="margin-top:9mm">Dlaczego powstała</div>
+    <div class="why">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6.5C6.6 7.6 4.5 10.3 4.5 13.8V18h5.6v-5.6H7.2c.2-2 1.5-3.4 3.4-4.1zM19.5 6.5c-3.4 1.1-5.5 3.8-5.5 7.3V18h5.6v-5.6h-2.9c.2-2 1.5-3.4 3.4-4.1z" fill="currentColor"/></svg>
+      <p>Pan Piotr Wąchala zaproponował telewizor na korytarzu, na którym pani Dyrektor i&nbsp;nauczyciele mogą wyświetlać ogłoszenia.</p>
+      <p>Gazetka Górka to gotowa aplikacja na taki ekran.</p>
+      <div class="sign">Konrad Kukuła</div>
+    </div>
+    <div class="kicker" style="margin-top:9mm">Kto korzysta z ekranu</div>
+    <div class="users">
+      <div class="card" style="border-top-color:var(--alarm)"><h3>Pani Dyrektor</h3><p>Ogłoszenia dla całej szkoły. Pilne jednym kliknięciem na cały ekran.</p></div>
+      <div class="card" style="border-top-color:var(--lesson)"><h3>Nauczyciele i Samorząd</h3><p>Ogłoszenia i wydarzenia wpisane z telefonu, bez instalowania czegokolwiek.</p></div>
+      <div class="card" style="border-top-color:var(--long)"><h3>Uczniowie</h3><p>Ile zostało do dzwonka, numerek i ogłoszenia, widoczne na każdej przerwie.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Gazetka Górka · propozycja dla nauczycieli i dyrekcji</span><span>gorkaapi.pl/propozycja002 · 2 / 4</span></div>
+</section>
+
+<!-- 3. co pokazuje ekran -->
+<section class="page">
+  <div class="pad">
+    <div class="kicker">W skrócie</div>
+    <h2>Telewizor na korytarzu, który sam wie, czy trwa lekcja.</h2>
+    <p class="lead">Ekran ma dwie części. Na górze jeden komunikat naraz, co kilka sekund następny: aktualności ze strony szkoły, ogłoszenia, kalendarz, Instagram i TikTok szkoły. Na dole pasek, który się nie zmienia: ile zostało do dzwonka i co dalej. Weekendy, święta i ferie rozpoznaje sam.</p>
+    <div class="bar">
+      <div><i style="background:var(--lesson)"></i><b>Lekcja trwa</b>zielony timer</div>
+      <div><i style="background:var(--break)"></i><b>Przerwa</b>bursztyn</div>
+      <div><i style="background:var(--long)"></i><b>Długa przerwa</b>fiolet</div>
+      <div><i style="background:var(--calm)"></i><b>Rano, wolne</b>niebieski</div>
+      <div><i style="background:var(--alarm)"></i><b>Pilne</b>cały ekran</div>
+    </div>
+    <div class="grid">
+      <div class="tile"><img class="shot" src="img/ogloszenie.jpg" alt=""><h3>Ogłoszenie</h3><p>Nauczyciel wpisuje tytuł i treść w panelu, ekran pokazuje je od razu.</p></div>
+      <div class="tile"><img class="shot" src="img/kalendarz.jpg" alt=""><h3>Kalendarz szkolny</h3><p>Pięć najbliższych terminów: wydarzenia, święta, ferie. Kod QR do pełnego kalendarza.</p></div>
+      <div class="tile"><img class="shot" src="img/instagram.jpg" alt=""><h3>Instagram szkoły</h3><p>Profil, cztery zdjęcia i kod QR, żeby uczniowie zaczęli obserwować.</p></div>
+      <div class="tile"><img class="shot" src="img/tiktok.jpg" alt=""><h3>TikTok szkoły</h3><p>Wystarczy wkleić link do filmiku, tytuł i miniatura pobierają się same.</p></div>
+      <div class="tile"><img class="shot" src="img/odliczanie.jpg" alt=""><h3>Odliczanie</h3><p>Dni do przerwy świątecznej, ferii, matur i wakacji. Pada śnieg nad Gorcami.</p></div>
+      <div class="tile"><img class="shot" src="img/alarm.jpg" alt=""><h3>Pilne ogłoszenie</h3><p>Jedno kliknięcie i cały ekran robi się czerwony, np. przy próbnej ewakuacji.</p></div>
+    </div>
+    <p style="margin-top:5mm;font-size:8.5pt;color:var(--mut)">Do tego słowo dnia, ciekawostki, anagramy, urodziny, kody QR i zdjęcia Rabki i Gorców. Każdy panel można wyłączyć albo przesunąć w kolejce. Nocą ekran sam przygasa.</p>
+    <div class="kicker" style="margin-top:8mm">Co dostaje szkoła</div>
+    <div class="cards">
+      <div class="card"><h3>Bezpieczna</h3><p>Logowanie hasłem, panel działa tylko w sieci szkoły. Hasło jest zaszyfrowane.</p></div>
+      <div class="card"><h3>Prywatna</h3><p>Nie zbiera danych uczniów, bez reklam i bez kont w obcych serwisach.</p></div>
+      <div class="card"><h3>Bez internetu</h3><p>Zegar, dzwonki i ogłoszenia działają offline. Po włączeniu komputera startuje sama.</p></div>
+      <div class="card"><h3>Otwarty kod</h3><p>Cały kod jest na GitHubie. Inni uczniowie mogą go rozwijać na lekcjach.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Gazetka Górka · propozycja dla nauczycieli i dyrekcji</span><span>gorkaapi.pl/propozycja002 · 3 / 4</span></div>
+</section>
+
+<!-- 4. panel, co dostaje szkoła, czego potrzeba -->
+<section class="page">
+  <div class="pad">
+    <div class="kicker">Panel z telefonu</div>
+    <h2>Treści zmienia nauczyciel, bez instalowania czegokolwiek.</h2>
+    <div class="admin">
+      <div class="big"><img src="img/panel.jpg" alt="Panel administratora: podgląd ekranu i lista paneli"></div>
+      <div class="phone"><img src="img/panel-telefon.jpg" alt="Panel administratora na telefonie"><p>Ten sam panel na telefonie, w przeglądarce w sieci szkoły.</p></div>
+    </div>
+    <ul class="points">
+      <li><b>Podgląd na żywo.</b> W panelu widać to samo, co teraz na korytarzu, i czy ekran działa.</li>
+      <li><b>Ogłoszenie w 10 sekund.</b> Tytuł, treść, „Pokaż na ekranie”. Albo „Pilne” na cały ekran.</li>
+      <li><b>Panele i kolejność.</b> Przełącznik i strzałki przy każdym panelu, „Pokaż teraz” od razu.</li>
+      <li><b>Aktualności same.</b> Wpisy ze strony szkoły pobierają się codziennie o 6:00, każdy można ukryć.</li>
+    </ul>
+    <div class="need">
+      <div class="box"><div class="k">Od szkoły potrzeba</div><div class="v">telewizor lub monitor i dowolny komputer</div></div>
+      <dl>
+        <dt>Sprzęt</dt><dd>Stary komputer albo mini PC z Windowsem lub Linuxem, podłączony przez HDMI.</dd>
+        <dt>Miejsce</dt><dd>Korytarz, na którym uczniowie czekają na przerwach, z gniazdkiem i Wi-Fi.</dd>
+        <dt>Osoba od treści</dt><dd>Nauczyciel albo Samorząd, który czasem wpisze ogłoszenie.</dd>
+        <dt>Resztę robię ja</dt><dd>Instalacja, plan dzwonków i poprawki. Za darmo.</dd>
+      </dl>
+    </div>
+    <div class="end">
+      <div><div class="t">Miłego dnia!</div><div class="s">Dziękuję za przeczytanie. Chętnie pokażę gazetkę na żywo na przerwie albo odpowiem na Discordzie.</div></div>
+      <div class="c"><span>Discord</span><b>reimaginedpixel</b><span>Portfolio</span><b><a href="https://konradkukula.dev">konradkukula.dev</a></b><span>Podgląd</span><b><a href="https://gorka-dev-szkola-im-ks-prof-tischnera.github.io/GorkaGazetkaElektroniczna/">GitHub Pages</a></b></div>
+    </div>
+  </div>
+  <div class="foot"><span>Gazetka Górka · propozycja dla nauczycieli i dyrekcji</span><span>gorkaapi.pl/propozycja002 · 4 / 4</span></div>
+</section>
+
+</body>
+</html>

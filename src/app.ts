@@ -5,21 +5,25 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { env } from './config.js';
+import { clientIp } from './lib/http.js';
 import { allowedOrigins } from './lib/origins.js';
+import { TOKEN_RULES, consumeRateLimit, rateLimitMessage } from './lib/ratelimit.js';
 import { loadSession } from './lib/session.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { a11y } from './middleware/a11y.js';
 import { i18n } from './middleware/i18n.js';
 import { requestLog } from './middleware/request-log.js';
-import { isOidcPath, oidcProvider } from './oidc/provider.js';
+import { isOidcPath, isTokenEndpoint, oidcProvider } from './oidc/provider.js';
 import { accountRouter } from './routes/account.js';
 import { authRouter } from './routes/auth.js';
 import { brandRouter } from './routes/brand.js';
 import { devRouter } from './routes/dev.js';
 import { docsRouter } from './routes/docs.js';
 import { healthRouter } from './routes/health.js';
+import { helpRouter } from './routes/help.js';
 import { interactionRouter } from './routes/interaction.js';
 import { legalRouter } from './routes/legal.js';
+import { proposalsRouter } from './routes/proposals.js';
 import { registerRouter } from './routes/register.js';
 
 const here = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
@@ -88,12 +92,26 @@ export const createApp = async (): Promise<Express> => {
   const oidcCallback = oidcProvider().callback();
   app.use((req, res, next) => {
     if (!isOidcPath(req.path)) return next();
-    oidcCallback(req, res);
+    if (!isTokenEndpoint(req.path) || req.method !== 'POST') return oidcCallback(req, res);
+
+    // /token, /token/introspection and /token/revocation authenticate the
+    // client on every call and need no user, so they are the one place an
+    // anonymous caller can make the server do crypto in a loop. Cap them per
+    // IP before oidc-provider (and its secret check) ever sees the request.
+    consumeRateLimit('token', [clientIp(req)], TOKEN_RULES)
+      .then((limit) => {
+        if (limit.allowed) return oidcCallback(req, res);
+        res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+        res.status(429).json({ error: 'too_many_requests', error_description: rateLimitMessage(limit.rule) });
+      })
+      .catch(next);
   });
 
   app.use(express.json({ limit: '32kb' }));
   app.use(express.urlencoded({ extended: false, limit: '32kb' }));
-  app.use(express.static(here('./public'), { maxAge: config.isProduction ? '1h' : 0 }));
+  // redirect: false so /propozycje, which is also a folder of files, reaches
+  // its list page instead of being bounced to /propozycje/.
+  app.use(express.static(here('./public'), { maxAge: config.isProduction ? '1h' : 0, redirect: false }));
 
   app.use((req, res, next) => {
     res.locals.assetVersion = assetVersion;
@@ -107,12 +125,13 @@ export const createApp = async (): Promise<Express> => {
   // Language first: everything rendered below needs t().
   app.use(i18n());
   // Then the accessibility settings, so every page rendered below carries them
-  // — the sign-in screen a student is redirected into, not just /accessibility.
+  // (the sign-in screen a student is redirected into, not just /accessibility).
   app.use(a11y());
   app.use(loadSession());
 
   app.use(healthRouter());
   app.use(registerRouter());
+  app.use(helpRouter());
   app.use(authRouter());
   app.use(accountRouter());
   app.use(devRouter());
@@ -120,6 +139,7 @@ export const createApp = async (): Promise<Express> => {
   app.use(legalRouter());
   app.use(docsRouter());
   app.use(brandRouter());
+  app.use(proposalsRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);

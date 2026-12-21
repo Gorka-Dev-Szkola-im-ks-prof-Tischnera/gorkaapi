@@ -1,0 +1,50 @@
+<%#
+  /pomoc/poczta, step 4: open the school webmail in another tab before the
+  code is sent, so the code lands in an inbox that is already open. The
+  envelope is a generic drawing on purpose: no mail provider's logo, nothing
+  that looks like one. Its flap opens and the letter rises out when the page
+  loads; with reduced motion it is simply drawn open.
+%>
+<%- include('partials/head', { title: t('help.mailbox.title') }) %>
+<%- include('partials/help-open') %>
+
+<svg class="env" viewBox="0 -24 220 196" width="220" height="196" aria-hidden="true" focusable="false">
+  <rect class="env-back" x="10" y="50" width="200" height="112" rx="10" />
+  <path class="env-flap" d="M10 50 L110 112 L210 50 Z" />
+  <g class="env-letter">
+    <rect class="env-paper" x="34" y="16" width="152" height="120" rx="8" />
+    <circle class="env-at-bg" cx="62" cy="44" r="15" />
+    <text class="env-at" x="62" y="45">@</text>
+    <rect class="env-line" x="86" y="34" width="78" height="7" rx="3.5" />
+    <rect class="env-line" x="86" y="48" width="52" height="7" rx="3.5" />
+    <rect class="env-line" x="50" y="72" width="120" height="7" rx="3.5" />
+    <rect class="env-line" x="50" y="86" width="96" height="7" rx="3.5" />
+  </g>
+  <path class="env-pocket" d="M10 58 L110 118 L210 58 V152 Q210 162 200 162 H20 Q10 162 10 152 Z" />
+  <g class="env-sparks">
+    <path class="env-spark" d="M18 20 L6 10" />
+    <path class="env-spark" d="M16 36 L2 36" />
+    <path class="env-spark" d="M202 20 L214 10" />
+    <path class="env-spark" d="M204 36 L218 36" />
+  </g>
+</svg>
+
+<h1><%= t('help.mailbox.title') %></h1>
+<p><%= t('help.mailbox.body') %></p>
+
+<ul class="facts wiz-facts">
+  <li><span class="k"><%= t('help.mailbox.login') %></span><span class="v"><%- include('partials/address', { address: ctx.email }) %></span></li>
+  <li><span class="k"><%= t('help.mailbox.password') %></span><span class="v"><%= t('help.mailbox.passwordValue') %></span></li>
+</ul>
+
+<a class="btn btn--ink" href="<%= webmailUrl %>" target="_blank" rel="noopener noreferrer">
+  <%= t('help.mailbox.open') %><span class="vh"> <%= t('help.newTab') %></span>
+</a>
+<p class="hint wiz-host"><%= webmailHost %> &middot; <%= t('help.mailbox.stay') %></p>
+
+<a class="btn" href="<%= links.send %>"><%= t('help.mailbox.next') %></a>
+
+<p class="hint"><a href="<%= links.passwordFromMailbox %>"><%= t('help.mailbox.forgot') %></a></p>
+
+<%- include('partials/help-close') %>
+<%- include('partials/foot') %>

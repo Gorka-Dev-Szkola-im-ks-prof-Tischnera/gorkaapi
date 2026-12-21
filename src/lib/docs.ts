@@ -42,6 +42,8 @@ export const SAMPLE_NAMES = [
   'button.html',
   'button.jsx',
   'skill.sh',
+  'skill-claude.sh',
+  'skill-agents.sh',
 ] as const;
 
 export type SampleName = (typeof SAMPLE_NAMES)[number];
@@ -84,7 +86,8 @@ export type DocsBlock =
   | { kind: 'table'; head: string[]; rows: string[][] }
   | { kind: 'cards'; items: Array<{ title: string; text: string }> }
   | { kind: 'preview'; items: DocsPreview[] }
-  | { kind: 'downloads'; items: DocsDownload[] };
+  | { kind: 'downloads'; items: DocsDownload[] }
+  | { kind: 'prompt'; label: string; hint: string; text: string };
 
 /** One live sign-in button in the preview, styled by /brand/gorka-button.css. */
 export interface DocsPreview {
@@ -293,6 +296,63 @@ const buttonBlocks = (t: {
   info(t.rulesTitle, t.rules),
 ];
 
+/**
+ * The section for people building with an AI agent. The prompt is the whole
+ * point: it is short enough to paste anywhere and sends the agent to the
+ * `gorkaapi` skill on this server, which carries the tested samples as its
+ * reference code. Selecting it is one click (`user-select: all`), the same
+ * trick the developer panel uses for secrets, because the page runs no script
+ * and so has no copy button.
+ */
+const aiBlocks = (t: {
+  intro: string;
+  promptTitle: string;
+  promptIntro: string;
+  promptHint: string;
+  prompt: string;
+  installTitle: string;
+  installIntro: string;
+  tabs: { claudeCode: string; claudeApp: string; agents: string; builders: string };
+  downloadsTitle: string;
+  downloads: { zip: string; skill: string };
+  whatTitle: string;
+  what: [string, string, string, string, string];
+  secretTitle: string;
+  secret: string;
+  reviewTitle: string;
+  review: string;
+}): DocsBlock[] => [
+  p(t.intro),
+  { kind: 'h3', id: 'ai-prompt', text: t.promptTitle },
+  p(t.promptIntro),
+  { kind: 'prompt', label: 'Prompt', hint: t.promptHint, text: t.prompt },
+  { kind: 'h3', id: 'ai-install', text: t.installTitle },
+  p(t.installIntro),
+  {
+    kind: 'tabs',
+    id: 'agents',
+    label: 'Agent',
+    tabs: [
+      { id: 'claude-code', label: 'Claude Code', intro: t.tabs.claudeCode, files: [file('Terminal', 'skill-claude.sh')] },
+      { id: 'claude-app', label: 'Claude.ai · Desktop', intro: t.tabs.claudeApp, files: [] },
+      { id: 'agents', label: 'Cursor · Codex · Copilot', intro: t.tabs.agents, files: [file('Terminal', 'skill-agents.sh')] },
+      { id: 'builders', label: 'Lovable · Bolt · v0', intro: t.tabs.builders, files: [] },
+    ],
+  },
+  { kind: 'h3', id: 'ai-downloads', text: t.downloadsTitle },
+  {
+    kind: 'downloads',
+    items: [
+      { href: '/brand/gorkaapi.zip', title: 'gorkaapi.zip', text: t.downloads.zip },
+      { href: '/brand/gorkaapi/SKILL.md', title: 'SKILL.md', text: t.downloads.skill },
+    ],
+  },
+  h3(t.whatTitle),
+  ol(...t.what),
+  warn(t.secretTitle, t.secret),
+  info(t.reviewTitle, t.review),
+];
+
 const refreshTabs: DocsBlock = {
   kind: 'tabs',
   id: 'refresh',
@@ -331,7 +391,7 @@ const pl: DocsPage = {
   ],
   langsLabel: 'Skocz do przykładu',
   groups: [
-    { title: 'Zacznij tutaj', ids: ['start', 'flow', 'register'] },
+    { title: 'Zacznij tutaj', ids: ['start', 'ai', 'flow', 'register'] },
     { title: 'Integracja', ids: ['data', 'examples', 'button', 'storage', 'tokens', 'idtoken'] },
     { title: 'Referencja', ids: ['endpoints', 'limits', 'errors'] },
     { title: 'Więcej', ids: ['security', 'ideas', 'faq'] },
@@ -356,6 +416,63 @@ const pl: DocsPage = {
       ],
     },
     {
+      id: 'ai',
+      title: 'Vibecoding z AI',
+      kicker: 'skill dla Claude i innych agentów',
+      blocks: aiBlocks({
+        intro:
+          'Piszesz apkę z Claude, Cursorem, Lovable albo innym AI? Nie musisz czytać całej dokumentacji. Daj agentowi skill `gorkaapi`: instrukcję i przetestowany kod dla każdego języka, z których wie, jak podłączyć logowanie bezpiecznie, zamiast zgadywać OAuth z pamięci.',
+        promptTitle: 'Najszybciej: skopiuj prompt',
+        promptIntro:
+          'Kliknij w ramkę, a zaznaczy się cała. Skopiuj (Ctrl+C, na Macu Cmd+C) i wklej agentowi. Działa wszędzie, gdzie agent umie otworzyć link: Claude Code, Claude.ai, Cursor, Codex, Copilot.',
+        promptHint: 'kliknij, żeby zaznaczyć',
+        prompt: [
+          'Dodaj do mojej apki logowanie „Zaloguj przez GorkaAPI” (szkolne OpenID Connect).',
+          '',
+          'Najpierw przeczytaj skill {{ISSUER}}/brand/gorkaapi/SKILL.md i trzymaj się go dokładnie. Wskazuje gotowy, przetestowany kod dla każdego języka. Nie pisz OAuth z pamięci.',
+          '',
+          'Zanim zaczniesz:',
+          '1. Sprawdź, w czym jest projekt, i wybierz pasujący przykład.',
+          '2. Napisz mi, jakie redirect URI mam wpisać w {{ISSUER}}/dev/apps.',
+          '3. client_id i client_secret wpiszę sam do .env. Nie proś mnie o nie w czacie.',
+          '',
+          'Na koniec przejdź checklistę z końca skilla.',
+        ].join('\n'),
+        installTitle: 'Albo zainstaluj skill na stałe',
+        installIntro:
+          'Skill to folder z instrukcją, kodem dla Node, Reacta, Next.js, PHP i Pythona oraz plikami przycisku. Instalujesz go raz, a agent sam po niego sięga, gdy poprosisz o logowanie GorkaAPI. Nie potrzebuje do tego internetu.',
+        tabs: {
+          claudeCode:
+            'Rozpakuj `gorkaapi.zip` do `.claude/skills/` w projekcie albo do `~/.claude/skills/` dla wszystkich projektów. Na Windowsie możesz po prostu rozpakować go w Eksploratorze. Potem napisz „dodaj logowanie przez GorkaAPI”.',
+          claudeApp:
+            'Pobierz `gorkaapi.zip` (niżej). W Claude otwórz Ustawienia, potem Możliwości (Capabilities), sekcję Skills, i wgraj plik. Skill działa w czacie na claude.ai i w aplikacji Claude na komputer.',
+          agents:
+            'Te agenty czytają plik `AGENTS.md` w głównym folderze projektu. Rozpakuj skill obok i dopisz do `AGENTS.md` jedną linijkę, która każe go użyć:',
+          builders:
+            'Te narzędzia nie instalują skilli, ale mają miejsce na stałą wiedzę o projekcie (Knowledge, Project instructions albo Rules). Wklej tam treść [SKILL.md](/brand/gorkaapi/SKILL.md), a w czacie użyj promptu wyżej. Logowanie potrzebuje backendu: w Lovable to funkcja Supabase Edge, w v0 i Bolt trasa API w Next.js albo serwer Node. Redirect URI to adres, pod którym apka naprawdę działa, z `https://`.',
+        },
+        downloadsTitle: 'Pliki skilla',
+        downloads: {
+          zip: 'Cały skill: instrukcja, kod dla każdego języka i przycisk.',
+          skill: 'Sama instrukcja, jeden plik do wklejenia.',
+        },
+        whatTitle: 'Co zrobi agent',
+        what: [
+          'Sprawdzi, w czym jest Twój projekt, i weźmie przetestowany kod dla tego języka.',
+          'Powie Ci, jakie redirect URI wpisać w [Twoich apkach](/dev/apps).',
+          'Doda na serwerze trasy logowania, callbacku i wylogowania, z `state` i PKCE.',
+          'Zapisze uczniów w Twojej bazie po `sub` i wstawi przycisk „Zaloguj przez GorkaAPI”.',
+          'Na koniec przejdzie checklistę bezpieczeństwa.',
+        ],
+        secretTitle: 'Sekretu nie wklejaj do czatu',
+        secret:
+          '`client_secret` wpisz sam do pliku `.env`. Nie wysyłaj go agentowi w wiadomości i nie pozwól wpisać go w kod ani w zmienne z przedrostkiem `NEXT_PUBLIC_` lub `VITE_`, bo trafią do przeglądarki. Jeśli sekret wyciekł, kliknij „Wymień sekret” w [Twoich apkach](/dev/apps).',
+        reviewTitle: 'Sprawdź po agencie',
+        review:
+          'AI pisze szybko, ale nie zawsze dobrze. Zanim dasz apkę ludziom, przejdź [checklistę przed wdrożeniem](#security) i przeklikaj logowanie od początku do końca, także przycisk „Anuluj” na ekranie zgody.',
+      }),
+    },
+    {
       id: 'flow',
       title: 'Jak to działa',
       kicker: 'authorization code + PKCE',
@@ -378,6 +495,10 @@ const pl: DocsPage = {
           'Krok 4 nigdy z przeglądarki',
           'Jeśli sekret trafi do JavaScriptu na froncie, do aplikacji mobilnej albo do repo, każdy może go przeczytać i podszywać się pod Twoją apkę. Dlatego nawet przykład dla Reacta ma mały backend.',
         ),
+        info(
+          'Przycisk „Załóż konto” w Twojej apce',
+          'Dodaj do `/authorize` parametr `screen=register`. Strona GorkaAPI zacznie wtedy od zakładania konta i linku do [pomocy krok po kroku](/pomoc), a formularz logowania schowa pod spodem. Bez tego parametru wszystko działa jak zwykle.',
+        ),
       ],
     },
     {
@@ -394,7 +515,7 @@ const pl: DocsPage = {
         code('.env', 'env'),
         h3('Zasady dla redirect URI'),
         ul(
-          'Porównanie znak po znaku. `https://apka.pl/callback` i `https://apka.pl/callback/` to dwa różne adresy.',
+          'Porównanie znak po znaku. `https://twoja-apka.example/callback` i `https://twoja-apka.example/callback/` to dwa różne adresy.',
           'Bez gwiazdek (`*`), bez `#fragmentu`.',
           '`http://` tylko na `localhost` i `127.0.0.1`. Wszystko inne musi być `https://`.',
           'Maksymalnie 10 adresów na apkę. Wpisz od razu wersję lokalną i produkcyjną.',
@@ -434,7 +555,7 @@ const pl: DocsPage = {
           ['Claim', 'Typ', 'Uwagi'],
           ['`sub`', 'string (UUID)', 'Stały identyfikator. Na nim opieraj swoją bazę.'],
           ['`username`', 'string', 'Unikalny, małe litery. Traktuj jak etykietę, nie jak klucz.'],
-          ['`displayName`', 'string', 'Dowolny tekst, np. „Anna Nowak”. Do wyświetlania.'],
+          ['`displayName`', 'string', 'Dowolny tekst, np. „Jan Przykładowy”. Do wyświetlania.'],
           ['`email`', 'string', 'Szkolny adres, znormalizowany.'],
           ['`email_verified`', 'boolean', 'Dziś zawsze `true`, bo konta bez weryfikacji nie da się założyć. Sprawdzaj mimo to.'],
           ['`class`', 'string albo `null`', 'Np. `"2c"`. Może być puste. Zmienia się co rok.'],
@@ -529,7 +650,7 @@ const pl: DocsPage = {
         },
         aiTitle: 'Dodaj przycisk przez AI',
         aiIntro:
-          'Piszesz z Claude Code, Cursorem albo innym agentem? Daj mu skill `gorkaapi-button`. To instrukcja z plikami, z której agent wie, jak wstawić przycisk w tym stylu, podłączyć go do logowania i czego nie robić (np. nie wkładać sekretu do frontu).',
+          'Piszesz z Claude Code, Cursorem albo innym agentem? Daj mu skill `gorkaapi-button`. To instrukcja z plikami, z której agent wie, jak wstawić przycisk w tym stylu, podłączyć go do logowania i czego nie robić (np. nie wkładać sekretu do frontu). Chcesz, żeby agent zrobił całe logowanie, a nie tylko przycisk? Weź skill `gorkaapi` z sekcji [Vibecoding z AI](#ai).',
         aiSteps: [
           'Claude Code: rozpakuj `gorkaapi-button.zip` do `.claude/skills/` w projekcie. Potem po prostu napisz „dodaj przycisk logowania GorkaAPI”.',
           'Claude.ai: Ustawienia, potem Możliwości (Capabilities), Skills i wgraj ten sam plik `.zip`.',
@@ -609,7 +730,7 @@ const pl: DocsPage = {
           ['`GET /userinfo`', 'Profil ucznia. Nagłówek `Authorization: Bearer`.'],
           ['`GET /jwks`', 'Klucze publiczne do weryfikacji `id_token`.'],
           ['`POST /token/revocation`', 'Unieważnia refresh lub access token.'],
-          ['`POST /token/introspection`', 'Sprawdza, czy token jest jeszcze ważny.'],
+          ['`POST /token/introspection`', 'Sprawdza, czy token jest jeszcze ważny. Działa tylko dla tokenów wydanych twojej aplikacji; dla cudzych odpowiada active: false.'],
           ['`GET /session/end`', 'Wylogowanie z samego GorkaAPI.'],
         ),
         ul(
@@ -634,7 +755,8 @@ const pl: DocsPage = {
           ['Otwarte żądanie logowania (`/authorize` do callbacku)', '30 minut'],
           ['Redirect URI na apkę', '10'],
           ['Próby logowania', '10 na minutę, 60 na godzinę'],
-          ['Maile z kodem przy rejestracji', '1 na minutę, 5 na godzinę'],
+          ['Maile z kodem przy rejestracji', '1 na minutę i 5 na godzinę na jeden adres; 60 na minutę i 400 na godzinę z jednego adresu IP (cała szkoła wychodzi przez jedno IP, a odrzucone ponowienia go nie obciążają)'],
+          ['`POST /token`, `/token/introspection`, `/token/revocation` razem', '300 na minutę, 5000 na godzinę z jednego adresu IP'],
         ),
       ],
     },
@@ -715,7 +837,7 @@ const en: DocsPage = {
   ],
   langsLabel: 'Jump to an example',
   groups: [
-    { title: 'Start here', ids: ['start', 'flow', 'register'] },
+    { title: 'Start here', ids: ['start', 'ai', 'flow', 'register'] },
     { title: 'Integration', ids: ['data', 'examples', 'button', 'storage', 'tokens', 'idtoken'] },
     { title: 'Reference', ids: ['endpoints', 'limits', 'errors'] },
     { title: 'More', ids: ['security', 'ideas', 'faq'] },
@@ -740,6 +862,63 @@ const en: DocsPage = {
       ],
     },
     {
+      id: 'ai',
+      title: 'Build it with AI',
+      kicker: 'a skill for Claude and other agents',
+      blocks: aiBlocks({
+        intro:
+          'Building your app with Claude, Cursor, Lovable or another AI? You do not have to read all of these docs. Give your agent the `gorkaapi` skill: instructions and tested code for every language, so it wires up the sign-in safely instead of guessing OAuth from memory.',
+        promptTitle: 'Fastest: copy the prompt',
+        promptIntro:
+          'Click the box and all of it gets selected. Copy it (Ctrl+C, Cmd+C on a Mac) and paste it to your agent. It works anywhere the agent can open a link: Claude Code, Claude.ai, Cursor, Codex, Copilot.',
+        promptHint: 'click to select',
+        prompt: [
+          'Add "Sign in with GorkaAPI" (the school\'s OpenID Connect login) to my app.',
+          '',
+          'First read the skill at {{ISSUER}}/brand/gorkaapi/SKILL.md and follow it exactly. It points to tested code for every stack. Do not write OAuth from memory.',
+          '',
+          'Before you start:',
+          '1. Check what the project is built with and pick the matching example.',
+          '2. Tell me the exact redirect URIs to register at {{ISSUER}}/dev/apps.',
+          '3. I will put client_id and client_secret into .env myself. Do not ask me for them in the chat.',
+          '',
+          'When you are done, go through the checklist at the end of the skill.',
+        ].join('\n'),
+        installTitle: 'Or install the skill for good',
+        installIntro:
+          'The skill is a folder with the instructions, code for Node, React, Next.js, PHP and Python, and the button files. Install it once and the agent reaches for it by itself whenever you ask for GorkaAPI sign-in. It needs no internet for that.',
+        tabs: {
+          claudeCode:
+            'Unzip `gorkaapi.zip` into `.claude/skills/` in your project, or into `~/.claude/skills/` for every project. On Windows you can simply extract it in Explorer. Then ask "add sign in with GorkaAPI".',
+          claudeApp:
+            'Download `gorkaapi.zip` (below). In Claude open Settings, then Capabilities, the Skills section, and upload the file. The skill works in chats on claude.ai and in the Claude desktop app.',
+          agents:
+            'These agents read an `AGENTS.md` file in the root of the project. Unzip the skill next to it and add one line to `AGENTS.md` that tells them to use it:',
+          builders:
+            'These tools do not install skills, but they have a place for standing project knowledge (Knowledge, Project instructions or Rules). Paste the contents of [SKILL.md](/brand/gorkaapi/SKILL.md) there, and use the prompt above in the chat. The sign-in needs a backend: a Supabase Edge Function in Lovable, a Next.js API route or a Node server in v0 and Bolt. The redirect URI is the address the app really runs at, with `https://`.',
+        },
+        downloadsTitle: 'Skill files',
+        downloads: {
+          zip: 'The whole skill: instructions, code for every language and the button.',
+          skill: 'Just the instructions, as one file to paste.',
+        },
+        whatTitle: 'What the agent will do',
+        what: [
+          'Check what your project is built with and take the tested code for that language.',
+          'Tell you the redirect URIs to enter in [Your apps](/dev/apps).',
+          'Add server routes for sign-in, the callback and sign-out, with `state` and PKCE.',
+          'Save students in your database by `sub` and add the "Sign in with GorkaAPI" button.',
+          'Finish by going through the security checklist.',
+        ],
+        secretTitle: 'Do not paste the secret into the chat',
+        secret:
+          'Put `client_secret` into `.env` yourself. Do not send it to the agent in a message, and do not let it go into code or into variables prefixed `NEXT_PUBLIC_` or `VITE_`, which end up in the browser. If the secret leaks, press "Rotate secret" in [Your apps](/dev/apps).',
+        reviewTitle: 'Check the agent\'s work',
+        review:
+          'AI writes fast, not always well. Before real people use your app, go through the [deployment checklist](#security) and click through the whole sign-in yourself, including "Cancel" on the consent screen.',
+      }),
+    },
+    {
       id: 'flow',
       title: 'How it works',
       kicker: 'authorization code + PKCE',
@@ -762,6 +941,10 @@ const en: DocsPage = {
           'Never do step 4 in the browser',
           'If the secret ends up in front-end JavaScript, in a mobile app or in a repo, anyone can read it and pretend to be your app. That is why even the React example has a small backend.',
         ),
+        info(
+          'A "Create account" button in your app',
+          'Add `screen=register` to `/authorize`. The GorkaAPI page then leads with creating an account and a link to the [step-by-step help](/pomoc), with the sign-in form folded underneath. Without the parameter, nothing changes.',
+        ),
       ],
     },
     {
@@ -778,7 +961,7 @@ const en: DocsPage = {
         code('.env', 'env'),
         h3('Rules for redirect URIs'),
         ul(
-          'Compared character by character. `https://app.pl/callback` and `https://app.pl/callback/` are two different URIs.',
+          'Compared character by character. `https://your-app.example/callback` and `https://your-app.example/callback/` are two different URIs.',
           'No wildcards (`*`), no `#fragment`.',
           '`http://` only on `localhost` and `127.0.0.1`. Everything else must be `https://`.',
           'Up to 10 per app. Register your local and your production URI right away.',
@@ -818,7 +1001,7 @@ const en: DocsPage = {
           ['Claim', 'Type', 'Notes'],
           ['`sub`', 'string (UUID)', 'The stable id. Build your database on this.'],
           ['`username`', 'string', 'Unique, lowercase. Treat it as a label, not a key.'],
-          ['`displayName`', 'string', 'Free text, e.g. "Anna Nowak". For display.'],
+          ['`displayName`', 'string', 'Free text, e.g. "Jan Przykładowy". For display.'],
           ['`email`', 'string', 'The school address, normalised.'],
           ['`email_verified`', 'boolean', 'Always `true` today, since an account cannot be finished without it. Check it anyway.'],
           ['`class`', 'string or `null`', 'E.g. `"2c"`. Can be empty. Changes every year.'],
@@ -913,7 +1096,7 @@ const en: DocsPage = {
         },
         aiTitle: 'Add it with AI',
         aiIntro:
-          'Coding with Claude Code, Cursor or another agent? Give it the `gorkaapi-button` skill. It is a set of instructions plus the files, so the agent knows how to place the button in this style, wire it to sign-in, and what not to do (like putting the secret in the front end).',
+          'Coding with Claude Code, Cursor or another agent? Give it the `gorkaapi-button` skill. It is a set of instructions plus the files, so the agent knows how to place the button in this style, wire it to sign-in, and what not to do (like putting the secret in the front end). Want the agent to build the whole sign-in, not just the button? Use the `gorkaapi` skill from [Build it with AI](#ai).',
         aiSteps: [
           'Claude Code: unzip `gorkaapi-button.zip` into `.claude/skills/` in your project. Then just ask it to "add a GorkaAPI sign-in button".',
           'Claude.ai: Settings, then Capabilities, Skills, and upload the same `.zip`.',
@@ -993,7 +1176,7 @@ const en: DocsPage = {
           ['`GET /userinfo`', 'The student\'s profile. `Authorization: Bearer` header.'],
           ['`GET /jwks`', 'Public keys for verifying the `id_token`.'],
           ['`POST /token/revocation`', 'Revokes a refresh or access token.'],
-          ['`POST /token/introspection`', 'Checks whether a token is still valid.'],
+          ['`POST /token/introspection`', 'Checks whether a token is still valid. Works only for tokens issued to your own app; any other token answers active: false.'],
           ['`GET /session/end`', 'Signs the student out of GorkaAPI itself.'],
         ),
         ul(
@@ -1018,7 +1201,8 @@ const en: DocsPage = {
           ['An open sign-in request (`/authorize` to callback)', '30 minutes'],
           ['Redirect URIs per app', '10'],
           ['Sign-in attempts', '10 a minute, 60 an hour'],
-          ['Sign-up code emails', '1 a minute, 5 an hour'],
+          ['Sign-up code emails', '1 a minute and 5 an hour per address; 60 a minute and 400 an hour per IP address (the whole school shares one IP, and refused resends do not count against it)'],
+          ['`POST /token`, `/token/introspection`, `/token/revocation` together', '300 a minute, 5000 an hour per IP address'],
         ),
       ],
     },

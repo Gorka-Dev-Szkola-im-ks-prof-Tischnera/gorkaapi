@@ -1,6 +1,28 @@
 import type { Adapter, AdapterFactory, AdapterPayload } from 'oidc-provider';
 import { prisma } from '../db.js';
 
+/*
+ * Storage for oidc-provider. The library asks for one adapter per model name
+ * (Session, Interaction, Grant, AuthorizationCode, AccessToken,
+ * RefreshToken, Client, ...). Two kinds are handed out by prismaAdapter at
+ * the bottom of this file:
+ *
+ *   - Client -> PrismaClientAdapter, a read-only view of oauth_clients, the
+ *     developer panel's table.
+ *   - everything else -> PrismaPayloadAdapter, one shared table
+ *     (oidc_payloads, model OidcPayload) instead of a table per model. A row
+ *     is identified by (type, payloadId); the payload itself is JSON. Three
+ *     extra indexed columns exist only for the lookups oidc-provider makes:
+ *     grantId (revoke everything minted from one grant), uid (oidc-provider
+ *     looks sessions up by it) and userCode (device flow, disabled here but
+ *     part of the adapter contract).
+ *
+ * Expiry is lazy: an expired row is treated as missing when it is read, and
+ * deleted then. Rows nobody reads again stay until something prunes them.
+ * pruneExpiredOidcPayloads below does that, but nothing calls it yet, so on a
+ * long-running deployment it has to be run by hand or scheduled.
+ */
+
 /**
  * Models whose rows hang off a Grant, so revoking the grant has to take them
  * all with it. Mirrors the list oidc-provider's own memory adapter keeps.
@@ -98,7 +120,7 @@ class PrismaPayloadAdapter implements Adapter {
  * own table. Only find() is ever called for them, because registration goes
  * through POST /dev/apps rather than dynamic client registration.
  *
- * client_secret carries the argon2 hash, not the secret. Provider.Client's
+ * client_secret carries the stored hash, not the secret. Provider.Client's
  * compareClientSecret is overridden in provider.ts to verify against it.
  *
  * is_first_party is not standard client metadata. It is declared in
@@ -153,7 +175,10 @@ class PrismaClientAdapter implements Adapter {
 export const prismaAdapter: AdapterFactory = (model: string): Adapter =>
   model === 'Client' ? new PrismaClientAdapter() : new PrismaPayloadAdapter(model);
 
-/** Removes every oidc row whose expiry has passed. Safe to run any time. */
+/**
+ * Removes every oidc row whose expiry has passed. Safe to run any time.
+ * Not scheduled anywhere yet (see the note at the top of this file).
+ */
 export const pruneExpiredOidcPayloads = async (): Promise<number> => {
   const { count } = await prisma.oidcPayload.deleteMany({
     where: { expiresAt: { lt: new Date() } },

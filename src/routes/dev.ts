@@ -119,7 +119,7 @@ const formErrorText = (t: Translator, error: ZodError): string => {
 /**
  * The developer panel. Every route is scoped to the signed-in student, and the
  * client secret is returned exactly once: at creation and at rotation. After
- * that only its argon2 hash exists, so a lost secret can only be replaced.
+ * that only its hash exists, so a lost secret can only be replaced.
  */
 export const devRouter = (): Router => {
   const router = Router();
@@ -222,7 +222,7 @@ export const devRouter = (): Router => {
    * `confirm()` is not an option, and this is the only irreversible action in
    * the panel: the first post renders a page naming the app and what dies with
    * it, and only a post carrying `confirm=1` actually deletes. A JSON caller
-   * skips that — it already had to pick the method on purpose.
+   * skips that: it already had to pick the method on purpose.
    */
   router.post(
     '/dev/apps/:id/delete',

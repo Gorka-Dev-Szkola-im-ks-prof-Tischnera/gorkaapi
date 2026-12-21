@@ -1,0 +1,72 @@
+<%#
+  /pomoc/imie, step 2. A GET form to /pomoc/adres, which turns the two names
+  into nazwisko.imie on the server. It does not send the address it may
+  already know, so typing a new pair of names always gets a fresh suggestion.
+%>
+<%- include('partials/head', { title: t('help.name.title') }) %>
+<%- include('partials/help-open') %>
+
+<h1><%= t('help.name.title') %></h1>
+<p><%= t('help.name.body') %></p>
+
+<% if (error) { %><p class="alert" role="alert" id="name-error"><%= error %></p><% } %>
+
+<form method="get" action="/pomoc/adres">
+  <% if (ctx.returnTo) { %><input type="hidden" name="returnTo" value="<%= ctx.returnTo %>" /><% } %>
+
+  <div class="field">
+    <label for="imie"><%= t('help.name.first') %></label>
+    <input
+      id="imie"
+      name="imie"
+      type="text"
+      autocomplete="given-name"
+      autocapitalize="words"
+      spellcheck="false"
+      maxlength="40"
+      required
+      aria-describedby="imie-hint<%= error ? ' name-error' : '' %>"
+      <%= error ? 'aria-invalid=true' : '' %>
+      value="<%= ctx.imie %>"
+    />
+    <p class="field__hint" id="imie-hint"><%= t('help.name.firstHint') %></p>
+  </div>
+
+  <div class="field">
+    <label for="nazwisko"><%= t('help.name.last') %></label>
+    <input
+      id="nazwisko"
+      name="nazwisko"
+      type="text"
+      autocomplete="family-name"
+      autocapitalize="words"
+      spellcheck="false"
+      maxlength="40"
+      required
+      aria-describedby="nazwisko-hint<%= error ? ' name-error' : '' %>"
+      <%= error ? 'aria-invalid=true' : '' %>
+      value="<%= ctx.nazwisko %>"
+    />
+    <p class="field__hint" id="nazwisko-hint"><%= t('help.name.lastHint') %></p>
+  </div>
+
+  <button class="btn" type="submit"><%= t('help.name.submit') %></button>
+</form>
+
+<% if (knownHref) { %>
+  <p class="hint wiz-known"><%= t('help.name.known') %> <a href="<%= knownHref %>"><%= t('help.name.knownLink', { email: ctx.email }) %></a></p>
+<% } else { %>
+  <%# "Tak" on the first page also lands here: someone who knows an address
+      that does not follow nazwisko.imie should not have to type a name only
+      to overwrite the guess. %>
+  <a class="wiz-choice" href="<%= typeHref %>">
+    <span class="wiz-choice__text">
+      <span class="wiz-choice__title"><%= t('help.name.type') %></span>
+      <span class="wiz-choice__body"><%= t('help.name.typeBody') %></span>
+    </span>
+  </a>
+<% } %>
+<p class="hint"><%= t('help.name.privacy') %> <a href="/privacy#<%= lang === 'pl' ? 'jakie-dane' : 'what-we-collect' %>"><%= t('help.name.privacyLink') %></a>.</p>
+
+<%- include('partials/help-close') %>
+<%- include('partials/foot') %>

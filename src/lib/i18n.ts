@@ -5,9 +5,24 @@
  *
  * HTML is localised. The JSON API is not: it answers developers, and the
  * integration docs are written in English.
+ *
+ * Adding a string: put the same key in both `pl` and `en` below, then use it
+ * as t('area.thing') in a view or req.t('area.thing') in a route. Keys are
+ * dotted, grouped by page or feature ('landing.*', 'register.code.*',
+ * 'error.<HttpError code>' for errors errorText() translates). Placeholders
+ * are written {name} and filled from the second argument.
+ *
+ * A key missing from `pl` silently falls back to `en`, and a key missing from
+ * both renders as the key itself. The i18n test only spot-checks a couple of
+ * keys, so a missing translation will not fail the build: check both
+ * languages by eye (?lang=en switches) before you commit.
+ *
+ * Which language a request gets is decided in src/middleware/i18n.ts.
+ * Longer bilingual content lives elsewhere: /docs in src/lib/docs.ts, legal
+ * pages in src/lib/legal.ts.
  */
 
-export const LANGUAGES = ['pl', 'en'] as const;
+const LANGUAGES = ['pl', 'en'] as const;
 export type Lang = (typeof LANGUAGES)[number];
 export const DEFAULT_LANG: Lang = 'pl';
 export const LANG_COOKIE = 'gorka_lang';
@@ -22,7 +37,7 @@ const pl: Dict = {
   'brand.tagline': 'jeden login do wszystkich szkolnych apek',
   'meta.description':
     'Jedno konto do wszystkich aplikacji zbudowanych przez uczniów w szkole. Weryfikujesz się raz szkolnym mailem. Open source, bez reklam.',
-  'meta.imageAlt': 'GorkaAPI — jedno konto, cała szkoła',
+  'meta.imageAlt': 'GorkaAPI: jedno konto, cała szkoła',
   'footer.tag': 'open source · przez uczniów, dla uczniów',
   'lang.pl': 'polski',
   'lang.en': 'english',
@@ -37,7 +52,7 @@ const pl: Dict = {
   'email.placeholder': 'nazwisko.imie',
 
   // landing
-  'landing.title': 'GorkaAPI — jedno konto, cała szkoła',
+  'landing.title': 'GorkaAPI: jedno konto, cała szkoła',
   'landing.badge': 'Jedno logowanie do wszystkich uczniowskich apek',
   'landing.headline1': 'Jedno konto.',
   'landing.headline2': 'Cała szkoła.',
@@ -72,6 +87,7 @@ const pl: Dict = {
   'landing.dev.chip3': 'darmowe',
   'landing.dev.cta': 'Zarejestruj apkę',
   'landing.dev.docs': 'Czytaj dokumentację',
+  'landing.dev.ai': 'Vibecodujesz? Skopiuj skill dla AI',
   'landing.dev.snippetLabel': 'discovery',
 
   // login
@@ -83,6 +99,15 @@ const pl: Dict = {
   'login.submit': 'Zaloguj się',
   'login.forgot': 'Nie pamiętasz hasła?',
   'login.create': 'Załóż konto',
+
+  // the login prompt opened with screen=register
+  'login.register.kicker': 'pierwszy raz?',
+  'login.register.title': 'Załóż konto',
+  'login.register.body':
+    'Konto GorkaAPI zakładasz raz, szkolnym mailem. Potem wchodzisz nim do {app} i do innych szkolnych apek.',
+  'login.register.start': 'Załóż konto szkolnym mailem',
+  'login.register.guide': 'Pokaż mi krok po kroku',
+  'login.register.have': 'Mam już konto, zaloguj mnie',
 
   // register
   'register.headKicker': 'nowe konto',
@@ -96,6 +121,9 @@ const pl: Dict = {
   'register.email.label': 'Szkolny e-mail',
   'register.email.submit': 'Wyślij mi kod',
   'register.email.have': 'Masz już konto?',
+  // Under a per-address 429: the code from a moment ago is probably in the
+  // inbox already, and this is the only way to the page that takes it.
+  'register.email.haveCode': 'Mam już kod, wpiszę go',
 
   'register.code.headKicker': 'sprawdź maila',
   'register.code.kicker': 'kod weryfikacyjny',
@@ -111,12 +139,154 @@ const pl: Dict = {
   'register.profile.headKicker': 'kim jesteś?',
   'register.profile.kicker': 'to zobaczą apki',
   'register.profile.title': 'Dokończ konto',
-  'register.profile.body': 'Twój e-mail jest zweryfikowany. To zobaczą apki innych uczniów.',
+  'register.profile.body': 'Adres potwierdzony. Ostatni krok: wybierz login i nowe hasło do GorkaAPI.',
   'register.profile.username': 'Nazwa użytkownika',
+  'register.profile.usernameHint':
+    'Twój login do GorkaAPI: 3-30 znaków, małe litery bez polskich znaków, cyfry, a w środku też . - _',
   'register.profile.displayName': 'Wyświetlana nazwa',
-  'register.profile.class': 'Klasa (opcjonalnie, np. 3b)',
-  'register.profile.password': 'Hasło',
+  'register.profile.displayNameHint': 'Tak zobaczą Cię inni, np. Żaneta Łęcka.',
+  'register.profile.class': 'Klasa (opcjonalnie)',
+  'register.profile.classHint': 'Bez spacji, np. 3b.',
+  'register.profile.password': 'Nowe hasło do GorkaAPI',
+  'register.profile.passwordHint': 'Co najmniej 10 znaków. Wymyśl nowe, nie wpisuj hasła do poczty.',
   'register.profile.submit': 'Załóż konto',
+
+  // /pomoc: the sign-up help wizard. Short, warm, for 14 to 19 year olds.
+  'help.title': 'Pomoc przy zakładaniu konta',
+  'help.headKicker': 'pomoc krok po kroku',
+  'help.tag': 'pomoc',
+  'help.back': 'Wróć',
+  'help.stepOf': 'krok {n} z {total}',
+  'help.newTab': '(otwiera się w nowej karcie)',
+  'help.step.start': 'start',
+  'help.step.name': 'imię i nazwisko',
+  'help.step.address': 'twój adres',
+  'help.step.mailbox': 'poczta',
+  'help.step.send': 'wyślij kod',
+  'help.step.code': 'wpisz kod',
+  'help.step.profile': 'profil',
+  'help.stepsDone': 'wszystkie kroki za Tobą',
+  'help.signIn': 'Zaloguj się',
+  'help.haveAccount': 'Masz już konto GorkaAPI?',
+
+  'help.start.title': 'Zakładamy konto',
+  'help.start.question1': 'Czy masz swojego maila?',
+  'help.start.question2': 'I czy pamiętasz hasło?',
+  'help.start.noteHint': 'chodzi o szkolną pocztę',
+  'help.start.lede':
+    'Konto GorkaAPI zakładasz szkolnym mailem. Przeprowadzimy Cię przez to w 7 krótkich krokach, to jakieś 3 minuty.',
+  'help.start.choices': 'Twoja odpowiedź',
+  'help.start.yes': 'Tak, mam maila i pamiętam hasło',
+  'help.start.yesBody': 'Super, lecimy dalej.',
+  'help.start.unknown': 'Nie wiem, jaki mam adres',
+  'help.start.unknownBody': 'Zgadniemy go z imienia i nazwiska.',
+  'help.start.password': 'Nie pamiętam hasła do poczty',
+  'help.start.passwordBody': 'Powiemy, kogo o nie zapytać.',
+
+  'help.name.title': 'Jak się nazywasz?',
+  'help.name.body':
+    'Wpisz imię i nazwisko tak, jak masz w dzienniku. Na tej podstawie podpowiemy Twój szkolny adres.',
+  'help.name.first': 'Imię',
+  'help.name.firstHint': 'Tylko pierwsze, bez drugiego imienia.',
+  'help.name.last': 'Nazwisko',
+  'help.name.lastHint': 'Dwuczłonowe wpisz z myślnikiem, np. Nowak-Kowalska.',
+  'help.name.submit': 'Pokaż mój adres',
+  'help.name.privacy':
+    'Imienia i nazwiska nie zapisujemy na serwerze. Służą tylko do podpowiedzi adresu i wyświetlanej nazwy. Więcej:',
+  'help.name.privacyLink': 'polityka prywatności',
+  'help.name.type': 'Znam swój adres, wpiszę go',
+  'help.name.typeBody': 'Pominiemy podpowiedź z imienia i nazwiska.',
+  'help.name.known': 'Znasz już swój adres?',
+  'help.name.knownLink': 'Idź dalej z {email}',
+  'help.name.error': 'Wpisz imię i nazwisko literami, a podpowiemy adres.',
+
+  'help.address.title': 'To Twój adres?',
+  'help.address.body':
+    'Szkolne adresy wyglądają tak: nazwisko.imie, małymi literami i bez polskich znaków. Jeśli coś się nie zgadza, popraw to w polu.',
+  'help.address.preview': 'podpowiadamy',
+  'help.address.label': 'Twój szkolny adres',
+  'help.address.check': 'Jedna literówka i kod poleci w próżnię. Sprawdź dokładnie.',
+  'help.address.submit': 'Tak, to mój adres',
+  'help.address.other': 'Masz innego?',
+  'help.address.otherBody': 'Nie znasz adresu, masz inny albo chcesz prywatny?',
+  'help.address.invalid': 'Ten adres nie pasuje do szkolnej poczty. Sprawdź, czy nie ma literówki.',
+  'help.address.polish':
+    'W szkolnym adresie nie ma polskich liter: ł to l, ż i ź to z, ą to a i tak dalej. Poprawiliśmy to w polu, sprawdź i potwierdź jeszcze raz.',
+  'help.address.typeTitle': 'Wpisz swój szkolny adres',
+  'help.address.typeBody':
+    'Szkolne adresy wyglądają tak: nazwisko.imie, małymi literami i bez polskich znaków.',
+  'help.address.typeSubmit': 'To mój adres, dalej',
+
+  'help.other.title': 'Masz innego?',
+  'help.other.body': 'Wybierz, co pasuje do Ciebie.',
+  'help.other.unknown': 'Nie znam swojego',
+  'help.other.unknownBody': 'Nie wiem, jaki mam szkolny adres.',
+  'help.other.school': 'Mam szkolny, ale inny',
+  'help.other.schoolBody': 'Mój adres wygląda inaczej albo jest stary.',
+  'help.other.private': 'Chcę dodać swój (prywatny)',
+  'help.other.privateBody': 'Wolę Gmaila albo inną prywatną skrzynkę.',
+  'help.other.password': 'Nie pamiętam hasła do poczty',
+  'help.other.passwordBody': 'Adres znam, hasła nie.',
+
+  'help.unknown.title': 'Zapytaj w szkole',
+  'help.unknown.body': 'Szkolny adres i hasło do poczty ma każdy uczeń. Jeśli ich nie znasz, zapytaj:',
+  'help.unknown.it': 'nauczyciela informatyki',
+  'help.unknown.tutor': 'swojego wychowawcę',
+  'help.unknown.say': 'Powiedz, że chodzi o szkolną pocztę. Jak już poznasz adres, wróć tutaj.',
+  'help.unknown.back': 'Mam adres, wracam',
+
+  'help.school.title': 'Mam szkolny, ale inny',
+  'help.school.body':
+    'Może to stary adres, a może coś przeoczyliśmy. Napisz zgłoszenie, a sprawdzimy to.',
+  'help.school.label': 'Twój szkolny adres',
+  'help.school.submit': 'Napisz zgłoszenie',
+  'help.school.where': 'Formularz zgłoszenia otworzy się na stronie Górka Guesser.',
+  'help.school.tryAgain': 'Jednak spróbuję z podpowiedzią',
+
+  'help.private.title': 'Czemu nie prywatny?',
+  'help.private.body':
+    'Żeby mieć 100% pewności, że jesteś z Górki, potrzebujemy szkolnego maila. Gmaila założy każdy, szkolny adres ma tylko uczeń.',
+  'help.private.otherApp':
+    'Logujesz się do innej apki? Sprawdź, czy nie ma własnego logowania. Wtedy GorkaAPI nie jest Ci potrzebne.',
+  'help.private.ticketLead': 'Masz ważny powód?',
+  'help.private.ticket': 'Napisz zgłoszenie',
+  'help.private.replyTo': 'Odpiszemy na adres, który podasz w formularzu.',
+  'help.private.useSchool': 'Dobra, użyję szkolnego',
+
+  'help.password.title': 'Nie pamiętasz hasła do poczty?',
+  'help.password.body':
+    'Hasło do szkolnej poczty ustawia szkoła, nie my, więc stąd go nie zmienimy. Poproś nauczyciela informatyki, żeby je zresetował.',
+  'help.password.gorka': 'Chodzi o hasło do konta GorkaAPI, które już masz? To co innego:',
+  'help.password.reset': 'zresetuj hasło GorkaAPI',
+  'help.password.back': 'Mam hasło, wracam',
+
+  'help.mailbox.title': 'Zaloguj się do poczty',
+  'help.mailbox.body': 'Kod przyjdzie na szkolną pocztę. Otwórz ją teraz w nowej karcie i zaloguj się.',
+  'help.mailbox.login': 'login',
+  'help.mailbox.password': 'hasło',
+  'help.mailbox.passwordValue': 'to od szkolnej poczty',
+  'help.mailbox.open': 'Otwórz szkolną pocztę',
+  'help.mailbox.stay': 'Zostaw pocztę otwartą i wróć do tej karty.',
+  'help.mailbox.next': 'Poczta otwarta, dalej',
+  'help.mailbox.forgot': 'Nie pamiętam hasła do poczty',
+
+  'help.send.title': 'Wyślij sobie kod',
+  'help.send.body': 'Wyślemy sześciocyfrowy kod na ten adres. Będzie ważny 10 minut.',
+  'help.send.label': 'Szkolny adres',
+  'help.send.submit': 'Wyślij mi kod',
+  'help.send.subject': 'Szukaj maila z tematem „Twój kod do GorkaAPI”. Nie ma? Zajrzyj do folderu Spam.',
+
+  'help.done.title': 'Konto gotowe!',
+  'help.done.body': 'Twoje konto GorkaAPI już działa, a ta przeglądarka jest w nim zalogowana.',
+  'help.done.login': 'login',
+  'help.done.email': 'adres',
+  'help.done.next': 'Ostatnia rzecz: w Górka Guesser kliknij „Zaloguj szkolnym kontem”.',
+  'help.done.back': 'Wróć do Górka Guesser',
+  'help.done.account': 'Moje konto GorkaAPI',
+
+  // the "Pomoc" link on the sign-in and sign-up pages
+  'help.link.title': 'Pomoc',
+  'help.link.body': 'zakładanie konta krok po kroku',
 
   // consent
   'consent.headKicker': 'zgoda',
@@ -139,7 +309,7 @@ const pl: Dict = {
   'confirmLogin.cancel': 'Nie teraz',
 
   // scopes
-  'scope.openid': 'Rozpoznać, że to Ty — po anonimowym numerze konta',
+  'scope.openid': 'Rozpoznać, że to Ty, po anonimowym numerze konta',
   'scope.profile': 'Zobaczyć Twoją nazwę użytkownika i wyświetlaną nazwę',
   'scope.email': 'Zobaczyć Twój szkolny e-mail i to, czy jest zweryfikowany',
   'scope.class': 'Zobaczyć Twoją klasę, rolę w szkole i czy jesteś absolwentem',
@@ -171,7 +341,7 @@ const pl: Dict = {
   'dev.logo': 'URL logo (opcjonalnie)',
   'dev.logoHint': 'Kwadratowy obrazek na https. Bez niego pokażemy pierwszą literę nazwy.',
   'dev.redirectUris': 'Redirect URI (jeden na linię, maks. {max})',
-  'dev.redirectPlaceholder': 'https://twoja-apka.pl/callback\nhttp://localhost:3001/callback',
+  'dev.redirectPlaceholder': 'https://twoja-apka.example/callback\nhttp://localhost:3001/callback',
   'dev.redirectHint':
     'Pełny adres, na który odeślemy kod. Musi się zgadzać co do znaku. Bez gwiazdek, a samo http tylko na localhost.',
   'dev.submit': 'Zarejestruj apkę',
@@ -248,7 +418,20 @@ const pl: Dict = {
   'error.missing_ticket': 'Najpierw zweryfikuj swój adres e-mail.',
   'error.weak_password': 'Hasło musi mieć co najmniej 10 znaków.',
   'error.common_password': 'To hasło jest zbyt popularne, wybierz inne.',
+  // The profile form's own checks, one line per field that failed.
+  'error.invalid_username':
+    'Nazwa użytkownika: 3-30 znaków, małe litery bez polskich znaków, cyfry, kropka, myślnik lub podkreślnik. Na początku i na końcu litera albo cyfra.',
+  'error.invalid_display_name': 'Wpisz wyświetlaną nazwę, najwyżej 80 znaków.',
+  'error.invalid_class': 'Klasę wpisz bez spacji, np. 3b.',
   'error.too_many_requests': 'Za dużo żądań. Spróbuj ponownie za chwilę.',
+  // The send limits say which one ran out: one address, or the whole school
+  // network behind its one IP.
+  // Neutral on purpose: the address is charged before we look at whether it
+  // has an account, so a refused retry may follow a send that never happened.
+  'error.too_many_requests.email':
+    'Ten adres był użyty przed chwilą. Jeśli przyszła od nas wiadomość, skorzystaj z niej (zajrzyj też do Spamu). Kolejną możemy wysłać za {wait}.',
+  'error.too_many_requests.ip':
+    'Z tej sieci poszło właśnie bardzo dużo kodów, pewnie pół szkoły zakłada konta. Spróbuj znowu za {wait}.',
   'error.unauthorized': 'Najpierw się zaloguj.',
   'error.first_party':
     'To apka wewnętrzna. Usunąć ją może tylko administrator, żeby nikt nie wyłączył logowania całej szkole jednym kliknięciem.',
@@ -287,6 +470,7 @@ const pl: Dict = {
   'docs.quickLinks': 'Szybkie linki',
   'docs.registerApp': 'Zarejestruj apkę',
   'docs.seeExamples': 'Przykłady kodu',
+  'docs.aiSkill': 'Skill dla AI',
   'docs.signInButton': 'Przycisk i logo',
   'docs.discovery': 'Discovery JSON',
   'docs.errors': 'Coś nie działa?',
@@ -317,7 +501,7 @@ const en: Dict = {
   'brand.tagline': 'one login for every school app',
   'meta.description':
     'One account for every app built by students at the school. Verify once with your school email. Open source, no ads.',
-  'meta.imageAlt': 'GorkaAPI — one account, the whole school',
+  'meta.imageAlt': 'GorkaAPI: one account, the whole school',
   'footer.tag': 'open source · by students, for students',
   'lang.pl': 'polski',
   'lang.en': 'english',
@@ -332,7 +516,7 @@ const en: Dict = {
   // domain, so the field only ever asks for the first half.
   'email.placeholder': 'surname.firstname',
 
-  'landing.title': 'GorkaAPI — one account, the whole school',
+  'landing.title': 'GorkaAPI: one account, the whole school',
   'landing.badge': 'One login for every student-built app',
   'landing.headline1': 'One account.',
   'landing.headline2': 'Whole school.',
@@ -367,6 +551,7 @@ const en: Dict = {
   'landing.dev.chip3': 'free',
   'landing.dev.cta': 'Register an app',
   'landing.dev.docs': 'Read the docs',
+  'landing.dev.ai': 'Vibecoding? Copy the AI skill',
   'landing.dev.snippetLabel': 'discovery',
 
   'login.title': 'Sign in',
@@ -377,6 +562,14 @@ const en: Dict = {
   'login.submit': 'Sign in',
   'login.forgot': 'Forgot your password?',
   'login.create': 'Create an account',
+
+  'login.register.kicker': 'first time here?',
+  'login.register.title': 'Create an account',
+  'login.register.body':
+    'You create a GorkaAPI account once, with your school email. Then you use it to get into {app} and every other school app.',
+  'login.register.start': 'Create an account with school email',
+  'login.register.guide': 'Show me step by step',
+  'login.register.have': 'I already have an account, sign me in',
 
   'register.headKicker': 'new account',
   'register.step': 'step {n} of 3',
@@ -389,6 +582,7 @@ const en: Dict = {
   'register.email.label': 'School email',
   'register.email.submit': 'Send me a code',
   'register.email.have': 'Already have an account?',
+  'register.email.haveCode': 'I already have a code, let me type it',
 
   'register.code.headKicker': 'check your mail',
   'register.code.kicker': 'verification code',
@@ -404,12 +598,152 @@ const en: Dict = {
   'register.profile.headKicker': 'who are you?',
   'register.profile.kicker': 'this is what apps see',
   'register.profile.title': 'Finish your account',
-  'register.profile.body': 'Your email is verified. This is what other students’ apps will see.',
+  'register.profile.body': 'Address confirmed. Last step: pick a username and a new password for GorkaAPI.',
   'register.profile.username': 'Username',
+  'register.profile.usernameHint':
+    'Your GorkaAPI login: 3-30 characters, lowercase letters without Polish ones, digits, and . - _ in the middle.',
   'register.profile.displayName': 'Display name',
-  'register.profile.class': 'Class (optional, for example 3b)',
-  'register.profile.password': 'Password',
+  'register.profile.displayNameHint': 'How others will see you, for example Żaneta Łęcka.',
+  'register.profile.class': 'Class (optional)',
+  'register.profile.classHint': 'No spaces, for example 3b.',
+  'register.profile.password': 'New GorkaAPI password',
+  'register.profile.passwordHint': 'At least 10 characters. Make up a new one, not your mailbox password.',
   'register.profile.submit': 'Create account',
+
+  'help.title': 'Help with creating an account',
+  'help.headKicker': 'help, step by step',
+  'help.tag': 'help',
+  'help.back': 'Back',
+  'help.stepOf': 'step {n} of {total}',
+  'help.newTab': '(opens in a new tab)',
+  'help.step.start': 'start',
+  'help.step.name': 'your name',
+  'help.step.address': 'your address',
+  'help.step.mailbox': 'mailbox',
+  'help.step.send': 'send the code',
+  'help.step.code': 'enter the code',
+  'help.step.profile': 'profile',
+  'help.stepsDone': 'all steps done',
+  'help.signIn': 'Sign in',
+  'help.haveAccount': 'Already have a GorkaAPI account?',
+
+  'help.start.title': 'Let us set up your account',
+  'help.start.question1': 'Do you have your own email?',
+  'help.start.question2': 'And do you remember the password?',
+  'help.start.noteHint': 'we mean your school mail',
+  'help.start.lede':
+    'You create a GorkaAPI account with your school email. We will walk you through it in 7 short steps, about 3 minutes.',
+  'help.start.choices': 'Your answer',
+  'help.start.yes': 'Yes, I have it and know the password',
+  'help.start.yesBody': 'Great, let us go.',
+  'help.start.unknown': 'I do not know my address',
+  'help.start.unknownBody': 'We will work it out from your name.',
+  'help.start.password': 'I forgot my mailbox password',
+  'help.start.passwordBody': 'We will tell you who to ask.',
+
+  'help.name.title': 'What is your name?',
+  'help.name.body':
+    'Type your first and last name as they are in the school register. We will use them to suggest your school address.',
+  'help.name.first': 'First name',
+  'help.name.firstHint': 'Only the first one, no middle name.',
+  'help.name.last': 'Last name',
+  'help.name.lastHint': 'Double-barrelled? Use a hyphen, e.g. Nowak-Kowalska.',
+  'help.name.submit': 'Show my address',
+  'help.name.privacy':
+    'We do not store your name on the server. It is only used to suggest your address and display name. More in the',
+  'help.name.privacyLink': 'privacy policy',
+  'help.name.type': 'I know my address, let me type it',
+  'help.name.typeBody': 'We will skip the suggestion from your name.',
+  'help.name.known': 'Already know your address?',
+  'help.name.knownLink': 'Continue with {email}',
+  'help.name.error': 'Type your first and last name in letters and we will suggest the address.',
+
+  'help.address.title': 'Is this your address?',
+  'help.address.body':
+    'School addresses look like this: surname.firstname, in lowercase and without Polish letters. If something is off, fix it in the field.',
+  'help.address.preview': 'our guess',
+  'help.address.label': 'Your school address',
+  'help.address.check': 'One typo and the code flies into the void. Check it carefully.',
+  'help.address.submit': 'Yes, that is my address',
+  'help.address.other': 'Have a different one?',
+  'help.address.otherBody': 'Do not know it, have another one, or want a private one?',
+  'help.address.invalid': 'That address does not fit the school mail. Check it for a typo.',
+  'help.address.polish':
+    'School addresses have no Polish letters: ł is l, ż and ź are z, ą is a, and so on. We fixed that in the field, check it and confirm again.',
+  'help.address.typeTitle': 'Type your school address',
+  'help.address.typeBody':
+    'School addresses look like this: surname.firstname, in lowercase and without Polish letters.',
+  'help.address.typeSubmit': 'That is my address, next',
+
+  'help.other.title': 'Have a different one?',
+  'help.other.body': 'Pick what fits you.',
+  'help.other.unknown': 'I do not know mine',
+  'help.other.unknownBody': 'I do not know my school address.',
+  'help.other.school': 'I have a school one, but different',
+  'help.other.schoolBody': 'My address looks different or is an old one.',
+  'help.other.private': 'I want to add my own (private)',
+  'help.other.privateBody': 'I would rather use Gmail or another private mailbox.',
+  'help.other.password': 'I forgot my mailbox password',
+  'help.other.passwordBody': 'I know the address, not the password.',
+
+  'help.unknown.title': 'Ask at school',
+  'help.unknown.body': 'Every student has a school address and a mailbox password. If you do not know yours, ask:',
+  'help.unknown.it': 'your IT teacher',
+  'help.unknown.tutor': 'your form tutor',
+  'help.unknown.say': 'Say it is about your school mail. Once you know the address, come back here.',
+  'help.unknown.back': 'I have it, take me back',
+
+  'help.school.title': 'A school address, but different',
+  'help.school.body':
+    'Maybe it is an old address, or maybe we missed something. Write us a ticket and we will look into it.',
+  'help.school.label': 'Your school address',
+  'help.school.submit': 'Write a ticket',
+  'help.school.where': 'The ticket form opens on the Górka Guesser site.',
+  'help.school.tryAgain': 'Actually, I will try the suggestion',
+
+  'help.private.title': 'Why not a private one?',
+  'help.private.body':
+    'To be 100% sure you are from Górka, we need your school mail. Anyone can make a Gmail, only students have a school address.',
+  'help.private.otherApp':
+    'Signing in to another app? Check whether it has its own sign-in. Then you do not need GorkaAPI at all.',
+  'help.private.ticketLead': 'Got a good reason?',
+  'help.private.ticket': 'Write a ticket',
+  'help.private.replyTo': 'We will reply to the address you give in the form.',
+  'help.private.useSchool': 'Fine, I will use my school one',
+
+  'help.password.title': 'Forgot your mailbox password?',
+  'help.password.body':
+    'The school sets the mailbox password, not us, so we cannot change it from here. Ask your IT teacher to reset it.',
+  'help.password.gorka': 'Do you mean the password of a GorkaAPI account you already have? That is different:',
+  'help.password.reset': 'reset your GorkaAPI password',
+  'help.password.back': 'I have it, take me back',
+
+  'help.mailbox.title': 'Sign in to your mailbox',
+  'help.mailbox.body': 'The code will arrive in your school mailbox. Open it now in a new tab and sign in.',
+  'help.mailbox.login': 'login',
+  'help.mailbox.password': 'password',
+  'help.mailbox.passwordValue': 'the one for your school mail',
+  'help.mailbox.open': 'Open school mail',
+  'help.mailbox.stay': 'Keep the mailbox open and come back to this tab.',
+  'help.mailbox.next': 'I am signed in, next',
+  'help.mailbox.forgot': 'I forgot my mailbox password',
+
+  'help.send.title': 'Send yourself a code',
+  'help.send.body': 'We will send a six digit code to this address. It is valid for 10 minutes.',
+  'help.send.label': 'School address',
+  'help.send.submit': 'Send me a code',
+  'help.send.subject': 'Look for a mail titled "Your GorkaAPI code". Not there? Check the junk folder.',
+
+  'help.done.title': 'Your account is ready!',
+  'help.done.body': 'Your GorkaAPI account works, and this browser is signed in to it.',
+  'help.done.login': 'username',
+  'help.done.email': 'address',
+  'help.done.next': 'One last thing: in Górka Guesser, press "Zaloguj szkolnym kontem" (sign in with school account).',
+  'help.done.back': 'Back to Górka Guesser',
+  'help.done.account': 'My GorkaAPI account',
+
+  'help.link.title': 'Help',
+  'help.link.body': 'creating an account, step by step',
 
   'consent.headKicker': 'consent',
   'consent.title': '{app} wants to use your GorkaAPI account',
@@ -534,7 +868,15 @@ const en: Dict = {
   'error.missing_ticket': 'Verify your email address first.',
   'error.weak_password': 'Password must be at least 10 characters.',
   'error.common_password': 'That password is too common, pick another one.',
+  'error.invalid_username':
+    'Username: 3-30 characters, lowercase letters without Polish ones, digits, dot, dash or underscore. It starts and ends with a letter or digit.',
+  'error.invalid_display_name': 'Type a display name, at most 80 characters.',
+  'error.invalid_class': 'Type the class without spaces, for example 3b.',
   'error.too_many_requests': 'Too many requests. Try again shortly.',
+  'error.too_many_requests.email':
+    'This address was used a moment ago. If a message from us arrived, use it (check the junk folder too). We can send another one in {wait}.',
+  'error.too_many_requests.ip':
+    'A lot of codes just went out from this network, probably half the school is signing up. Try again in {wait}.',
   'error.unauthorized': 'Sign in first.',
   'error.first_party':
     'This is a first-party app. Only an admin can delete it, so that nobody switches off the whole school’s login with one click.',
@@ -572,6 +914,7 @@ const en: Dict = {
   'docs.quickLinks': 'Quick links',
   'docs.registerApp': 'Register an app',
   'docs.seeExamples': 'Code examples',
+  'docs.aiSkill': 'Skill for AI',
   'docs.signInButton': 'Button and logo',
   'docs.discovery': 'Discovery JSON',
   'docs.errors': 'Something broken?',

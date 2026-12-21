@@ -110,6 +110,17 @@ describe('every page renders', () => {
     }
   });
 
+  it('sends people building with AI from the front page to the skill', async () => {
+    for (const [lang, label] of [
+      ['pl', 'Skopiuj skill dla AI'],
+      ['en', 'Copy the AI skill'],
+    ] as const) {
+      const html = await (await fetch(`${server.url}/?lang=${lang}`, { headers: { accept: 'text/html' } })).text();
+      expect(html).toMatch(/<a class="btn-secondary btn-secondary--ai" href="\/docs#ai">/);
+      expect(html).toContain(label);
+    }
+  });
+
   it('serves Polish by default and English on request', async () => {
     const polish = await fetch(`${server.url}/login`, { headers: { accept: 'text/html' } });
     expect(await polish.text()).toContain('Zaloguj się');

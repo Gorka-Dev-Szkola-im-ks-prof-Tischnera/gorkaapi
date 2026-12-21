@@ -249,6 +249,13 @@ declare module 'oidc-provider' {
     enabledJWA?: Record<string, string[]>;
     clientAuthMethods?: string[];
     responseTypes?: string[];
+    /**
+     * Extra authorization request parameters to keep (they reach
+     * interactionDetails().params). The object form adds a validator per name.
+     */
+    extraParams?:
+      | string[]
+      | Record<string, ((ctx: unknown, value: unknown, client: ClientInstance) => void | Promise<void>) | null>;
     [key: string]: unknown;
   }
 

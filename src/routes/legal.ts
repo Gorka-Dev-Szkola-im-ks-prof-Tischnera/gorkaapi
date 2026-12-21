@@ -17,7 +17,7 @@ const SLUGS = Object.keys(LEGAL_PATHS) as LegalSlug[];
  * privacy policy, cookie policy, accessibility statement.
  *
  * All four render from one view. The accessibility page additionally carries
- * the settings form, which posts back here — there is no JavaScript on this
+ * the settings form, which posts back here: there is no JavaScript on this
  * site and there is not going to be, so a form post and a redirect is the
  * whole mechanism.
  */

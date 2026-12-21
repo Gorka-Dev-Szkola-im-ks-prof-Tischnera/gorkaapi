@@ -1,47 +1,61 @@
+<%#
+  Two shapes. The ordinary sign-in page, and the sign-up-first variant an app
+  asks for with screen=register on its authorization request (locals.screen,
+  set in src/routes/interaction.ts): an app's own "Create account" button
+  knows the person has no account, so the page leads with that and folds the
+  sign-in form under a disclosure for whoever pressed the wrong button.
+  `locals.` because only the interaction route passes screen.
+%>
 <% const heading = appName ? t('login.titleTo', { app: appName }) : t('login.title'); %>
-<%- include('partials/head', { title: heading }) %>
+<% const registerFirst = locals.screen === 'register'; %>
+<%- include('partials/head', { title: registerFirst ? t('login.register.title') : heading }) %>
 
-<div class="card">
-  <div class="card__head">
-    <span class="dots"><span></span><span></span><span></span></span>
-    <span class="kicker"><%= t('login.title') %></span>
+<% if (registerFirst) { %>
+  <div class="card">
+    <div class="card__head card__head--lime">
+      <span class="dots"><span></span><span></span><span></span></span>
+      <span class="kicker"><%= t('login.register.kicker') %></span>
+    </div>
+    <div class="card__body">
+      <p class="kicker"><%= t('login.kicker') %></p>
+      <h1><%= t('login.register.title') %></h1>
+      <p><%= t('login.register.body', { app: appName || 'GorkaAPI' }) %></p>
+
+      <a class="btn" href="<%= registerHref %>"><%= t('login.register.start') %></a>
+      <a class="btn-secondary" href="<%= helpHref %>"><%= t('login.register.guide') %></a>
+
+      <details class="disclosure"<%= error ? ' open' : '' %>>
+        <summary><%= t('login.register.have') %></summary>
+        <div class="disclosure__body">
+          <% if (error) { %><p class="alert" role="alert"><%= error %></p><% } %>
+          <%- include('partials/login-form') %>
+          <p class="hint"><a href="/forgot-password"><%= t('login.forgot') %></a></p>
+        </div>
+      </details>
+    </div>
   </div>
-  <div class="card__body">
-    <p class="kicker"><%= t('login.kicker') %></p>
-    <h1><%= heading %></h1>
+<% } else { %>
+  <div class="card">
+    <div class="card__head">
+      <span class="dots"><span></span><span></span><span></span></span>
+      <span class="kicker"><%= t('login.title') %></span>
+    </div>
+    <div class="card__body">
+      <p class="kicker"><%= t('login.kicker') %></p>
+      <h1><%= heading %></h1>
 
-    <% if (error) { %><p class="alert"><%= error %></p><% } %>
+      <% if (error) { %><p class="alert" role="alert"><%= error %></p><% } %>
 
-    <form method="post" action="<%= action %>">
-      <% if (returnTo) { %><input type="hidden" name="returnTo" value="<%= returnTo %>" /><% } %>
+      <%- include('partials/login-form') %>
 
-      <div class="field">
-        <label for="identifier"><%= t('login.identifier') %></label>
-        <input
-          id="identifier"
-          name="identifier"
-          type="text"
-          autocomplete="username"
-          autocapitalize="none"
-          spellcheck="false"
-          required
-          value="<%= identifier %>"
-        />
-      </div>
+      <p class="hint">
+        <a href="/forgot-password"><%= t('login.forgot') %></a> &middot;
+        <a href="<%= registerHref %>"><%= t('login.create') %></a>
+      </p>
 
-      <div class="field">
-        <label for="password"><%= t('login.password') %></label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required />
-      </div>
-
-      <button class="btn btn--ink" type="submit"><%= t('login.submit') %></button>
-    </form>
-
-    <p class="hint">
-      <a href="/forgot-password"><%= t('login.forgot') %></a> &middot;
-      <a href="<%= registerHref %>"><%= t('login.create') %></a>
-    </p>
+      <%- include('partials/help-link', { href: helpHref }) %>
+    </div>
   </div>
-</div>
+<% } %>
 
 <%- include('partials/foot') %>

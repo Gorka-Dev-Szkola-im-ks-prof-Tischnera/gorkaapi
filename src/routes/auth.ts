@@ -6,8 +6,9 @@ import { errorText } from '../lib/error-text.js';
 import { HttpError, asyncHandler, clientIp } from '../lib/http.js';
 import { wantsHtml } from '../lib/negotiate.js';
 import { MIN_PASSWORD_LENGTH } from '../lib/password.js';
-import { registerHref, safeReturnTo } from '../lib/return-to.js';
+import { DEFAULT_RETURN_TO, registerHref, safeReturnTo } from '../lib/return-to.js';
 import { startSession } from '../lib/session.js';
+import { helpHref } from '../lib/wizard.js';
 import { authenticate, completePasswordReset, requestPasswordReset } from '../services/auth.js';
 
 const loginBody = z.object({
@@ -23,8 +24,33 @@ const resetBody = z.object({
   password: z.string().min(MIN_PASSWORD_LENGTH),
 });
 
+/**
+ * Signing in on GorkaAPI's own site (not inside an app's authorization
+ * request; that login page is POST /interaction/:uid/login in
+ * interaction.ts), plus the forgotten-password flow.
+ *
+ * Every POST here serves two kinds of caller, told apart by wantsHtml()
+ * (src/lib/negotiate.ts):
+ *   - a browser form post gets a redirect on success, and on failure the same
+ *     page re-rendered with the message and what the student typed (401 for a
+ *     wrong password, 400 for a bad reset), so nothing is lost;
+ *   - a JSON caller gets JSON, and failures are thrown to the error handler
+ *     (src/middleware/errors.ts), which turns HttpError into { error, ... }.
+ *
+ * returnTo arrives from the query string and the hidden form field, so it is
+ * attacker-controlled. safeReturnTo() (src/lib/return-to.ts) only lets
+ * same-origin paths through and falls back to /account.
+ *
+ * A completed password reset signs the student in (startSession): they just
+ * proved they own the mailbox and typed a new password. The reset itself ends
+ * every older session; see completePasswordReset in src/services/auth.ts.
+ */
 export const authRouter = (): Router => {
   const router = Router();
+
+  /** The sign-up wizard, carrying where this sign-in was headed. */
+  const loginHelpHref = (returnTo: string): string =>
+    helpHref({ returnTo: returnTo === DEFAULT_RETURN_TO ? null : returnTo });
 
   router.get('/login', (req, res) => {
     const returnTo = safeReturnTo(req.query.returnTo);
@@ -35,6 +61,7 @@ export const authRouter = (): Router => {
       action: '/login',
       appName: null,
       registerHref: registerHref(returnTo),
+      helpHref: loginHelpHref(returnTo),
     });
   });
 
@@ -68,6 +95,7 @@ export const authRouter = (): Router => {
           returnTo,
           action: '/login',
           registerHref: registerHref(returnTo),
+          helpHref: loginHelpHref(returnTo),
         });
       }
     }),
@@ -90,7 +118,7 @@ export const authRouter = (): Router => {
       const html = wantsHtml(req);
 
       try {
-        await requestPasswordReset({ emailInput: body.email, ip: clientIp(req) });
+        await requestPasswordReset({ emailInput: body.email, ip: clientIp(req), lang: req.lang });
       } catch (err) {
         // A private address belongs back on the form with the reason. A rate
         // limit stays the error page's job, so its Retry-After header survives.

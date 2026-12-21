@@ -11,15 +11,39 @@ import {
 } from '../lib/codes.js';
 import { checkSchoolEmail } from '../lib/email.js';
 import { HttpError, badRequest, tooManyRequests } from '../lib/http.js';
+import type { Lang } from '../lib/i18n.js';
 import { mailer, verificationEmail } from '../lib/mailer.js';
 import { checkPasswordStrength, hashPassword } from '../lib/password.js';
 import {
-  REGISTRATION_SEND_RULES,
+  VERIFY_IP_RULES,
   VERIFY_RULES,
-  consumeRateLimit,
+  consumeRateLimits,
+  consumeSendLimits,
   rateLimitMessage,
 } from '../lib/ratelimit.js';
 import { signToken, verifyToken } from '../lib/tokens.js';
+
+/*
+ * Registration in three steps, each its own HTTP call (src/routes/register.ts
+ * serves both the HTML forms and the JSON API on top of these):
+ *
+ *   1. sendVerificationCode: school address in, six digit code out by mail.
+ *   2. checkVerificationCode: address + code in, registration ticket out.
+ *   3. completeRegistration: ticket + username, name, class, password in,
+ *      Student row out. The route then starts a login session.
+ *
+ * The ticket is how step 3 knows step 2 happened without a server-side
+ * session: a payload { email, purpose: 'register', exp } signed with
+ * HMAC-SHA256 under SESSION_SECRET (src/lib/tokens.ts), valid for
+ * REGISTRATION_TICKET_TTL_MS. `purpose` stops any other signed payload, such
+ * as the login cookie, being replayed as a ticket.
+ *
+ * Codes are stored only as argon2id hashes (src/lib/codes.ts) with an
+ * attempts counter. Five wrong guesses burn the code, and asking for a new
+ * code marks every older one consumed, so at most one code per address is
+ * ever live. Together with the per-address rate limit that keeps guessing a
+ * million-value code out of reach.
+ */
 
 export const REGISTRATION_TICKET_TTL_MS = 30 * 60 * 1000;
 
@@ -47,15 +71,24 @@ export const resolveSchoolEmail = (input: string): string => {
   throw badRequest('invalid_email', 'That does not look like an email address.');
 };
 
-/** Step 1: POST /register/email. */
+/** Step 1: POST /register/email. `lang` picks the language of the mail. */
 export const sendVerificationCode = async (
-  input: { emailInput: string; ip: string },
+  input: { emailInput: string; ip: string; lang?: Lang },
   now: number = Date.now(),
 ): Promise<{ email: string; expiresAt: Date }> => {
   const email = resolveSchoolEmail(input.emailInput);
 
-  const limit = await consumeRateLimit('register:send', [email, input.ip], REGISTRATION_SEND_RULES, now);
-  if (!limit.allowed) throw tooManyRequests(rateLimitMessage(limit.rule), limit.retryAfterSeconds);
+  // Strict per address, much looser per IP: the school sits behind one NAT
+  // address (see REGISTRATION_SEND_IP_RULES). The address goes first, and the
+  // school's shared IP budget pays only for a send the address limit let
+  // through (consumeSendLimits), so double clicks and early resends cost the
+  // class nothing. Charged before the "account already exists" check on
+  // purpose: otherwise this endpoint would answer "is X registered?" as fast
+  // as anyone could ask. The label says which of the two ran out.
+  const limit = await consumeSendLimits('register:send', email, input.ip, now);
+  if (!limit.allowed) {
+    throw tooManyRequests(rateLimitMessage(limit.rule, limit.label), limit.retryAfterSeconds, limit.label);
+  }
 
   const existing = await prisma.student.findUnique({ where: { email } });
   if (existing) throw emailTakenError();
@@ -72,7 +105,7 @@ export const sendVerificationCode = async (
     data: { email, codeHash: await hashCode(code), expiresAt },
   });
 
-  const body = verificationEmail(code);
+  const body = verificationEmail(code, { to: email, ttlMs: CODE_TTL_MS, lang: input.lang });
   await mailer().send({ to: email, ...body });
 
   return { email, expiresAt };
@@ -87,7 +120,14 @@ export const checkVerificationCode = async (
 ): Promise<VerifyResult> => {
   const email = resolveSchoolEmail(input.emailInput);
 
-  const limit = await consumeRateLimit('register:verify', [email, input.ip], VERIFY_RULES, now);
+  const limit = await consumeRateLimits(
+    'register:verify',
+    [
+      { keys: [email], rules: VERIFY_RULES },
+      { keys: [input.ip], rules: VERIFY_IP_RULES },
+    ],
+    now,
+  );
   if (!limit.allowed) throw tooManyRequests(rateLimitMessage(limit.rule), limit.retryAfterSeconds);
 
   if (!isCodeShaped(input.code)) {
@@ -114,28 +154,42 @@ export const checkVerificationCode = async (
   }
 
   if (!(await verifyCode(record.codeHash, input.code))) {
-    const attempts = record.attempts + 1;
-    const burned = attempts >= MAX_ATTEMPTS;
-    await prisma.verificationCode.update({
+    // Increment in the database rather than writing back attempts + 1: with
+    // a read-then-write, parallel wrong guesses all saw the same count and
+    // got more than MAX_ATTEMPTS tries between them.
+    const { attempts } = await prisma.verificationCode.update({
       where: { id: record.id },
-      data: { attempts, ...(burned ? { consumedAt: new Date(now) } : {}) },
+      data: { attempts: { increment: 1 } },
+      select: { attempts: true },
     });
-    if (burned) throw badRequest('code_burned', 'Too many wrong attempts. Ask for a new code.');
+    const burned = attempts >= MAX_ATTEMPTS;
+    if (burned) {
+      await prisma.verificationCode.update({
+        where: { id: record.id },
+        data: { consumedAt: new Date(now) },
+      });
+      throw badRequest('code_burned', 'Too many wrong attempts. Ask for a new code.');
+    }
     throw badRequest('invalid_code', `Wrong code. ${MAX_ATTEMPTS - attempts} attempts left.`, {
       left: MAX_ATTEMPTS - attempts,
     });
   }
 
-  await prisma.verificationCode.update({
-    where: { id: record.id },
+  // Claim the code with one conditional write, so it is spent exactly once
+  // and a right guess racing the wrong ones that burned it does not count.
+  const claimed = await prisma.verificationCode.updateMany({
+    where: { id: record.id, consumedAt: null, attempts: { lt: MAX_ATTEMPTS } },
     data: { consumedAt: new Date(now) },
   });
+  if (claimed.count !== 1) {
+    throw badRequest('code_burned', 'Too many wrong attempts. Ask for a new code.');
+  }
 
   const ticket: Ticket = { email, purpose: 'register', exp: now + REGISTRATION_TICKET_TTL_MS };
   return { email, registrationToken: signToken(ticket) };
 };
 
-export const readRegistrationTicket = (token: string, now: number = Date.now()): string => {
+const readRegistrationTicket = (token: string, now: number = Date.now()): string => {
   const payload = verifyToken<Ticket>(token, undefined, now);
   if (!payload || payload.purpose !== 'register' || typeof payload.email !== 'string') {
     throw badRequest('invalid_ticket', 'That registration session expired. Start again.');

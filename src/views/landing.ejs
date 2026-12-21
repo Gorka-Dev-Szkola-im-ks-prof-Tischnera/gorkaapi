@@ -1,4 +1,4 @@
-<%# TODO(design): the front page is the one place the guide says loud is fine. %>
+<%# Design note: the front page is the one place the guide says loud is fine.  %>
 <%# Spray sits in the corners and body copy sits on an opaque paper patch, so  %>
 <%# nothing anyone has to read is ever on top of a gradient. The 3D objects    %>
 <%# float outside the window; the ballpoint doodles stay inside it.            %>
@@ -154,6 +154,12 @@
         <a class="btn-secondary" href="/dev/apps"><%= t('landing.dev.cta') %></a>
         <a class="btn-secondary" href="/docs"><%= t('landing.dev.docs') %></a>
       </div>
+      <%# For people building with an AI agent: straight to the prompt and the %>
+      <%# skill, which do the reading of the docs for them.                    %>
+      <a class="btn-secondary btn-secondary--ai" href="/docs#ai">
+        <span class="btn-secondary__spark" aria-hidden="true">&#10022;</span>
+        <%= t('landing.dev.ai') %>
+      </a>
     </div>
 
     <%# The real integration, not a marketing snippet. Every endpoint is read %>

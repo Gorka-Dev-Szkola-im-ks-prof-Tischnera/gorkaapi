@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import argon2 from 'argon2';
 import { Provider, type ClientInstance, type Configuration, type NodeContext } from 'oidc-provider';
 import { env, loadJwksFromEnv } from '../config.js';
+import { hashClientSecret, verifyClientSecret } from '../lib/client-secret.js';
 import { prisma } from '../db.js';
 import { SESSION_COOKIE, endOfSecond, signedInBeforeRevocation } from '../lib/session.js';
 import { logger } from '../logger.js';
@@ -27,11 +27,6 @@ let cached: Provider | null = null;
 export const oidcProvider = (): Provider => {
   if (!cached) cached = buildProvider();
   return cached;
-};
-
-/** Test seam: drop the memoised provider so a new configuration takes effect. */
-export const resetProvider = (): void => {
-  cached = null;
 };
 
 const cookieOptions = () =>
@@ -90,6 +85,13 @@ const buildProvider = (): Provider => {
       introspection: '/token/introspection',
     },
 
+    // Authorization parameters of our own that oidc-provider should keep on
+    // the interaction instead of dropping. `screen=register` asks the login
+    // prompt to open on the sign-up path (src/routes/interaction.ts); it only
+    // changes which page is shown first, so any other value is just ignored
+    // there rather than refused here.
+    extraParams: ['screen'],
+
     // The library's prompts plus our own confirmation screen. See policy.ts:
     // a signed-in student must still press a button on a GorkaAPI page before
     // an app is handed their identity.
@@ -105,7 +107,16 @@ const buildProvider = (): Provider => {
     features: {
       devInteractions: { enabled: false },
       revocation: { enabled: true },
-      introspection: { enabled: true },
+      introspection: {
+        enabled: true,
+        // The library default lets any confidential client introspect any
+        // token. Here every student can register an app, so app A could take
+        // a token issued to A and check (or have B's API accept) it as if it
+        // were B's. A client may only introspect its own tokens; anything
+        // else answers { active: false }.
+        allowedPolicy: async (_ctx: unknown, client: ClientInstance, token: { clientId?: string }) =>
+          token.clientId === client.clientId,
+      },
       rpInitiatedLogout: { enabled: true },
       userinfo: { enabled: true },
       registration: { enabled: false },
@@ -246,20 +257,29 @@ const buildProvider = (): Provider => {
   provider.proxy = config.trustProxy !== false;
 
   /**
-   * Client secrets are stored as argon2 hashes, never in the clear, so the
-   * default constant-time string compare cannot work. The adapter puts the
-   * hash in client_secret and this verifies against it.
+   * Client secrets are stored hashed, never in the clear, so the default
+   * constant-time string compare cannot work. The adapter puts the hash in
+   * client_secret and this verifies against it. See lib/client-secret.ts for
+   * why that hash is SHA-256 and not argon2.
    */
   provider.Client.prototype.compareClientSecret = async function compareClientSecret(
     this: ClientInstance,
     actual: string,
   ): Promise<boolean> {
     if (!this.clientSecret) return false;
-    try {
-      return await argon2.verify(this.clientSecret, actual);
-    } catch {
-      return false;
+    const { ok, legacy } = await verifyClientSecret(this.clientSecret, actual);
+    // An old argon2 row is upgraded the first time its owner proves the secret,
+    // so the expensive path disappears without anyone rotating. Only the exact
+    // hash we just verified is replaced, so a rotation racing this wins.
+    if (ok && legacy) {
+      await prisma.oAuthClient
+        .updateMany({
+          where: { clientId: this.clientId, clientSecretHash: this.clientSecret },
+          data: { clientSecretHash: hashClientSecret(actual) },
+        })
+        .catch((err: unknown) => logger.warn({ err }, 'client secret re-hash failed'));
     }
+    return ok;
   };
 
   // An app sending the student to /session/end is asking for them to be
@@ -323,7 +343,7 @@ const errorPage = (out: Record<string, string>): string => {
 };
 
 /** Every path oidc-provider owns, so express can hand only those to it. */
-export const OIDC_PATH_PREFIXES = [
+const OIDC_PATH_PREFIXES = [
   '/.well-known/openid-configuration',
   '/.well-known/oauth-authorization-server',
   '/authorize',
@@ -335,3 +355,6 @@ export const OIDC_PATH_PREFIXES = [
 
 export const isOidcPath = (path: string): boolean =>
   OIDC_PATH_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+
+/** The client-authenticated endpoints: /token and everything under it. */
+export const isTokenEndpoint = (path: string): boolean => path === '/token' || path.startsWith('/token/');

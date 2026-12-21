@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GorkaAPI — implementation of the house style guide (v1.0).
+   GorkaAPI: implementation of the house style guide (v1.0).
    Hand-written, no framework. Every value here traces back to the guide:
    nine locked colours, one display face per screen, ink on paper for all body
    copy, 3px ink borders with a hard offset shadow, 44px minimum control height.
@@ -138,7 +138,7 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
-/* Layer 1: paper. Graph base with a faint grid — never flat white. */
+/* Layer 1: paper. Graph base with a faint grid, never flat white. */
 body {
   margin: 0;
   min-height: 100vh;
@@ -390,6 +390,12 @@ input::placeholder {
   color: rgba(17, 17, 17, 0.4);
 }
 
+/* A field a failed submit complained about (aria-invalid, set by the server):
+   a red shadow beside the error line, so colour is never the only sign. */
+input[aria-invalid='true'] {
+  box-shadow: 4px 4px 0 var(--red);
+}
+
 /* One school domain, so the field prints it instead of making six hundred
    students type it. The wrapper carries the border and the focus ring, the
    input inside it carries neither, and the two wrap onto separate lines
@@ -438,7 +444,10 @@ input.combo__input:focus {
   font-size: 13px;
   font-weight: 500;
   color: rgba(17, 17, 17, 0.65);
-  white-space: nowrap;
+  /* Normally one unbroken line under the input. At 200% zoom on a phone the
+     27 character school domain is wider than the whole field, so it may
+     break anywhere rather than run out of the card. */
+  overflow-wrap: anywhere;
   user-select: all;
 }
 
@@ -466,7 +475,11 @@ input.combo__input:focus {
   border-radius: var(--radius-lg);
   box-shadow: 0 0 0 3px var(--white), 0 0 0 6px var(--ink), 6px 7px 0 6px var(--purple);
   min-height: 58px;
-  padding: 0 18px;
+  /* Vertical padding and centred text so a label that wraps (narrow phone,
+     200% zoom) stays inside the button instead of touching its border. */
+  padding: 8px 18px;
+  text-align: center;
+  line-height: 1.25;
   margin: 4px 6px 8px;
   display: flex;
   align-items: center;
@@ -518,7 +531,9 @@ input.combo__input:focus {
   border: var(--border) solid var(--ink);
   border-radius: 16px;
   min-height: 52px;
-  padding: 0 16px;
+  padding: 8px 16px;
+  text-align: center;
+  line-height: 1.25;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2115,6 +2130,16 @@ h3:hover .docs__anchor,
   color: var(--ink);
 }
 
+.docs__btn--lime {
+  background: var(--lime);
+}
+
+.docs__btn--lime:hover,
+.docs__btn--lime:focus-visible {
+  background: var(--ink);
+  color: var(--lime);
+}
+
 .docs__issuer {
   display: block;
   padding: 8px 10px;
@@ -2211,6 +2236,40 @@ h3:hover .docs__anchor,
   color: var(--paper);
   white-space: pre;
   overflow-wrap: normal;
+}
+
+/* A prompt for an AI agent: the same ink window, but prose, so it wraps.
+   One click selects all of it, because a prompt copied short by a character
+   or a line still looks right and quietly loses an instruction. */
+.docs__prompt {
+  box-shadow: 4px 4px 0 var(--lime);
+}
+
+.docs__prompt pre {
+  user-select: all;
+  -webkit-user-select: all;
+  cursor: pointer;
+}
+
+.docs__prompt code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13.5px;
+}
+
+.docs__prompt pre::selection,
+.docs__prompt code::selection {
+  background: var(--lime);
+  color: var(--ink);
+}
+
+.docs__prompthint {
+  margin-left: auto;
+  color: var(--lime);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 
 .tok-k {
@@ -2840,6 +2899,53 @@ h3:hover .docs__anchor,
   border-radius: 12px;
 }
 
+/* The way in for people building with an AI agent, on the front page. Ink
+   with the hard magenta offset, so it reads as the loud one next to the two
+   plain secondaries above it. */
+.btn-secondary--ai {
+  color: var(--paper);
+  background: var(--ink);
+  box-shadow: 4px 4px 0 var(--magenta);
+  transition: background 120ms ease, transform 120ms ease, box-shadow 120ms ease;
+}
+
+.btn-secondary--ai:hover,
+.btn-secondary--ai:focus-visible {
+  color: var(--ink);
+  background: var(--magenta);
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: translate(-1px, -1px);
+}
+
+.btn-secondary--ai:active {
+  box-shadow: 0 0 0 var(--ink);
+  transform: translate(4px, 4px);
+}
+
+.btn-secondary__spark {
+  color: var(--lime);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.btn-secondary--ai:hover .btn-secondary__spark,
+.btn-secondary--ai:focus-visible .btn-secondary__spark {
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn-secondary--ai:hover .btn-secondary__spark {
+    display: inline-block;
+    animation: spark-spin 900ms ease-in-out;
+  }
+}
+
+@keyframes spark-spin {
+  to {
+    transform: rotate(360deg) scale(1.15);
+  }
+}
+
 /* An app's tile. The letter is always there; a logo covers it when it loads. */
 .avatar {
   position: relative;
@@ -3004,4 +3110,935 @@ h3:hover .docs__anchor,
   .navlink--home {
     display: none;
   }
+}
+
+/* --- proposals list (/propozycje) ----------------------------------------
+   One card per proposal: the PDF's first page as the cover, then the text. */
+
+.proposals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 24px;
+}
+
+.proposal {
+  display: flex;
+  flex-direction: column;
+}
+
+.proposal__cover {
+  display: block;
+  border-bottom: var(--border) solid var(--ink);
+  background: var(--paper);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+}
+
+.proposal__cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.proposal .card__body {
+  flex: 1;
+}
+
+/* "Dlaczego powstała" and "Kto": a kicker over a sentence or a facts list.
+   The rule under "Kto" keeps it from reading as the first role. */
+.proposal__about {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.proposal__about .facts {
+  border-top: 2px dashed rgba(17, 17, 17, 0.25);
+  padding-top: 8px;
+}
+
+.proposal__url {
+  margin: auto 0 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+   /pomoc: the sign-up help wizard (src/routes/help.ts).
+
+   One card per step, the same card as every other auth page, with three
+   pieces of motion: the card slides in, the note slides onto the desk on the
+   first page, and the envelope opens on the mailbox page. Every animation is
+   declared inside the prefers-reduced-motion: no-preference block at the end
+   and skipped under body.a11y-motion, so with either setting nothing moves at
+   all (not even for a hundredth of a second) and every element simply sits
+   in its final place. Keep it that way: the resting styles below ARE the
+   final frame, and the keyframes only ever animate towards them.
+   ========================================================================== */
+
+/* Text for screen readers only, such as "(opens in a new tab)". */
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.wiz {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.wiz > .card {
+  align-self: stretch;
+}
+
+/* "Wróć": a real 44px target, a chevron drawn in CSS. */
+.wiz-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 16px 0 14px;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+  background: var(--white);
+  border: var(--border) solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--ink);
+  text-decoration: none;
+}
+
+.wiz-back::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-left: 3px solid currentColor;
+  border-bottom: 3px solid currentColor;
+  rotate: 45deg;
+}
+
+.wiz-back:hover,
+.wiz-back:focus-visible {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.wiz-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Done steps magenta, the current one yellow, the rest white. */
+.wiz-steps {
+  gap: 4px;
+}
+
+.steps span.now {
+  background: var(--yellow);
+}
+
+.wiz-card h1 {
+  overflow-wrap: break-word;
+}
+
+.field__hint {
+  font-size: 13px;
+  font-weight: 500;
+  margin: 6px 0 0;
+}
+
+/* --- answers: big, whole-row links ---------------------------------------- */
+
+.wiz-choices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wiz-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 14px 12px 16px;
+  color: var(--ink);
+  background: var(--white);
+  border: var(--border) solid var(--ink);
+  border-radius: 16px;
+  box-shadow: 4px 4px 0 var(--ink);
+  text-decoration: none;
+  font-weight: 500;
+  transition:
+    transform 120ms cubic-bezier(0.2, 0.9, 0.3, 1.4),
+    box-shadow 120ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+.wiz-choice:hover,
+.wiz-choice:focus-visible {
+  color: var(--ink);
+  background: var(--paper);
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.wiz-choice--go {
+  background: var(--lime);
+}
+
+.wiz-choice--go:hover,
+.wiz-choice--go:focus-visible {
+  background: var(--lime);
+}
+
+.wiz-choice__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wiz-choice__title {
+  font-weight: 900;
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.wiz-choice__body {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+/* An arrow, so the whole row reads as "this goes somewhere". */
+.wiz-choice::after {
+  content: '';
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-top: 3px solid currentColor;
+  border-right: 3px solid currentColor;
+  rotate: 45deg;
+}
+
+/* People to ask, as chips with a cyan dot. */
+.wiz-people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wiz-people li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  border: var(--border) solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  padding: 10px 12px;
+}
+
+.wiz-people li::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--cyan);
+}
+
+/* --- the suggested address ----------------------------------------------- */
+
+.wiz-addr {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wiz-addr__value {
+  font-family: var(--mono);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.4;
+  max-width: none;
+  overflow-wrap: anywhere;
+  background: var(--yellow);
+  border: var(--border) solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 4px 4px 0 var(--ink);
+  padding: 12px 14px;
+}
+
+.wiz-facts .v {
+  font-family: var(--mono);
+  font-weight: 500;
+}
+
+.wiz-host {
+  margin-top: -6px;
+}
+
+/* "Idź dalej z <the whole address>": one long word that must not run out of
+   the card on a narrow phone. */
+.wiz-known {
+  overflow-wrap: anywhere;
+}
+
+/* --- the desk on the first page ------------------------------------------
+   The note is in the normal flow and only overlaps the desk by a negative
+   margin, so a longer question or a 200% zoom makes the note taller instead
+   of spilling out of it. */
+
+.desk {
+  padding: 14px 4px 0;
+}
+
+.desk__note {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 300px);
+  margin: 0 auto -24px;
+  padding: 26px 18px 18px;
+  background: var(--yellow);
+  border: var(--border) solid var(--ink);
+  border-radius: 6px 6px 22px 6px;
+  box-shadow: 5px 6px 0 var(--ink);
+  rotate: -3deg;
+}
+
+/* A strip of tape holding the note down. */
+.desk__tape {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  width: 88px;
+  height: 24px;
+  margin-left: -44px;
+  background: var(--white);
+  opacity: 0.85;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  rotate: 5deg;
+}
+
+.desk__q {
+  font-family: var(--sans);
+  font-size: clamp(21px, 6vw, 26px);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 0;
+  text-transform: none;
+  overflow-wrap: break-word;
+}
+
+.desk__line {
+  display: block;
+}
+
+.desk__line + .desk__line {
+  margin-top: 6px;
+}
+
+.desk__hint {
+  margin-top: 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* The desk top, with its front edge as a hard shadow and a faint grain. */
+.desk__top {
+  position: relative;
+  height: 62px;
+  margin-bottom: 10px;
+  background:
+    repeating-linear-gradient(
+      178deg,
+      transparent 0 11px,
+      rgba(17, 17, 17, 0.12) 11px 13px
+    ),
+    var(--orange);
+  border: var(--border) solid var(--ink);
+  border-radius: 14px 14px 6px 6px;
+  box-shadow: 0 9px 0 var(--ink);
+}
+
+.desk__pencil {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  width: 96px;
+  height: auto;
+  rotate: -7deg;
+}
+
+.pencil-wood {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.pencil-lead {
+  fill: var(--ink);
+}
+
+.pencil-body {
+  fill: var(--purple);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.pencil-band {
+  fill: var(--white);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.pencil-eraser {
+  fill: var(--magenta);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+/* --- the envelope on the mailbox page -------------------------------------
+   Inline SVG, drawn open: the flap is the closed triangle flipped up with
+   scaleY(-1), and it is painted before the letter so the letter stands in
+   front of it. */
+
+.env {
+  display: block;
+  width: min(100%, 220px);
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.env-back {
+  fill: var(--orange);
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.env-flap,
+.env-pocket {
+  fill: var(--yellow);
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.env-flap {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  transform: scaleY(-1);
+}
+
+/* The flat-layout switch clears every transform, which here would close the
+   flap behind the letter. Open is the resting state, so it stays open. */
+body.a11y-flat .env-flap {
+  transform: scaleY(-1) !important;
+}
+
+.env-paper {
+  fill: var(--white);
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.env-line {
+  fill: var(--ink);
+  opacity: 0.8;
+}
+
+.env-at-bg {
+  fill: var(--cyan);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.env-at {
+  font-family: var(--mono);
+  font-size: 19px;
+  font-weight: 500;
+  fill: var(--ink);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.env-spark {
+  fill: none;
+  stroke: var(--magenta);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.env-sparks {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+/* --- the stamped school ID on the finish page ----------------------------
+   Inline SVG. The stamp rests at a slant over the card's corner; the flat
+   layout setting straightens it with everything else, which reads fine. */
+
+.done-art {
+  display: block;
+  width: min(100%, 240px);
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.done-id,
+.done-stamp,
+.done-splats {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.done-id__card {
+  fill: var(--white);
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.done-id__band {
+  fill: var(--cyan);
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.done-id__mark,
+.done-id__line {
+  fill: var(--ink);
+  opacity: 0.8;
+}
+
+.done-id__photo {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.done-id__face {
+  fill: var(--purple);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.done-stamp {
+  transform: rotate(-14deg);
+}
+
+.done-stamp__disc {
+  fill: var(--lime);
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.done-stamp__rim {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+}
+
+.done-stamp__tick {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.done-splat {
+  fill: none;
+  stroke: var(--magenta);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+/* Every step done: the whole bar turns lime. */
+.wiz-steps--done span.on {
+  background: var(--lime);
+}
+
+/* --- the "Pomoc" strip on the sign-in and sign-up pages ------------------ */
+
+.help-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 14px;
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--border) dashed var(--ink);
+  border-radius: 14px;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.help-strip:hover,
+.help-strip:focus-visible {
+  color: var(--ink);
+  background: var(--yellow);
+  border-style: solid;
+}
+
+.help-strip__badge {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  font-family: var(--sans);
+  font-size: 18px;
+  font-weight: 900;
+  background: var(--cyan);
+  border: var(--border) solid var(--ink);
+  border-radius: 50%;
+}
+
+.help-strip__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.help-strip__title {
+  font-weight: 900;
+}
+
+.help-strip__body {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+/* --- disclosure: the sign-in form folded under the sign-up path --------- */
+
+.disclosure {
+  border: var(--border) solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 16px;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+}
+
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure > summary::after {
+  content: '+';
+  flex: 0 0 auto;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.disclosure[open] > summary {
+  border-bottom: var(--border) solid var(--ink);
+}
+
+.disclosure[open] > summary::after {
+  content: '\2212';
+}
+
+.disclosure__body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+
+/* Reflow at 200% zoom on a phone leaves about 120px for a heading. The guide
+   keeps display type at 28px and up, but a word that cannot fit on the line
+   is worse than a smaller one, so very narrow viewports step down. */
+@media (max-width: 300px) {
+  .wiz-card h1 {
+    font-size: 24px;
+    hyphens: auto;
+  }
+  .desk__note {
+    padding: 22px 10px 14px;
+  }
+  /* .wiz-card h1 above would win over a bare .desk__q, the note is an h1. */
+  .wiz-card .desk__q {
+    font-size: 17px;
+  }
+  .desk__pencil {
+    width: 70px;
+  }
+  /* Choices give the text more of the row, and a long word breaks rather
+     than running under the arrow. */
+  .wiz-choice {
+    gap: 8px;
+    padding: 10px 8px 10px 12px;
+  }
+  .wiz-choice__text {
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  .wiz-choice__title {
+    font-size: 15px;
+  }
+}
+
+/* --- motion, only when it is welcome ------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Every step's card slides in from the right. */
+  body:not(.a11y-motion) .wiz-card {
+    animation: wiz-card-in 420ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+
+  /* The note is thrown onto the desk, overshoots and settles at its tilt. */
+  body:not(.a11y-motion) .desk__top {
+    animation: wiz-rise 460ms ease-out 80ms backwards;
+  }
+  body:not(.a11y-motion) .desk__note {
+    animation: wiz-note-slide 900ms cubic-bezier(0.25, 0.9, 0.3, 1.1) 260ms backwards;
+  }
+  body:not(.a11y-motion) .desk__tape {
+    animation: wiz-pop 300ms cubic-bezier(0.2, 0.9, 0.3, 1.4) 1080ms backwards;
+  }
+
+  /* Then the answers come up, one after another. */
+  body:not(.a11y-motion) .desk ~ .wiz-choices > li {
+    animation: wiz-rise 420ms cubic-bezier(0.2, 0.8, 0.3, 1.2) backwards;
+  }
+  body:not(.a11y-motion) .desk ~ .wiz-choices > li:nth-child(1) {
+    animation-delay: 950ms;
+  }
+  body:not(.a11y-motion) .desk ~ .wiz-choices > li:nth-child(2) {
+    animation-delay: 1050ms;
+  }
+  body:not(.a11y-motion) .desk ~ .wiz-choices > li:nth-child(3) {
+    animation-delay: 1150ms;
+  }
+
+  /* The suggested address lands like a stamp. */
+  body:not(.a11y-motion) .wiz-addr__value {
+    animation: wiz-stamp 520ms cubic-bezier(0.2, 0.9, 0.3, 1.3) 320ms backwards;
+  }
+
+  /* The envelope: the flap opens, then the letter rises out of it. */
+  body:not(.a11y-motion) .env-flap {
+    animation: wiz-flap-open 520ms ease-in-out 450ms backwards;
+  }
+  body:not(.a11y-motion) .env-letter {
+    animation: wiz-letter-rise 760ms cubic-bezier(0.2, 0.9, 0.3, 1.25) 940ms backwards;
+  }
+  body:not(.a11y-motion) .env-sparks {
+    animation: wiz-pop 360ms cubic-bezier(0.2, 0.9, 0.3, 1.4) 1560ms backwards;
+  }
+
+  /* The current step in the bar pulses a few times, then stops. */
+  body:not(.a11y-motion) .steps span.now {
+    animation: wiz-pulse 1200ms ease-in-out 500ms 3;
+  }
+
+  /* The finish page: the ID card rises, the stamp comes down on its corner,
+     the card dips under the blow and ink flecks fly out. */
+  body:not(.a11y-motion) .done-id {
+    animation:
+      wiz-rise 460ms ease-out 120ms backwards,
+      wiz-thump 280ms ease-out 1080ms;
+  }
+  body:not(.a11y-motion) .done-stamp {
+    animation: wiz-stamp-drop 460ms cubic-bezier(0.5, 0, 0.75, 0.6) 640ms backwards;
+  }
+  body:not(.a11y-motion) .done-splats {
+    animation: wiz-splat 320ms cubic-bezier(0.2, 0.9, 0.3, 1.4) 1080ms backwards;
+  }
+}
+
+@keyframes wiz-card-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes wiz-note-slide {
+  0% {
+    opacity: 0;
+    transform: translate(-125%, -40px) rotate(-16deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(5%, 4px) rotate(4deg);
+  }
+  78% {
+    transform: translate(-1.5%, 0) rotate(-1.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes wiz-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes wiz-pop {
+  from {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes wiz-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.18) rotate(-3deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.97) rotate(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes wiz-flap-open {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(-1);
+  }
+}
+
+/* Hidden inside the envelope while the flap opens, then out. */
+@keyframes wiz-letter-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(66px);
+  }
+  1% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Held high and tilted, then brought down hard; ends on the resting slant. */
+@keyframes wiz-stamp-drop {
+  0% {
+    opacity: 0;
+    transform: translate(26px, -70px) scale(1.9) rotate(-38deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  88% {
+    transform: scale(0.94) rotate(-15deg);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-14deg);
+  }
+}
+
+@keyframes wiz-thump {
+  0%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: translateY(4px) scale(0.985);
+  }
+}
+
+@keyframes wiz-splat {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes wiz-pulse {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: scaleY(1.5);
+  }
+}
+
+/* An address from partials/address.ejs. Each half is an atomic box, so the
+   line breaks at the "@" before it breaks inside either half. A half wider
+   than the line (the school domain on a 320px phone, a long double-barrelled
+   surname) wraps inside its box, at a dot where the partial put a <wbr>, and
+   anywhere as a last resort, instead of running out of the card. */
+.addr__part {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: break-word;
 }

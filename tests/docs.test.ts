@@ -11,6 +11,7 @@ import {
   type DocsBlock,
   type DocsPage,
 } from '../src/lib/docs.js';
+import { MINUTE, REGISTRATION_SEND_IP_RULES } from '../src/lib/ratelimit.js';
 import { startTestServer, type TestServer } from './helpers/server.js';
 
 const shape = (page: DocsPage): string[] =>
@@ -31,12 +32,33 @@ describe('the docs content', () => {
     expect(shape(DOCS.en)).toEqual(shape(DOCS.pl));
   });
 
+  it('states every send limit in the limits table, the per-IP minute included', () => {
+    // The school's whole NAT shares the IP rules, so an app author debugging
+    // a 429 needs both of them, not just the hourly one.
+    for (const rule of REGISTRATION_SEND_IP_RULES) {
+      const perMinute = rule.windowMs === MINUTE;
+      expect(JSON.stringify(DOCS.pl)).toContain(`${rule.limit} ${perMinute ? 'na minutę' : 'na godzinę'}`);
+      expect(JSON.stringify(DOCS.en)).toContain(`${rule.limit} ${perMinute ? 'a minute' : 'an hour'}`);
+    }
+  });
+
   it('ships every sample it refers to, and none it does not', () => {
     for (const name of SAMPLE_NAMES) {
       expect(sampleCode(name, 'https://gorkaapi.pl').length, name).toBeGreaterThan(20);
     }
     const used = new Set(JSON.stringify(DOCS).match(/"sample":"[^"]+"/g));
     expect(used.size).toBe(SAMPLE_NAMES.length);
+  });
+
+  it('ships no client id or secret that looks real', () => {
+    // The samples are public on /docs and in the repo. A value with the exact
+    // shape the server mints reads as a live credential to secret scanners and
+    // teaches students to paste real secrets into examples.
+    for (const name of SAMPLE_NAMES) {
+      const code = sampleCode(name, 'https://gorkaapi.pl');
+      expect(code, name).not.toMatch(/app_[0-9a-f]{24}/);
+      expect(code, name).not.toMatch(/(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{40,}(?![A-Za-z0-9_-])/);
+    }
   });
 
   it('fills in the issuer everywhere, in prose and in code', () => {
@@ -68,6 +90,22 @@ describe('the docs content', () => {
     // The React example is the one most likely to be "simplified" into a
     // front-end token exchange. It must keep talking to its own backend.
     expect(sampleCode('react-app.jsx', 'x')).not.toMatch(/token_endpoint|client_secret|CLIENT_SECRET/);
+  });
+});
+
+describe('the AI section', () => {
+  it('gives every language a prompt that names the skill and keeps the secret out of the chat', () => {
+    for (const lang of ['pl', 'en'] as const) {
+      const section = docsPage(lang, 'https://gorkaapi.pl').sections.find((s) => s.id === 'ai');
+      const prompt = section?.blocks.find((block) => block.kind === 'prompt');
+      expect(prompt?.kind, lang).toBe('prompt');
+      if (prompt?.kind !== 'prompt') continue;
+      expect(prompt.text).toContain('https://gorkaapi.pl/brand/gorkaapi/SKILL.md');
+      expect(prompt.text).toContain('https://gorkaapi.pl/dev/apps');
+      expect(prompt.text).toContain('client_secret');
+      // The user's own preference for this project: no em dashes in copy.
+      expect(JSON.stringify(section)).not.toContain('\u2014');
+    }
   });
 });
 
@@ -114,7 +152,7 @@ describe('GET /docs', () => {
 
       // Exactly one checked radio per tab group, so each group opens on a panel.
       const groups = new Set([...html.matchAll(/name="(tabs-[^"]+)"/g)].map((m) => m[1]));
-      expect(groups.size).toBe(3);
+      expect(groups.size).toBe(4);
       expect((html.match(/\schecked\s*\/>/g) ?? []).length).toBe(groups.size);
 
       // Every id on the page is unique, or the labels would switch the wrong tab.
@@ -125,6 +163,14 @@ describe('GET /docs', () => {
       expect(html).toContain('href="/brand/gorka-button.css?v=');
       expect(html).toContain('class="gorka-btn gorka-btn--lime"');
       expect(html).toContain('href="/brand/gorkaapi-button.zip" download');
+
+      // The AI section: a prompt that sends the agent to this server's skill,
+      // selectable in one click, and the skill itself to download.
+      expect(html).toContain('id="ai"');
+      expect(html).toContain('class="docs__file docs__prompt"');
+      expect(html).toContain(`${server.url}/brand/gorkaapi/SKILL.md`);
+      expect(html).toContain('href="/brand/gorkaapi.zip" download');
+      expect(html).toContain('href="#ai"');
 
       // Every in-page link lands somewhere: sidebar, tiles, language buttons.
       for (const [, target] of html.matchAll(/href="#([^"]+)"/g)) {
