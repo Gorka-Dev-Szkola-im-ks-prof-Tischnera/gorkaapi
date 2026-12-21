@@ -10,7 +10,7 @@ import session from 'express-session';
 const ISSUER = '{{ISSUER}}';
 const CLIENT_ID = process.env.GORKA_CLIENT_ID;
 const CLIENT_SECRET = process.env.GORKA_CLIENT_SECRET;
-// Register this exact URI. In production: https://yourapp.pl/api/auth/callback
+// Register this exact URI. In production: https://your-app.example/api/auth/callback
 const REDIRECT_URI = process.env.REDIRECT_URI ?? 'http://localhost:5173/api/auth/callback';
 
 const oidc = await fetch(`${ISSUER}/.well-known/openid-configuration`).then((r) => r.json());

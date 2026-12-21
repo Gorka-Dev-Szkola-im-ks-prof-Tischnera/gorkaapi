@@ -1,0 +1,20 @@
+<%#
+  Opens a /pomoc page: the back link, the card and its progress bar. Close it
+  with partials/help-close. Locals: progress, backHref (null on the first
+  page), tone (card head colour, cyan unless said otherwise).
+
+  .wiz-card is what slides in between steps. The animation is declared only
+  under prefers-reduced-motion: no-preference and without the "less motion"
+  setting, so with either one the card is simply there.
+%>
+<div class="wiz">
+  <% if (locals.backHref) { %>
+    <a class="wiz-back" href="<%= backHref %>"><%= t('help.back') %></a>
+  <% } %>
+  <div class="card wiz-card">
+    <div class="card__head card__head--<%= locals.tone || 'cyan' %>">
+      <span class="dots"><span></span><span></span><span></span></span>
+      <span class="kicker"><%= t('help.headKicker') %></span>
+    </div>
+    <div class="card__body">
+      <%- include('help-progress', { progress: progress }) %>

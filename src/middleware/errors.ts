@@ -28,7 +28,26 @@ export const notFoundHandler: RequestHandler = (req, res) => {
   res.status(404).json({ error: 'not_found', message: 'Not found' });
 };
 
-/** Shapes every failure into `{ error, message }` and keeps stacks off the wire. */
+/**
+ * The one place a failure becomes a response. Route code throws; this decides
+ * what the caller sees, in this order:
+ *
+ *   ZodError        400 JSON { error: 'invalid_request', details: [...] }.
+ *                   Routes that serve forms catch their own validation
+ *                   errors first and re-render the form instead.
+ *   HttpError       its own status and code (src/lib/http.ts). A browser gets
+ *                   the error page with the message translated by errorText();
+ *                   a JSON caller gets { error, message, details? } in English.
+ *                   429 also sets Retry-After.
+ *   oidc-provider   any 4xx error object it raises (status + OAuth error code).
+ *                   SessionNotFound and InvalidRequest mean the interaction
+ *                   expired or was already used (a double click, a stale tab),
+ *                   so a browser is told that instead of a raw error code.
+ *   anything else   500, generic message, full error in the log only.
+ *
+ * Logging: 4xx is logged at warn with just the code and status, 5xx at error
+ * with the error object. Stacks never reach the response.
+ */
 export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   const log = req.log ?? logger;
 

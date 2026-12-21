@@ -1,6 +1,7 @@
 import { ZodError } from 'zod';
 import { HttpError } from './http.js';
 import type { Translator } from './i18n.js';
+import { logger } from '../logger.js';
 
 /**
  * Turns an error into something a student can read in their own language.
@@ -11,14 +12,38 @@ import type { Translator } from './i18n.js';
 export const errorText = (t: Translator, err: unknown): string => {
   if (err instanceof HttpError) {
     const key = `error.${err.code}`;
-    const params = (err.details ?? {}) as Record<string, string | number>;
+    const details = (err.details ?? {}) as Record<string, unknown>;
+    const params: Record<string, string | number> = {};
+    for (const [name, value] of Object.entries(details)) {
+      if (typeof value === 'string' || typeof value === 'number') params[name] = value;
+    }
+    // A wait in seconds reads badly as "spróbuj za 3417 s", so every message
+    // that wants it gets it as {wait}, already rounded to something human.
+    if (typeof details.retryAfterSeconds === 'number') params.wait = waitText(details.retryAfterSeconds);
+
+    // A more specific line first when the error says which case it is, such
+    // as a send limit hit by one address rather than by the whole school.
+    if (typeof details.reason === 'string') {
+      const specificKey = `${key}.${details.reason}`;
+      const specific = t(specificKey, params);
+      if (specific !== specificKey) return specific;
+    }
+
     const text = t(key, params);
     // translate() echoes the key back when there is no entry for it.
     if (text !== key) return text;
     return err.message;
   }
 
-  if (err instanceof ZodError) return t('error.generic');
-  if (err instanceof Error) return err.message;
+  // Anything else is an internal failure (Prisma, Resend, a bug). Its message
+  // can carry database hostnames, table names and source locations, so it is
+  // logged for us and the student gets the generic line instead.
+  if (!(err instanceof ZodError)) logger.error({ err }, 'unexpected error on a form page');
   return t('error.generic');
+};
+
+/** "45 s" under a minute, whole minutes rounded up after that. */
+export const waitText = (seconds: number): string => {
+  const whole = Math.max(1, Math.ceil(seconds));
+  return whole < 60 ? `${whole} s` : `${Math.ceil(whole / 60)} min`;
 };

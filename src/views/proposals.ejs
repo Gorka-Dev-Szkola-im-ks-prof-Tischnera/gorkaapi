@@ -1,0 +1,67 @@
+<%# The list of active proposals at /propozycje. The data is PROPOSALS in   %>
+<%# src/routes/proposals.ts; covers are page one of each PDF. Polish only:   %>
+<%# the proposals themselves are written for the school in Polish. Each card %>
+<%# says why the proposal was made and who is behind it (role and name).    %>
+<%- include('partials/head', {
+  title: 'Propozycje',
+  description: 'Propozycje projektów Górka API dla szkoły: PDF-y do przeczytania i podglądy.',
+  wide: true,
+}) %>
+
+<div class="card">
+  <div class="card__head card__head--yellow">
+    <span class="dots"><span></span><span></span><span></span></span>
+    <span class="kicker">Górka API · propozycje</span>
+  </div>
+  <div class="card__body">
+    <h1>Propozycje</h1>
+    <p class="hint">Pomysły dla szkoły, Dyrekcji i Samorządu, przygotowane przez uczniów. Każdą można otworzyć jako PDF i przesłać dalej.</p>
+  </div>
+</div>
+
+<% if (proposals.length === 0) { %>
+  <p class="alert alert--info">Na razie nie ma aktywnych propozycji.</p>
+<% } %>
+
+<ul class="proposals">
+  <% proposals.forEach(function (p, index) { %>
+    <li class="card proposal">
+      <div class="card__head <%= ['card__head--cyan', 'card__head--purple', 'card__head--lime'][index % 3] %>">
+        <span class="dots"><span></span><span></span><span></span></span>
+        <span class="kicker"><%= p.slug.replace('propozycja', 'Propozycja ') %> · <%= p.audience %></span>
+      </div>
+      <a class="proposal__cover" href="/<%= p.slug %>" tabindex="-1" aria-hidden="true">
+        <img src="/propozycje/okladki/<%= p.slug %>.jpg?v=<%= assetVersion %>" alt="" width="640" height="906" loading="lazy" decoding="async" />
+      </a>
+      <div class="card__body">
+        <div class="chip-row">
+          <span class="chip chip--lime">Aktywna</span>
+          <span class="chip"><%= p.date %></span>
+        </div>
+        <h2><%= p.title %></h2>
+        <p class="hint"><%= p.summary %></p>
+        <div class="proposal__about">
+          <p class="kicker">Dlaczego powstała</p>
+          <p class="hint"><%= p.why %></p>
+        </div>
+        <div class="proposal__about">
+          <p class="kicker">Kto</p>
+          <ul class="facts">
+            <% p.people.forEach(function (person) { %>
+              <li><span class="k"><%= person.role %></span><span class="v"><%= person.who %></span></li>
+            <% }); %>
+          </ul>
+        </div>
+        <div class="btn-row">
+          <a class="btn-secondary" href="/<%= p.slug %>">Otwórz PDF</a>
+          <% if (p.preview) { %>
+            <a class="btn-secondary" href="<%= p.preview.href %>"><%= p.preview.label %></a>
+          <% } %>
+        </div>
+        <p class="mono proposal__url"><%= issuerHost %>/<%= p.slug %></p>
+      </div>
+    </li>
+  <% }); %>
+</ul>
+
+<%- include('partials/foot') %>

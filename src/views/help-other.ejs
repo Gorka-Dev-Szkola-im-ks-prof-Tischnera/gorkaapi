@@ -1,0 +1,44 @@
+<%# /pomoc/inny-adres: "Masz innego?", the four ways off the usual path. %>
+<%- include('partials/head', { title: t('help.other.title') }) %>
+<%- include('partials/help-open', { tone: 'yellow' }) %>
+
+<h1><%= t('help.other.title') %></h1>
+<p><%= t('help.other.body') %></p>
+
+<ul class="wiz-choices">
+  <li>
+    <a class="wiz-choice" href="<%= links.unknown %>">
+      <span class="wiz-choice__text">
+        <span class="wiz-choice__title"><%= t('help.other.unknown') %></span>
+        <span class="wiz-choice__body"><%= t('help.other.unknownBody') %></span>
+      </span>
+    </a>
+  </li>
+  <li>
+    <a class="wiz-choice" href="<%= links.otherSchool %>">
+      <span class="wiz-choice__text">
+        <span class="wiz-choice__title"><%= t('help.other.school') %></span>
+        <span class="wiz-choice__body"><%= t('help.other.schoolBody') %></span>
+      </span>
+    </a>
+  </li>
+  <li>
+    <a class="wiz-choice" href="<%= links.private %>">
+      <span class="wiz-choice__text">
+        <span class="wiz-choice__title"><%= t('help.other.private') %></span>
+        <span class="wiz-choice__body"><%= t('help.other.privateBody') %></span>
+      </span>
+    </a>
+  </li>
+  <li>
+    <a class="wiz-choice" href="<%= links.passwordFromOther %>">
+      <span class="wiz-choice__text">
+        <span class="wiz-choice__title"><%= t('help.other.password') %></span>
+        <span class="wiz-choice__body"><%= t('help.other.passwordBody') %></span>
+      </span>
+    </a>
+  </li>
+</ul>
+
+<%- include('partials/help-close') %>
+<%- include('partials/foot') %>

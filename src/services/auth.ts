@@ -4,12 +4,17 @@ import { env } from '../config.js';
 import { prisma } from '../db.js';
 import { normaliseEmail } from '../lib/email.js';
 import { HttpError, badRequest, tooManyRequests, unauthorized } from '../lib/http.js';
+import type { Lang } from '../lib/i18n.js';
 import { mailer, passwordResetEmail } from '../lib/mailer.js';
 import { checkPasswordStrength, hashPassword, verifyPassword } from '../lib/password.js';
 import {
+  LOGIN_ACCOUNT_FAIL_RULES,
+  LOGIN_IP_RULES,
   LOGIN_RULES,
-  REGISTRATION_SEND_RULES,
   consumeRateLimit,
+  consumeRateLimits,
+  consumeSendLimits,
+  peekRateLimit,
   rateLimitMessage,
 } from '../lib/ratelimit.js';
 import { revokeOidcForAccount } from '../oidc/adapter.js';
@@ -32,17 +37,40 @@ export const authenticate = async (
   now: number = Date.now(),
 ): Promise<Student> => {
   const identifier = input.identifier.trim().toLowerCase();
+  const email = identifier.includes('@') ? normaliseEmail(identifier) : null;
+  // Key on the normalised address so "+tag" variants share one bucket.
+  const account = email ?? identifier;
 
-  const limit = await consumeRateLimit('login', [identifier, input.ip], LOGIN_RULES, now);
+  // Every attempt is charged to the (account, IP) pair and to the IP. The pair
+  // is the brute-force brake and only ever shuts out the device doing the
+  // guessing; the IP ceiling is high because the school shares one address.
+  const limit = await consumeRateLimits(
+    'login',
+    [
+      { keys: [`${account}|${input.ip}`], rules: LOGIN_RULES },
+      { keys: [input.ip], rules: LOGIN_IP_RULES, suffix: 'ip' },
+    ],
+    now,
+  );
   if (!limit.allowed) throw tooManyRequests(rateLimitMessage(limit.rule), limit.retryAfterSeconds);
 
-  const email = identifier.includes('@') ? normaliseEmail(identifier) : null;
+  // The account-wide bucket counts failures only and is just read here, so
+  // someone typing a classmate's username cannot lock the real owner out by
+  // spending it; it still stops a guesser who spreads over many IPs.
+  const accountLimit = await peekRateLimit('login:fail', [account], LOGIN_ACCOUNT_FAIL_RULES, now);
+  if (!accountLimit.allowed) {
+    throw tooManyRequests(rateLimitMessage(accountLimit.rule), accountLimit.retryAfterSeconds);
+  }
+
   const student = await prisma.student.findFirst({
     where: email ? { email } : { username: identifier },
   });
 
   const ok = await verifyPassword(student?.passwordHash ?? DUMMY_HASH, input.password);
-  if (!student || !ok) throw unauthorized('Wrong username or password.');
+  if (!student || !ok) {
+    await consumeRateLimit('login:fail', [account], LOGIN_ACCOUNT_FAIL_RULES, now);
+    throw unauthorized('Wrong username or password.');
+  }
   if (!student.emailVerifiedAt) {
     throw new HttpError(403, 'email_not_verified', 'Verify your school email address first.');
   }
@@ -62,20 +90,19 @@ const hashToken = (token: string): string => createHash('sha256').update(token).
  * domains are public policy rather than a secret.
  */
 export const requestPasswordReset = async (
-  input: { emailInput: string; ip: string },
+  input: { emailInput: string; ip: string; lang?: Lang },
   now: number = Date.now(),
 ): Promise<void> => {
   // Completes the address first when the school has one domain, so the form
   // can go on asking for just the part before "@", then applies the allowlist.
   const email = resolveSchoolEmail(input.emailInput);
 
-  const limit = await consumeRateLimit(
-    'password:reset',
-    [email, input.ip],
-    REGISTRATION_SEND_RULES,
-    now,
-  );
-  if (!limit.allowed) throw tooManyRequests(rateLimitMessage(limit.rule), limit.retryAfterSeconds);
+  // Strict per address, looser per IP: the school sits behind one NAT
+  // address. The IP pays only for requests the address limit let through.
+  const limit = await consumeSendLimits('password:reset', email, input.ip, now);
+  if (!limit.allowed) {
+    throw tooManyRequests(rateLimitMessage(limit.rule, limit.label), limit.retryAfterSeconds, limit.label);
+  }
 
   const student = await prisma.student.findUnique({ where: { email } });
   if (!student) return;
@@ -98,7 +125,10 @@ export const requestPasswordReset = async (
 
   // The token travels in the link and is never stored: only its SHA-256 is.
   const url = `${env().ISSUER_URL}/reset-password?token=${encodeURIComponent(token)}`;
-  await mailer().send({ to: student.email, ...passwordResetEmail(url) });
+  await mailer().send({
+    to: student.email,
+    ...passwordResetEmail(url, { to: student.email, ttlMs: RESET_TTL_MS, lang: input.lang }),
+  });
 };
 
 /** Consumes the reset token and sets the new password. */
@@ -131,11 +161,17 @@ export const completePasswordReset = async (
   // The timestamp is what the cookie, the sessions and the tokens are checked
   // against when used; deleting the rows as well makes it immediate. Apps get
   // the student back after one fresh sign-in.
-  const [, , student] = await prisma.$transaction([
-    prisma.passwordReset.update({
-      where: { id: record.id },
-      data: { consumedAt: new Date(now) },
-    }),
+  // Claim the link with one conditional write before anything changes, so two
+  // submits racing each other cannot both get past the consumedAt check above.
+  const claimed = await prisma.passwordReset.updateMany({
+    where: { id: record.id, consumedAt: null },
+    data: { consumedAt: new Date(now) },
+  });
+  if (claimed.count !== 1) {
+    throw badRequest('invalid_reset_token', 'That reset link is no longer valid. Ask for a new one.');
+  }
+
+  const [, student] = await prisma.$transaction([
     // Changing the password retires every other link for that student, so an
     // older mail still in the inbox cannot undo the change a minute later.
     prisma.passwordReset.updateMany({

@@ -1,6 +1,13 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-/** Thrown by route code to produce a specific status without a stack trace. */
+/**
+ * Thrown by route and service code to produce a specific status without a
+ * stack trace. `code` is the stable machine-readable name a JSON caller sees
+ * as `error` (and the key errorText() in src/lib/error-text.ts translates for
+ * the HTML pages); `message` is the English text for JSON callers; `details`
+ * is optional extra JSON, such as attempts left or retryAfterSeconds.
+ * src/middleware/errors.ts turns it into the response.
+ */
 export class HttpError extends Error {
   constructor(
     readonly status: number,
@@ -25,8 +32,13 @@ export const forbidden = (message = 'Not allowed'): HttpError =>
 export const notFound = (message = 'Not found'): HttpError =>
   new HttpError(404, 'not_found', message);
 
-export const tooManyRequests = (message: string, retryAfterSeconds: number): HttpError =>
-  new HttpError(429, 'too_many_requests', message, { retryAfterSeconds });
+/**
+ * `reason` says which limit it was ('email', 'ip') when that changes what the
+ * student should do about it. errorText() looks for `error.too_many_requests.<reason>`
+ * before the generic line.
+ */
+export const tooManyRequests = (message: string, retryAfterSeconds: number, reason?: string): HttpError =>
+  new HttpError(429, 'too_many_requests', message, { retryAfterSeconds, ...(reason ? { reason } : {}) });
 
 /**
  * Express 5 forwards rejected promises to the error handler on its own, but
@@ -38,5 +50,10 @@ export const asyncHandler =
     void Promise.resolve(handler(req, res, next)).catch(next);
   };
 
-/** The caller's IP, honouring `trust proxy`; never empty. */
+/**
+ * The caller's IP, honouring `trust proxy`; never empty. Behind Railway
+ * (TRUST_PROXY=1) this is the address the proxy saw, taken from
+ * X-Forwarded-For. With TRUST_PROXY=0 behind a proxy, every caller would look
+ * like the proxy and share one rate-limit bucket. Rate limits key on this.
+ */
 export const clientIp = (req: Request): string => req.ip ?? req.socket.remoteAddress ?? 'unknown';

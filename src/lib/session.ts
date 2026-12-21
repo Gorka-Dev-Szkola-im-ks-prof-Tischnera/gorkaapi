@@ -6,7 +6,7 @@ import { unauthorized } from './http.js';
 import { signToken, verifyToken } from './tokens.js';
 
 export const SESSION_COOKIE = 'gorka_sid';
-export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
 /**
  * `auth` is when the password behind this sign-in was typed, in epoch ms. It

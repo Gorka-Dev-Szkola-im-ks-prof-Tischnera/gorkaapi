@@ -1,13 +1,35 @@
 node_modules/
 dist/
 coverage/
-.env
-.env.test
-.env.local
-.env.*.local
 *.log
-jwks.json
 .DS_Store
-jwks.production.json
 .railway/
+
+# Secrets. Every .env variant except the documented examples, every signing
+# key file, and the cookie jars the README and /docs curl samples write (they
+# hold a live login session).
+.env*
+!.env.example
+!.env.test.example
+jwks*.json
+*.pem
+*.key
+cookies.txt
+jar.txt
+
+# Editors and local tool output.
+.vscode/
+.idea/
+*.swp
+test-results/
+playwright-report/
+
+# Database dumps. Migrations (prisma/migrations/**/*.sql) stay tracked.
+*.sql.gz
+*.dump
+*.db
+*.sqlite
+*.sqlite3
+
+# Blender's automatic backups.
 *.blend1

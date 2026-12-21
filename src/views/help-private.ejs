@@ -1,0 +1,22 @@
+<%# /pomoc/prywatny: why a private address is not enough, and what to do instead. %>
+<%- include('partials/head', { title: t('help.private.title') }) %>
+<%- include('partials/help-open', { tone: 'yellow' }) %>
+
+<img class="object object--sm" src="/img/gorka_obj_07.png" alt="" width="140" height="133" />
+<h1><%= t('help.private.title') %></h1>
+<p><%= t('help.private.body') %></p>
+
+<p class="alert alert--info"><%= t('help.private.otherApp') %></p>
+
+<p>
+  <%= t('help.private.ticketLead') %>
+  <a href="<%= links.ticket %>" target="_blank" rel="noopener noreferrer"><%= t('help.private.ticket') %><span class="vh"> <%= t('help.newTab') %></span></a>
+</p>
+<%# The link carries no address: whoever wants a private mailbox may not read
+    the school one, so the reply goes where they say in the form. %>
+<p class="hint"><%= t('help.private.replyTo') %></p>
+
+<a class="btn" href="<%= links.name %>"><%= t('help.private.useSchool') %></a>
+
+<%- include('partials/help-close') %>
+<%- include('partials/foot') %>

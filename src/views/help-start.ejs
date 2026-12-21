@@ -1,0 +1,62 @@
+<%#
+  /pomoc, step 1: the note on the desk. The question is the page's h1 and it
+  is written on the note, which slides onto the desk when the page opens
+  (CSS only, and only when motion is welcome). The three answers are plain
+  links to the next pages.
+%>
+<%- include('partials/head', { title: t('help.start.title') }) %>
+<%- include('partials/help-open', { tone: 'yellow' }) %>
+
+<div class="desk">
+  <div class="desk__note">
+    <span class="desk__tape" aria-hidden="true"></span>
+    <h1 class="desk__q">
+      <span class="desk__line"><%= t('help.start.question1') %></span>
+      <span class="desk__line"><%= t('help.start.question2') %></span>
+    </h1>
+    <p class="desk__hint"><%= t('help.start.noteHint') %></p>
+  </div>
+  <div class="desk__top" aria-hidden="true">
+    <svg class="desk__pencil" viewBox="0 0 132 26" width="132" height="26" focusable="false">
+      <path class="pencil-wood" d="M10 13 L28 3 V23 Z" />
+      <path class="pencil-lead" d="M10 13 L16 9.7 V16.3 Z" />
+      <rect class="pencil-body" x="28" y="3" width="76" height="20" />
+      <rect class="pencil-band" x="104" y="3" width="10" height="20" />
+      <rect class="pencil-eraser" x="114" y="3" width="15" height="20" rx="5" />
+    </svg>
+  </div>
+</div>
+
+<p><%= t('help.start.lede') %></p>
+
+<ul class="wiz-choices" aria-label="<%= t('help.start.choices') %>">
+  <li>
+    <a class="wiz-choice wiz-choice--go" href="<%= links.name %>">
+      <span class="wiz-choice__text">
+        <span class="wiz-choice__title"><%= t('help.start.yes') %></span>
+        <span class="wiz-choice__body"><%= t('help.start.yesBody') %></span>
+      </span>
+    </a>
+  </li>
+  <li>
+    <a class="wiz-choice" href="<%= links.name %>">
+      <span class="wiz-choice__text">
+        <span class="wiz-choice__title"><%= t('help.start.unknown') %></span>
+        <span class="wiz-choice__body"><%= t('help.start.unknownBody') %></span>
+      </span>
+    </a>
+  </li>
+  <li>
+    <a class="wiz-choice" href="<%= links.passwordFromStart %>">
+      <span class="wiz-choice__text">
+        <span class="wiz-choice__title"><%= t('help.start.password') %></span>
+        <span class="wiz-choice__body"><%= t('help.start.passwordBody') %></span>
+      </span>
+    </a>
+  </li>
+</ul>
+
+<p class="hint"><%= t('help.haveAccount') %> <a href="<%= links.signIn %>"><%= t('help.signIn') %></a></p>
+
+<%- include('partials/help-close') %>
+<%- include('partials/foot') %>

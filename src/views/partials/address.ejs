@@ -1,0 +1,10 @@
+<%#
+  An address that breaks at the "@" first. Each half is its own box (.addr__part
+  in style.css): it stays whole on one line when it fits, and only a half
+  wider than the line breaks inside itself, at a dot where it can. That keeps
+  "@lo2rabka.nowotarski.edu.pl" in its box on a 320px phone and a long
+  double-barrelled surname in its box at any width. Local: address.
+%>
+<% const value = String(address); const at = value.lastIndexOf('@'); %>
+<% const pieces = (half) => half.split(/(?=\.)/); %>
+<% if (at > 0) { %><span class="addr__part addr__local"><% pieces(value.slice(0, at)).forEach((piece, i) => { %><% if (i > 0) { %><wbr /><% } %><%= piece %><% }) %></span><wbr /><span class="addr__part addr__domain"><% pieces(value.slice(at)).forEach((piece, i) => { %><% if (i > 0) { %><wbr /><% } %><%= piece %><% }) %></span><% } else { %><%= value %><% } %>

@@ -1,0 +1,19 @@
+<%#
+  The wizard's progress: a bar of segments for the eye, and the same thing in
+  words ("krok 3 z 7 · twój adres") for everyone, screen readers included,
+  which is why the bar itself is aria-hidden. Local: progress, from
+  progress() in src/lib/wizard.ts, or finished() for the page after the last
+  step, whose step is past the total: every segment done, and the words say
+  so instead of "krok 8 z 7".
+%>
+<% const done = progress.step > progress.total; %>
+<div class="wiz-progress">
+  <div class="steps wiz-steps<%= done ? ' wiz-steps--done' : '' %>" aria-hidden="true">
+    <% for (let i = 1; i <= progress.total; i += 1) { %><span class="<%= i < progress.step ? 'on' : i === progress.step ? 'now' : '' %>"></span><% } %>
+  </div>
+  <% if (done) { %>
+    <p class="kicker"><%= t(progress.label) %></p>
+  <% } else { %>
+    <p class="kicker"><%= t('help.stepOf', { n: progress.step, total: progress.total }) %> &middot; <%= t(progress.label) %></p>
+  <% } %>
+</div>

@@ -2,13 +2,14 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '../src/db.js';
 import { CODE_TTL_MS, MAX_ATTEMPTS } from '../src/lib/codes.js';
 import { HttpError } from '../src/lib/http.js';
-import { HOUR, MINUTE } from '../src/lib/ratelimit.js';
+import { HOUR, MINUTE, REGISTRATION_SEND_IP_RULES, type Rule } from '../src/lib/ratelimit.js';
 import {
   checkVerificationCode,
   completeRegistration,
   sendVerificationCode,
 } from '../src/services/registration.js';
 import { resetDatabase } from './helpers/db.js';
+import { createStudent } from './helpers/fixtures.js';
 import { captureMail, codeFrom, restoreMail, type Outbox } from './helpers/mail.js';
 
 const EMAIL = 'jan.kowalski@school.pl';
@@ -19,6 +20,19 @@ let outbox: Outbox;
 /** Distinct clocks per test keep the fixed-window buckets from colliding. */
 let clock = Date.parse('2026-01-01T09:00:00.000Z');
 const tick = (): number => (clock += 7 * HOUR);
+
+const hourlyIpRule = (): Rule => REGISTRATION_SEND_IP_RULES.find((rule) => rule.windowMs === HOUR)!;
+
+/**
+ * Puts `count` sends on an IP's hourly send bucket directly, rather than
+ * making hundreds of real sends to get there.
+ */
+const fillBucket = async (ip: string, count: number, now: number): Promise<void> => {
+  const windowEnds = new Date((Math.floor(now / HOUR) + 1) * HOUR);
+  await prisma.rateLimitHit.create({
+    data: { bucketKey: `register:send:${HOUR}:${ip}`, windowEnds, count },
+  });
+};
 
 const expectHttpError = async (
   promise: Promise<unknown>,
@@ -149,6 +163,31 @@ describe('attempt burning', () => {
     );
   });
 
+  it('counts every wrong guess even when they arrive at the same time', async () => {
+    const now = tick();
+    await sendVerificationCode({ emailInput: EMAIL, ip: IP }, now);
+    const code = codeFrom(outbox[0]!);
+    const wrong = code === '000000' ? '111111' : '000000';
+
+    // Fired together, these all read the record before any of them writes.
+    // A read-then-write counter left attempts at 1 and the code alive.
+    await Promise.all(
+      Array.from({ length: MAX_ATTEMPTS + 2 }, (_, i) =>
+        checkVerificationCode({ emailInput: EMAIL, code: wrong, ip: IP }, now + i).catch(() => undefined),
+      ),
+    );
+
+    const stored = await prisma.verificationCode.findFirstOrThrow({ where: { email: EMAIL } });
+    expect(stored.attempts).toBeGreaterThanOrEqual(MAX_ATTEMPTS);
+    expect(stored.consumedAt).not.toBeNull();
+
+    const err = await checkVerificationCode({ emailInput: EMAIL, code, ip: IP }, now + 20).then(
+      () => null,
+      (e: unknown) => e as HttpError,
+    );
+    expect(err?.status).toBe(400);
+  });
+
   it('refuses to reuse a code that already worked', async () => {
     const now = tick();
     await sendVerificationCode({ emailInput: EMAIL, ip: IP }, now);
@@ -176,16 +215,97 @@ describe('rate limits', () => {
     expect(err.message).toContain('per minute');
   });
 
-  it('allows one send per minute, keyed on the IP', async () => {
+  it('lets a whole class sign up from the one school IP in the same minute', async () => {
+    // The school reaches us through one NAT address, so the per-IP limit has
+    // to be far looser than the per-address one.
     const now = tick();
-    await sendVerificationCode({ emailInput: 'a.one@school.pl', ip: IP }, now);
+    for (let i = 0; i < 30; i += 1) {
+      await sendVerificationCode({ emailInput: `student.${i}@school.pl`, ip: IP }, now + i);
+    }
+    expect(outbox).toHaveLength(30);
+  });
 
-    await expectHttpError(
-      // Different email, same IP, same minute window.
-      sendVerificationCode({ emailInput: 'b.two@school.pl', ip: IP }, now + 1000),
+  it('still caps sends per IP, so one device cannot mail the whole school', async () => {
+    const base = tick();
+    // A full hourly IP bucket, as if the hour's sends had already gone out.
+    await fillBucket(IP, hourlyIpRule().limit, base);
+
+    const err = await expectHttpError(
+      sendVerificationCode({ emailInput: 'one.more@school.pl', ip: IP }, base),
       'too_many_requests',
       429,
     );
+    expect(err.message).toContain('per hour');
+    expect(err.message).toContain('from this IP address');
+    expect(err.details).toMatchObject({ reason: 'ip' });
+    expect(outbox).toHaveLength(0);
+  });
+
+  it('lets the whole school sign up in one hour: at least 300 sends from one IP', async () => {
+    // Several classes in one lesson, all behind the school NAT. The per-IP
+    // ceiling is what one device could abuse, so it is high, but it is the
+    // per-address limits that protect a mailbox.
+    expect(hourlyIpRule().limit).toBeGreaterThanOrEqual(300);
+
+    const base = tick();
+    await fillBucket(IP, 299, base);
+    await sendVerificationCode({ emailInput: 'student.300@school.pl', ip: IP }, base);
+    expect(outbox).toHaveLength(1);
+  });
+
+  it('limits one address even when every request comes from a new IP', async () => {
+    const base = tick();
+    for (let i = 0; i < 5; i += 1) {
+      await sendVerificationCode({ emailInput: EMAIL, ip: `198.51.100.${i + 1}` }, base + i * MINUTE);
+    }
+
+    const err = await expectHttpError(
+      sendVerificationCode({ emailInput: EMAIL, ip: '198.51.100.99' }, base + 5 * MINUTE),
+      'too_many_requests',
+      429,
+    );
+    expect(err.message).toContain('per hour');
+    expect(err.message).toContain('for this email address');
+    expect(err.details).toMatchObject({ reason: 'email' });
+    expect(outbox).toHaveLength(5);
+  });
+
+  it('does not charge the school IP for sends the address limit refused', async () => {
+    // Double clicks on slow school Wi-Fi, an impatient "send a new code":
+    // none of these mail anyone, so none of them may eat into the budget the
+    // whole school shares behind its one NAT address.
+    const now = tick();
+    await sendVerificationCode({ emailInput: EMAIL, ip: IP }, now);
+    for (let i = 1; i <= 5; i += 1) {
+      await expectHttpError(sendVerificationCode({ emailInput: EMAIL, ip: IP }, now + i * 1000), 'too_many_requests', 429);
+    }
+    expect(outbox).toHaveLength(1);
+
+    const count = async (windowMs: number, key: string): Promise<number | undefined> => {
+      const windowEnds = new Date((Math.floor(now / windowMs) + 1) * windowMs);
+      const hit = await prisma.rateLimitHit.findUnique({
+        where: { bucketKey_windowEnds: { bucketKey: `register:send:${windowMs}:${key}`, windowEnds } },
+      });
+      return hit?.count;
+    };
+    expect(await count(HOUR, IP)).toBe(1);
+    expect(await count(MINUTE, IP)).toBe(1);
+    // The address itself still pays for every try, refused ones included.
+    expect(await count(MINUTE, EMAIL)).toBe(6);
+  });
+
+  it('still charges the IP for an address that already has an account, once', async () => {
+    // Otherwise "is X registered?" could be asked of a thousand addresses
+    // without the per-IP ceiling ever noticing.
+    const now = tick();
+    await createStudent({ email: EMAIL });
+    await expectHttpError(sendVerificationCode({ emailInput: EMAIL, ip: IP }, now), 'email_taken', 409);
+    await expectHttpError(sendVerificationCode({ emailInput: EMAIL, ip: IP }, now + 1000), 'too_many_requests', 429);
+    const windowEnds = new Date((Math.floor(now / HOUR) + 1) * HOUR);
+    const hit = await prisma.rateLimitHit.findUnique({
+      where: { bucketKey_windowEnds: { bucketKey: `register:send:${HOUR}:${IP}`, windowEnds } },
+    });
+    expect(hit?.count).toBe(1);
   });
 
   it('allows five sends per hour and refuses the sixth', async () => {

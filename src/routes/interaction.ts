@@ -6,6 +6,7 @@ import { allowFormActionTo, redirectOrigins } from '../lib/csp.js';
 import { errorText } from '../lib/error-text.js';
 import { asyncHandler, clientIp } from '../lib/http.js';
 import { registerHref } from '../lib/return-to.js';
+import { helpHref } from '../lib/wizard.js';
 import { endSession } from '../lib/session.js';
 import { CONFIRM_RESULT } from '../oidc/policy.js';
 import { describeScopes } from '../oidc/scopes.js';
@@ -107,6 +108,13 @@ export const interactionRouter = (): Router => {
           // app gets its student. Without it registering ends on /account and
           // the app is left waiting for an answer that never comes.
           registerHref: registerHref(`/interaction/${details.uid}`),
+          // The wizard is the same detour, step by step.
+          helpHref: helpHref({ returnTo: `/interaction/${details.uid}` }),
+          // An app that knows this person has no account yet (its own sign-up
+          // button) sends screen=register, and gets the sign-up path first,
+          // with the sign-in form folded away under it. Any other value, or
+          // none, is the ordinary sign-in page.
+          screen: details.params.screen === 'register' ? 'register' : 'login',
         });
         return;
       }
@@ -178,6 +186,9 @@ export const interactionRouter = (): Router => {
           returnTo: '',
           action: `/interaction/${details.uid}/login`,
           registerHref: registerHref(`/interaction/${details.uid}`),
+          helpHref: helpHref({ returnTo: `/interaction/${details.uid}` }),
+          // A failed password means they chose to sign in: show that form.
+          screen: 'login',
         });
       };
 

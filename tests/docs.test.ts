@@ -11,6 +11,7 @@ import {
   type DocsBlock,
   type DocsPage,
 } from '../src/lib/docs.js';
+import { MINUTE, REGISTRATION_SEND_IP_RULES } from '../src/lib/ratelimit.js';
 import { startTestServer, type TestServer } from './helpers/server.js';
 
 const shape = (page: DocsPage): string[] =>
@@ -31,12 +32,33 @@ describe('the docs content', () => {
     expect(shape(DOCS.en)).toEqual(shape(DOCS.pl));
   });
 
+  it('states every send limit in the limits table, the per-IP minute included', () => {
+    // The school's whole NAT shares the IP rules, so an app author debugging
+    // a 429 needs both of them, not just the hourly one.
+    for (const rule of REGISTRATION_SEND_IP_RULES) {
+      const perMinute = rule.windowMs === MINUTE;
+      expect(JSON.stringify(DOCS.pl)).toContain(`${rule.limit} ${perMinute ? 'na minutę' : 'na godzinę'}`);
+      expect(JSON.stringify(DOCS.en)).toContain(`${rule.limit} ${perMinute ? 'a minute' : 'an hour'}`);
+    }
+  });
+
   it('ships every sample it refers to, and none it does not', () => {
     for (const name of SAMPLE_NAMES) {
       expect(sampleCode(name, 'https://gorkaapi.pl').length, name).toBeGreaterThan(20);
     }
     const used = new Set(JSON.stringify(DOCS).match(/"sample":"[^"]+"/g));
     expect(used.size).toBe(SAMPLE_NAMES.length);
+  });
+
+  it('ships no client id or secret that looks real', () => {
+    // The samples are public on /docs and in the repo. A value with the exact
+    // shape the server mints reads as a live credential to secret scanners and
+    // teaches students to paste real secrets into examples.
+    for (const name of SAMPLE_NAMES) {
+      const code = sampleCode(name, 'https://gorkaapi.pl');
+      expect(code, name).not.toMatch(/app_[0-9a-f]{24}/);
+      expect(code, name).not.toMatch(/(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{40,}(?![A-Za-z0-9_-])/);
+    }
   });
 
   it('fills in the issuer everywhere, in prose and in code', () => {
