@@ -4,7 +4,7 @@ import { completePasswordReset, requestPasswordReset } from '../src/services/aut
 import { resetDatabase } from './helpers/db.js';
 import { TEST_PASSWORD, basicAuth, createClient, createStudent, pkce } from './helpers/fixtures.js';
 import { captureMail, resetTokenFrom, restoreMail, type Outbox } from './helpers/mail.js';
-import { CookieJar, form, startTestServer, type TestServer } from './helpers/server.js';
+import { CookieJar, form, nextHop, startTestServer, type TestServer } from './helpers/server.js';
 
 /**
  * Everything that has to end a way into an account: signing out, handing a
@@ -47,7 +47,7 @@ const authorizeUrl = (challenge: string, extra: Record<string, string> = {}): st
 
 /** Follows our own redirects and stops at the first hop that leaves for the client. */
 const toClient = async (jar: CookieJar, response: Response): Promise<URL> => {
-  let location = new URL(response.headers.get('location')!, server.url);
+  let location = new URL((await nextHop(response))!, server.url);
   while (location.origin === server.url) {
     const next = await jar.fetch(location.toString());
     if (next.status < 300 || next.status >= 400) {
@@ -75,12 +75,12 @@ const signInThroughApp = async (
     form({ identifier, password: TEST_PASSWORD }),
   );
 
-  let location = new URL(afterLogin.headers.get('location')!, server.url);
+  let location = new URL((await nextHop(afterLogin))!, server.url);
   while (location.origin === server.url) {
     const next = await jar.fetch(location.toString());
     if (next.status === 200 && (await next.text()).includes('Zezwól')) {
       const approved = await jar.fetch(`${server.url}${location.pathname}/confirm`, form({}));
-      location = new URL(approved.headers.get('location')!, server.url);
+      location = new URL((await nextHop(approved))!, server.url);
       continue;
     }
     if (next.status < 300 || next.status >= 400) {

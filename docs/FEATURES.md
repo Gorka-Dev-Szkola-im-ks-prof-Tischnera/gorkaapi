@@ -45,13 +45,19 @@ secret is printed once and only its hash is stored. Re-running the
 command is safe: it replaces the secret, the name and the whole redirect URI
 list, and leaves the client marked first party either way.
 
-The redirect URIs have a second job. Signing in is a form POST, and the browser
-holds the whole redirect chain that follows it against the `form-action` of the
-page the form was on, so the login and consent pages name the requesting
-client's redirect origins in their own Content-Security-Policy. Without that
-Chrome drops the last hop silently: the login succeeds, and the window just sits
-there. `src/lib/csp.ts` is the one place that widens the directive, and it only
-ever adds origins that are already registered for the client being signed in to.
+## Leaving a form for the app
+
+Signing in, "Zezwól" and "Nie teraz" are form POSTs, and Chrome holds the whole
+redirect chain after a form against the `form-action` of the page it was on.
+The chain does not stop at the redirect URI: an app's callback usually redirects
+again, to another origin or to a deep link such as `listingapp://auth`. Chrome
+dropped that hop silently, so the app had its code but the student still saw our
+page, pressed the button again and was told the request had expired.
+
+So those POSTs do not redirect. They answer with `src/views/continue.ejs`, whose
+meta refresh opens the next URL. That is a new navigation with no form behind
+it, it needs no script, and `form-action` stays at `'self'` on the password
+page. See `finishFromForm` in `src/routes/interaction.ts`.
 
 ## Signing up in the middle of an authorization request
 

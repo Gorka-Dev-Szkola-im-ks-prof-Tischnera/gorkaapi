@@ -1,0 +1,19 @@
+<%# Shown for a moment after a form on an /interaction page, on the way back to %>
+<%# the app. Why it is a page and not a redirect: finishFromForm in           %>
+<%# src/routes/interaction.ts. The link is for a browser that ignores the     %>
+<%# refresh.                                                                  %>
+<%- include('partials/head', { title: t('continue.title'), refreshTo: nextUrl }) %>
+
+<div class="card">
+  <div class="card__head card__head--paper">
+    <span class="dots"><span></span><span></span><span></span></span>
+    <span class="kicker"><%= t('continue.headKicker') %></span>
+  </div>
+  <div class="card__body">
+    <h1><%= t('continue.title') %></h1>
+    <p><%= t('continue.body') %></p>
+    <a class="btn" href="<%= nextUrl %>"><%= t('continue.link') %></a>
+  </div>
+</div>
+
+<%- include('partials/foot') %>

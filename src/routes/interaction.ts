@@ -1,8 +1,7 @@
-import { Router } from 'express';
-import type { InteractionDetails } from 'oidc-provider';
+import { Router, type Request, type Response } from 'express';
+import type { InteractionDetails, InteractionResult } from 'oidc-provider';
 import { z } from 'zod';
 import { prisma } from '../db.js';
-import { allowFormActionTo, redirectOrigins } from '../lib/csp.js';
 import { errorText } from '../lib/error-text.js';
 import { asyncHandler, clientIp } from '../lib/http.js';
 import { registerHref } from '../lib/return-to.js';
@@ -59,6 +58,32 @@ export const interactionRouter = (): Router => {
   const router = Router();
   const provider = oidcProvider();
 
+  /**
+   * Records what the student decided and sends the browser on, for the routes
+   * a form posts to. It answers with a page (views/continue.ejs) whose meta
+   * refresh opens the next URL, not with a redirect.
+   *
+   * Chrome holds every redirect that follows a form submission against the
+   * `form-action` of the page the form was on, and that chain does not end at
+   * the client's redirect_uri: the app's callback usually redirects again, to
+   * another origin or to a deep link such as listingapp://auth. We cannot know
+   * those addresses, so they cannot be listed in the policy. Chrome then drops
+   * the hop silently. The app has already spent the code, the student still
+   * sees our page, presses the button again and is told the request expired.
+   *
+   * A meta refresh is a new navigation with no form behind it, so form-action
+   * does not apply to it and can stay at 'self' on the password page.
+   */
+  const finishFromForm = async (
+    req: Request,
+    res: Response,
+    result: InteractionResult,
+    options: { mergeWithLastSubmission: boolean },
+  ): Promise<void> => {
+    const nextUrl = await provider.interactionResult(req, res, result, options);
+    res.render('continue', { nextUrl });
+  };
+
   router.use('/interaction', (_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Pragma', 'no-cache');
@@ -72,10 +97,6 @@ export const interactionRouter = (): Router => {
       const clientId = String(details.params.client_id ?? '');
       const client = await prisma.oAuthClient.findUnique({ where: { clientId } });
       const clientName = client?.name ?? clientId;
-
-      // Both pages below end in a form whose submission finishes at the
-      // client's redirect_uri. Without this the browser refuses that last hop.
-      allowFormActionTo(res, redirectOrigins(client?.redirectUris ?? []));
 
       if (details.prompt.name === 'login') {
         // Already signed in to GorkaAPI itself: no reason to ask twice, as long
@@ -170,14 +191,13 @@ export const interactionRouter = (): Router => {
 
       /**
        * The same page again, with the message on it. It carries the form a
-       * second time, so it needs the same widened form-action as the first
-       * render, and the same heading: a student who mistyped their password
-       * must not see the app they are signing in to disappear from the page.
+       * second time, so it needs the same heading as the first render: a
+       * student who mistyped their password must not see the app they are
+       * signing in to disappear from the page.
        */
       const rerender = async (message: string): Promise<void> => {
         const clientId = String(details.params.client_id ?? '');
         const client = await prisma.oAuthClient.findUnique({ where: { clientId } });
-        allowFormActionTo(res, redirectOrigins(client?.redirectUris ?? []));
 
         res.status(401).render('login', {
           appName: client?.name ?? (clientId || null),
@@ -204,7 +224,7 @@ export const interactionRouter = (): Router => {
           ip: clientIp(req),
         });
         req.log.info({ studentId: student.id, uid: details.uid }, 'interaction login');
-        await provider.interactionFinished(
+        await finishFromForm(
           req,
           res,
           // Typing the password here is the confirmation, so confirm_login is
@@ -240,7 +260,7 @@ export const interactionRouter = (): Router => {
         { clientId: String(details.params.client_id ?? ''), uid: details.uid },
         'sign-in confirmed',
       );
-      await provider.interactionFinished(
+      await finishFromForm(
         req,
         res,
         { [CONFIRM_RESULT]: { by: 'button' } },
@@ -308,7 +328,7 @@ export const interactionRouter = (): Router => {
       const grantId = await grant.save();
       req.log.info({ clientId, uid: details.uid }, 'consent granted');
 
-      await provider.interactionFinished(
+      await finishFromForm(
         req,
         res,
         { consent: { grantId } },
@@ -321,7 +341,7 @@ export const interactionRouter = (): Router => {
     '/interaction/:uid/abort',
     asyncHandler(async (req, res) => {
       req.log.info('consent denied');
-      await provider.interactionFinished(
+      await finishFromForm(
         req,
         res,
         {
