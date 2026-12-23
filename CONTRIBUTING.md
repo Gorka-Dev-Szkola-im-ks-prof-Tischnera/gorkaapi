@@ -47,6 +47,9 @@ The test server binds port 4310.
 
 4. Open the pull request against `main` and fill in the template. Add a
    screenshot for any change to a page, in Polish and with `?lang=en`.
+5. GitHub then runs the same four checks and `npm run build` by itself, see
+   [.github/workflows/ci.yml](.github/workflows/ci.yml). If a step is red, open
+   its log; on your first pull request a maintainer has to start the run.
 
 ## House rules
 

@@ -1,0 +1,86 @@
+# CI: GitHub runs our checks on a clean machine for every pull request and
+# after every push to main. A red cross means one of the steps below failed.
+name: CI
+
+on:
+  # Not "pull_request_target": that one would run code from a stranger's fork
+  # with write access to this repository. With "pull_request" a fork gets a
+  # read-only token and no secrets, and these checks need neither.
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the older run that is still going.
+# On main every run has its own group (run_id), so none is ever cancelled.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # The tests need a real PostgreSQL. This is the image from
+    # docker-compose.yml, started empty for this run and thrown away after it.
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: gorkaapi_test
+        ports:
+          - 5432:5432
+        # Wait until the database answers before the first step starts.
+        options: >-
+          --health-cmd "pg_isready -U postgres -d gorkaapi_test"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+
+    # The only variable the steps need. tests/setup.ts fills in the rest and
+    # makes a throwaway signing key, so there are no secrets in this file.
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gorkaapi_test?schema=public
+
+    steps:
+      - name: Download the code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Exactly the versions from package-lock.json.
+      - name: Install packages
+        run: npm ci
+
+      # TypeScript needs the database types Prisma makes from schema.prisma.
+      - name: Generate the Prisma client
+        run: npm run prisma:generate
+
+      - name: Check types
+        run: npm run typecheck
+
+      - name: Check code style
+        run: npm run lint
+
+      - name: Create the tables
+        run: npm run migrate:deploy
+
+      - name: Run tests
+        run: npm test
+
+      - name: Check that .env.example and the README match
+        run: npm run check:env-docs
+
+      - name: Build
+        run: npm run build
