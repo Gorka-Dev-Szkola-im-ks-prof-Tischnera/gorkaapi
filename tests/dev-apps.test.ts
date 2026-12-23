@@ -103,6 +103,35 @@ describe('POST /dev/apps', () => {
     const none = await json(jar, '/dev/apps', 'POST', { name: 'Bad', redirectUris: [] });
     expect(none.status).toBe(400);
   });
+
+  it('takes plain http on a local network address, so an app can be tried from a phone', async () => {
+    const jar = await signIn();
+    const uris = [
+      'http://192.168.1.20:3000/callback',
+      'http://10.0.0.5/callback',
+      'http://172.16.0.2:8080/callback',
+      'http://172.31.255.254/callback',
+      'http://127.0.0.2:3001/callback',
+    ];
+    const response = await json(jar, '/dev/apps', 'POST', { name: 'Na telefonie', redirectUris: uris });
+    expect(response.status).toBe(201);
+    expect(((await response.json()) as { redirectUris: string[] }).redirectUris).toEqual(uris);
+  });
+
+  it('still wants https on every address that is not local', async () => {
+    const jar = await signIn();
+    for (const uri of [
+      'http://172.32.0.1/callback',
+      'http://172.15.0.1/callback',
+      'http://192.169.1.1/callback',
+      'http://8.8.8.8/callback',
+      'http://192.168.1.1.example.pl/callback',
+      'http://gorka.local/callback',
+    ]) {
+      const response = await json(jar, '/dev/apps', 'POST', { name: 'Bad', redirectUris: [uri] });
+      expect(response.status, uri).toBe(400);
+    }
+  });
 });
 
 describe('the rest of the developer panel', () => {

@@ -91,7 +91,7 @@ describe('the gorkaapi skill', () => {
     for (const name of SKILL_REFERENCES) expect(skill, name).toContain(`\`${name}\``);
     // Bare file names in backticks are references, except where they say
     // which file in the student's project the code goes into.
-    const destinations = ['server.mjs', 'index.php', 'app.py', 'vite.config.js'];
+    const destinations = ['server.mjs', 'index.php', 'app.py', 'vite.config.js', 'gorka-popup.js'];
     const named = [...skill.matchAll(/`([\w.-]+\.(?:mjs|jsx|js|ts|tsx|php|py|sql))`/g)].map((m) => m[1] ?? '');
     expect(named.length).toBeGreaterThan(10);
     for (const name of named) {

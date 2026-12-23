@@ -154,6 +154,15 @@ not `<Link>`: the login route answers with a redirect to another site.
 Variants (`gorka-btn--light`, `--lime`, `--sm`, `--block`, `--icon`, `--pop`)
 and the brand rules are in `reference/button.md`.
 
+If the user wants the sign-in in a small window instead of leaving the page
+("like Google", "popup", "okienko"), copy `popup.js` to the static folder as
+`gorka-popup.js`, load it once and add `data-gorka-popup` to the button. On
+the server, `/login` saves `popup` next to `state`, and `/callback` answers
+the popup with the page in `popup-callback.html` instead of a redirect;
+`popup-express.mjs` is the whole Express example with both changes. Only
+`{ ok }` or an error code goes through `postMessage`, to the app's own
+origin; never tokens.
+
 ## Rules
 
 - **The secret stays on the server.** `client_secret` lives only in a server

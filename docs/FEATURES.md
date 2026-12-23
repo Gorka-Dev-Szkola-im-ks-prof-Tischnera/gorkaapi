@@ -202,6 +202,44 @@ checks that every sample comes back character for character once the colour
 is stripped. The few tabs left are radio buttons and CSS, so the page carries
 no script and `script-src 'none'` stays.
 
+## Sign-in in a popup
+
+An app can open the sign-in in a small window, the way "Sign in with Google"
+does, instead of sending the whole tab away. The work is all on the app's
+side (`/docs#popup`, and the popup link in `examples/test-client`): a script
+opens `/login?popup=1` in a window, and the app's `/callback`, seeing the
+flag it saved, answers with a page that calls `window.opener.postMessage`
+and closes itself.
+
+What GorkaAPI has to do is not get in the way. Helmet's default
+`Cross-Origin-Opener-Policy: same-origin` put the popup in a new browsing
+context group as soon as it reached us, so `window.opener` was null on the
+way back and the app saw its popup as closed at once. `openerPolicy` in
+`src/app.ts` sends `unsafe-none` on every page a sign-in can pass through and
+keeps `same-origin` on the account page and `/dev`, where nobody arrives in
+a popup and a fresh client secret is shown.
+
+## oidc-provider's own pages
+
+oidc-provider draws three pages itself: its error page (a redirect URI that
+is not registered, a missing `code_challenge`, an unknown `client_id`) and
+the question and the confirmation of RP-initiated logout. Its defaults are
+English, styled through a Google Fonts import our CSP blocks, and the error
+page printed the raw OAuth error at a student who only pressed a button in
+somebody's app. `src/oidc/pages.ts` renders `src/views/oidc-page.ejs`
+instead: one line in plain language picked from the error, "your account is
+fine, tell the app's author", and the raw error folded under "details for
+the app's author". For that, the page locals, i18n and a11y middleware also
+run on oidc-provider's paths, ahead of it.
+
+## Plain http on the local network
+
+Redirect URIs may use plain `http://` on the loopback and on private IPv4
+addresses (`10/8`, `172.16/12`, `192.168/16`, `127/8`), so a student can try
+an app from a phone against the laptop on the same Wi-Fi. A code sent to such
+an address does not leave the local network. Every other host, `.local` names
+included, still needs `https://` (`isLocalHttpHost` in `src/services/apps.ts`).
+
 ## Legal pages and accessibility
 
 Four documents are served from `src/lib/legal.ts`, in Polish and English, all
