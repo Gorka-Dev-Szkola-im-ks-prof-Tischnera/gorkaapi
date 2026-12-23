@@ -256,6 +256,7 @@ design/                 sources of the PDF proposals, one folder each:
   gazetka/              /propozycja002, Gazetka Górka (announcement screen)
   karta-ucznia/         /propozycja003, student card
   trailer-szkoly/       /propozycja004, school trailer
+brand-3d/               the official G mark: 3D model, renders and the scripts behind the icons
 docs/                   ARCHITECTURE.md, FEATURES.md, DEPLOYING.md, images/, archive/
 examples/test-client/   reference client app on port 3001
 tests/                  Vitest suites

@@ -30,3 +30,6 @@ playwright-report/
 *.db
 *.sqlite
 *.sqlite3
+
+# Blender's automatic backups.
+*.blend1
