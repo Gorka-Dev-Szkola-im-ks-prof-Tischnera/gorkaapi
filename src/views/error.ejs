@@ -1,15 +1,14 @@
-<%- include('partials/head', { title: title }) %>
+<%# expired is set when a sign-in request ran out: nothing broke, so the page %>
+<%# says that time is up rather than calling it an error.                    %>
+<%- include('partials/head', { title: title, shell: 'window' }) %>
 
-<div class="card">
-  <div class="card__head card__head--yellow">
-    <span class="dots"><span></span><span></span><span></span></span>
-    <span class="kicker"><%= t('error.headKicker') %></span>
-  </div>
-  <div class="card__body">
-    <h1><%= title %></h1>
-    <p class="alert"><%= message %></p>
-    <a class="btn-secondary" href="/login"><%= t('common.backToSignIn') %></a>
-  </div>
+<%- include('partials/win-open', { tone: 'yellow', kicker: locals.expired ? null : t('error.headKicker') }) %>
+<div class="win__end">
+  <img src="/img/gorka_obj_35.png" alt="" width="88" height="124" />
+  <%- include('partials/heading', { text: locals.expired ? t('error.expiredHeading') : title }) %>
+  <p><%= message %></p>
 </div>
+<a class="btn" href="/login"><%= t('common.backToSignIn') %></a>
+<%- include('partials/win-close') %>
 
 <%- include('partials/foot') %>

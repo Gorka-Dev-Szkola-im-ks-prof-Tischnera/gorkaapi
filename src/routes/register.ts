@@ -8,7 +8,7 @@ import { clearCookie, readCookie, setCookie } from '../lib/cookies.js';
 import { HttpError, asyncHandler, badRequest, clientIp } from '../lib/http.js';
 import { wantsHtml } from '../lib/negotiate.js';
 import { MIN_PASSWORD_LENGTH } from '../lib/password.js';
-import { DEFAULT_RETURN_TO, loginHref, returnPath } from '../lib/return-to.js';
+import { DEFAULT_RETURN_TO, loginHref, registerHref, returnPath } from '../lib/return-to.js';
 import { startSession } from '../lib/session.js';
 import { cleanName, helpHref, prefillEmail, progress, sendStepLocals, wizardHref } from '../lib/wizard.js';
 import { INTERACTION_TTL_SECONDS } from '../oidc/provider.js';
@@ -203,6 +203,9 @@ export const registerRouter = (): Router => {
       progress: progress(6),
       backHref: wizardHref('/pomoc/wyslij', ctx),
       helpHref: helpHref(ctx),
+      // Back to the first step with the destination still on it: a bare
+      // /register would forget the app that is waiting.
+      changeHref: registerHref(returnTo),
     };
   };
 

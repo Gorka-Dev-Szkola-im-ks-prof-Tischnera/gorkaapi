@@ -98,6 +98,8 @@ export const interactionRouter = (): Router => {
         }
         res.render('login', {
           appName: clientName,
+          logoUrl: client?.logoUrl ?? null,
+          abortHref: `/interaction/${details.uid}/abort`,
           error: null,
           identifier: '',
           returnTo: '',
@@ -181,6 +183,8 @@ export const interactionRouter = (): Router => {
 
         res.status(401).render('login', {
           appName: client?.name ?? (clientId || null),
+          logoUrl: client?.logoUrl ?? null,
+          abortHref: `/interaction/${details.uid}/abort`,
           error: message,
           identifier: typeof req.body?.identifier === 'string' ? req.body.identifier : '',
           returnTo: '',

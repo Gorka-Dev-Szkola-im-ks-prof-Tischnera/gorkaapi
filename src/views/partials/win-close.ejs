@@ -1,0 +1,18 @@
+<%#
+  Closes what partials/win-open opened, with the row under the main button.
+  Locals: helpHref (the /pomoc link with its destination, when the page has
+  one), leftText with leftHref (a link) or leftAction (a form post),
+  a way out in place of the logo.
+%>
+    <div class="win__foot">
+      <% if (locals.leftHref) { %>
+        <a class="win__link" href="<%= leftHref %>"><%= leftText %></a>
+      <% } else if (locals.leftAction) { %>
+        <form method="post" action="<%= leftAction %>"><button class="win__link" type="submit"><%= leftText %></button></form>
+      <% } else { %>
+        <a href="/"><img src="/img/gorka_logo_01.png" alt="GorkaAPI" width="92" height="34" /></a>
+      <% } %>
+      <a class="win__link" href="<%= locals.helpHref || '/pomoc' %>"><%= t('win.trouble') %></a>
+    </div>
+  </div>
+</div>

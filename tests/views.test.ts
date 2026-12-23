@@ -67,6 +67,15 @@ describe('the school email field', () => {
   });
 });
 
+describe('a page heading', () => {
+  it('colours the word between asterisks and escapes everything', () => {
+    const file = join(VIEWS, 'partials/heading.ejs');
+    const render = (text: string): string => ejs.render(readFileSync(file, 'utf8'), { text }, { filename: file });
+    expect(render('Zaloguj *się*')).toContain('<h1>Zaloguj <em>się</em></h1>');
+    expect(render('*<b>*')).toContain('<h1><em>&lt;b&gt;</em></h1>');
+  });
+});
+
 describe('every page renders', () => {
   let server: TestServer;
 

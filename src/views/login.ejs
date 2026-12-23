@@ -6,56 +6,34 @@
   sign-in form under a disclosure for whoever pressed the wrong button.
   `locals.` because only the interaction route passes screen.
 %>
-<% const heading = appName ? t('login.titleTo', { app: appName }) : t('login.title'); %>
 <% const registerFirst = locals.screen === 'register'; %>
-<%- include('partials/head', { title: registerFirst ? t('login.register.title') : heading }) %>
+<%- include('partials/head', {
+  title: registerFirst ? t('login.register.title') : appName ? t('login.titleTo', { app: appName }) : t('login.title'),
+  shell: 'window',
+}) %>
 
+<%- include('partials/win-open', {
+  tone: registerFirst ? 'cyan' : 'magenta',
+  sticker: registerFirst ? 'star' : 'key',
+}) %>
 <% if (registerFirst) { %>
-  <div class="card">
-    <div class="card__head card__head--lime">
-      <span class="dots"><span></span><span></span><span></span></span>
-      <span class="kicker"><%= t('login.register.kicker') %></span>
-    </div>
-    <div class="card__body">
-      <p class="kicker"><%= t('login.kicker') %></p>
-      <h1><%= t('login.register.title') %></h1>
-      <p><%= t('login.register.body', { app: appName || 'GorkaAPI' }) %></p>
+  <%- include('partials/heading', { text: t('login.register.heading') }) %>
+  <p class="win__lede"><%= t('login.register.body', { app: appName || 'GorkaAPI' }) %></p>
 
-      <a class="btn" href="<%= registerHref %>"><%= t('login.register.start') %></a>
-      <a class="btn-secondary" href="<%= helpHref %>"><%= t('login.register.guide') %></a>
+  <a class="btn" href="<%= registerHref %>"><%= t('login.register.start') %></a>
+  <a class="btn-secondary" href="<%= helpHref %>"><%= t('login.register.guide') %></a>
 
-      <details class="disclosure"<%= error ? ' open' : '' %>>
-        <summary><%= t('login.register.have') %></summary>
-        <div class="disclosure__body">
-          <% if (error) { %><p class="alert" role="alert"><%= error %></p><% } %>
-          <%- include('partials/login-form') %>
-          <p class="hint"><a href="/forgot-password"><%= t('login.forgot') %></a></p>
-        </div>
-      </details>
-    </div>
-  </div>
-<% } else { %>
-  <div class="card">
-    <div class="card__head">
-      <span class="dots"><span></span><span></span><span></span></span>
-      <span class="kicker"><%= t('login.title') %></span>
-    </div>
-    <div class="card__body">
-      <p class="kicker"><%= t('login.kicker') %></p>
-      <h1><%= heading %></h1>
-
-      <% if (error) { %><p class="alert" role="alert"><%= error %></p><% } %>
-
+  <details class="disclosure">
+    <summary><%= t('login.register.have') %></summary>
+    <div class="disclosure__body">
       <%- include('partials/login-form') %>
-
-      <p class="hint">
-        <a href="/forgot-password"><%= t('login.forgot') %></a> &middot;
-        <a href="<%= registerHref %>"><%= t('login.create') %></a>
-      </p>
-
-      <%- include('partials/help-link', { href: helpHref }) %>
     </div>
-  </div>
+  </details>
+<% } else { %>
+  <%- include('partials/win-tabs', { current: 'login', href: registerHref }) %>
+  <%- include('partials/heading', { text: t('login.heading') }) %>
+  <%- include('partials/login-form') %>
 <% } %>
+<%- include('partials/win-close') %>
 
 <%- include('partials/foot') %>

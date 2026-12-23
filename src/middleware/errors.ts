@@ -105,6 +105,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
       res.status(status).render('error', {
         title: req.t(expired ? 'error.expiredTitle' : 'error.cannotContinue'),
         message: expired ? req.t('error.expired') : (provider.error_description ?? provider.error),
+        expired,
       });
       return;
     }

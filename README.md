@@ -47,7 +47,7 @@ register the app and follow the samples on `/docs`.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/screen-consent.webp" alt="Consent screen: Plan lekcji chce użyć Twojego konta GorkaAPI, the student's name and class, four permissions in Polish, and the buttons Zezwól and Anuluj"></td>
+    <td width="50%"><img src="docs/images/screen-consent.webp" alt="Consent window for the app Plan lekcji: the heading Co zobaczy apka, each permission in Polish with the student's own name, e-mail and class beside it, and the buttons Zezwól, Nie zezwalam and Anuluj"></td>
     <td width="50%"><img src="docs/images/screen-dev-apps.webp" alt="Developer panel Twoje apki with two registered apps, each showing its client_id, redirect URI and the buttons Wymień sekret and Usuń apkę, next to the Zarejestruj nową apkę form"></td>
   </tr>
   <tr>
