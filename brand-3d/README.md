@@ -2,12 +2,15 @@
 
 The official GorkaAPI "G": a glossy, inflated letter with the violet to pink
 gradient, standing on a white sticker border with a thin black rim. It
-replaces the earlier flat mark everywhere the site uses the G:
+replaces the earlier flat mark in these files:
 
 - `src/brand/gorka-mark.png`: the G in the sign-in button, the `/brand` kit
   and the docs downloads (same 220 x 245 size as before, so no snippet changes)
 - `src/public/img/favicon-32.png` and `favicon-180.png`: the browser tab and
   home screen icons
+
+The home page (`src/views/landing.ejs`) still shows the earlier mark, from its
+own copy in `src/public/img/gorka_obj_01.png`.
 
 The GòrkaAP! wordmark (`gorka-logo.png`) is a separate logo and is unchanged.
 
