@@ -308,6 +308,12 @@ const pl: Dict = {
   'confirmLogin.switch': 'Inne konto',
   'confirmLogin.cancel': 'Nie teraz',
 
+  // --- on the way back to the app -------------------------------------------
+  'continue.headKicker': 'chwila',
+  'continue.title': 'Już przechodzimy dalej',
+  'continue.body': 'Nic nie musisz robić. Jeśli aplikacja już się otworzyła, możesz zamknąć tę stronę.',
+  'continue.link': 'Przejdź dalej',
+
   // scopes
   'scope.openid': 'Rozpoznać, że to Ty, po anonimowym numerze konta',
   'scope.profile': 'Zobaczyć Twoją nazwę użytkownika i wyświetlaną nazwę',
@@ -767,6 +773,11 @@ const en: Dict = {
   'confirmLogin.continue': 'Yes, sign me in',
   'confirmLogin.switch': 'Another account',
   'confirmLogin.cancel': 'Not now',
+
+  'continue.headKicker': 'one moment',
+  'continue.title': 'Moving on',
+  'continue.body': 'You do not need to do anything. If the app has already opened, you can close this page.',
+  'continue.link': 'Continue',
 
   'scope.openid': 'Know that this is you, using an anonymous account number',
   'scope.profile': 'See your username and display name',

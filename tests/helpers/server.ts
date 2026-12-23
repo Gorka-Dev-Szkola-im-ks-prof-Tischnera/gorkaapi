@@ -31,6 +31,19 @@ export const startTestServer = async (): Promise<TestServer> => {
 };
 
 /**
+ * Where a browser goes next: a redirect, or the meta refresh of the page that
+ * answers a form on /interaction. Null when the response is a page to stay on.
+ */
+export const nextHop = async (response: Response): Promise<string | null> => {
+  if (response.status >= 300 && response.status < 400) return response.headers.get('location');
+  if (!response.headers.get('content-type')?.includes('text/html')) return null;
+  // A clone, so the caller can still read the body.
+  const html = await response.clone().text();
+  const url = /<meta http-equiv="refresh" content="0;url=([^"]+)"/.exec(html)?.[1];
+  return url ? url.replaceAll('&amp;', '&') : null;
+};
+
+/**
  * The smallest cookie jar that can carry a browser-shaped flow: the login
  * session, the oidc-provider session and the interaction cookie all have to
  * survive several redirects for the authorization code to be issued.
@@ -70,14 +83,14 @@ export class CookieJar {
     return response;
   }
 
-  /** Follows redirects by hand so every hop's cookies are captured. */
+  /** Follows redirects and refreshes by hand so every hop's cookies are captured. */
   async follow(input: string, init: RequestInit = {}, maxHops = 10): Promise<Response> {
     let response = await this.fetch(input, init);
     let hops = 0;
     let current = input;
 
-    while (response.status >= 300 && response.status < 400 && hops < maxHops) {
-      const location = response.headers.get('location');
+    while (hops < maxHops) {
+      const location = await nextHop(response);
       if (!location) break;
       current = new URL(location, current).toString();
       response = await this.fetch(current, { headers: init.headers as Record<string, string> });

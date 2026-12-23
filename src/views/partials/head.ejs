@@ -15,6 +15,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
 
+    <%# Only views/continue.ejs sets this: it moves on without a script. %>
+    <% if (locals.refreshTo) { %><meta http-equiv="refresh" content="0;url=<%= refreshTo %>" /><% } %>
+
     <title><%= title %> &middot; GorkaAPI</title>
     <meta name="description" content="<%= metaDescription %>" />
     <link rel="canonical" href="<%= canonicalUrl %>" />
