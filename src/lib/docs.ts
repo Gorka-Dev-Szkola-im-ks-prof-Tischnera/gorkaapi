@@ -41,6 +41,10 @@ export const SAMPLE_NAMES = [
   'store-prisma',
   'button.html',
   'button.jsx',
+  'popup.js',
+  'popup-button.html',
+  'popup-express.mjs',
+  'popup-callback.html',
   'skill.sh',
   'skill-claude.sh',
   'skill-agents.sh',
@@ -353,6 +357,40 @@ const aiBlocks = (t: {
   info(t.reviewTitle, t.review),
 ];
 
+/**
+ * Sign-in in a popup window. The code is the same in both languages; the
+ * samples were driven through a real sign-in (allow and cancel) in Chromium.
+ */
+const popupBlocks = (t: {
+  intro: string;
+  howTitle: string;
+  how: [string, string, string, string, string];
+  frontTitle: string;
+  frontIntro: string;
+  backTitle: string;
+  backIntro: string;
+  otherIntro: string;
+  safeTitle: string;
+  safe: string;
+  fallbackTitle: string;
+  fallback: string;
+}): DocsBlock[] => [
+  p(t.intro),
+  h3(t.howTitle),
+  ol(...t.how),
+  { kind: 'h3', id: 'popup-front', text: t.frontTitle },
+  p(t.frontIntro),
+  code('public/gorka-popup.js', 'popup.js'),
+  code('index.html', 'popup-button.html'),
+  { kind: 'h3', id: 'popup-back', text: t.backTitle },
+  p(t.backIntro),
+  code('server.mjs', 'popup-express.mjs'),
+  p(t.otherIntro),
+  code('/callback?popup', 'popup-callback.html'),
+  warn(t.safeTitle, t.safe),
+  info(t.fallbackTitle, t.fallback),
+];
+
 const refreshTabs: DocsBlock = {
   kind: 'tabs',
   id: 'refresh',
@@ -392,7 +430,7 @@ const pl: DocsPage = {
   langsLabel: 'Skocz do przykładu',
   groups: [
     { title: 'Zacznij tutaj', ids: ['start', 'ai', 'flow', 'register'] },
-    { title: 'Integracja', ids: ['data', 'examples', 'button', 'storage', 'tokens', 'idtoken'] },
+    { title: 'Integracja', ids: ['data', 'examples', 'button', 'popup', 'storage', 'tokens', 'idtoken'] },
     { title: 'Referencja', ids: ['endpoints', 'limits', 'errors'] },
     { title: 'Więcej', ids: ['security', 'ideas', 'faq'] },
   ],
@@ -517,7 +555,7 @@ const pl: DocsPage = {
         ul(
           'Porównanie znak po znaku. `https://twoja-apka.example/callback` i `https://twoja-apka.example/callback/` to dwa różne adresy.',
           'Bez gwiazdek (`*`), bez `#fragmentu`.',
-          '`http://` tylko na `localhost` i `127.0.0.1`. Wszystko inne musi być `https://`.',
+          '`http://` tylko na `localhost`, `127.0.0.1` i adresach z sieci lokalnej (`192.168.x.x`, `10.x.x.x`, `172.16.x.x` do `172.31.x.x`), np. `http://192.168.1.20:3000/callback`, żeby przetestować apkę z telefonu w tym samym Wi-Fi. Publiczne adresy i domeny muszą być `https://`.',
           'Maksymalnie 10 adresów na apkę. Wpisz od razu wersję lokalną i produkcyjną.',
           '`localhost` i `127.0.0.1` to różne adresy (i różne ciasteczka). Używaj konsekwentnie jednego.',
         ),
@@ -587,6 +625,37 @@ const pl: DocsPage = {
           'GorkaAPI to standardowy OpenID Connect, więc działa z każdą biblioteką OIDC, która obsługuje PKCE: `openid-client` (Node), `league/oauth2-client` (PHP), `Authlib` (Python). Podaj jej issuer `{{ISSUER}}` i włącz PKCE `S256`. Profil pobierz z `/userinfo`.',
         ),
       ],
+    },
+    {
+      id: 'popup',
+      title: 'Logowanie w okienku',
+      kicker: 'popup jak w Google',
+      blocks: popupBlocks({
+        intro:
+          'Zamiast wychodzić z Twojej strony, uczeń loguje się w małym okienku, tak jak przy „Zaloguj przez Google”. Twoja strona zostaje otwarta, a po zalogowaniu okienko samo się zamyka i strona przeładowuje się już z zalogowanym uczniem. To nakładka na dowolny przykład z [Przykładów](#examples): redirect URI zostaje ten sam, nic nie rejestrujesz od nowa.',
+        howTitle: 'Jak to działa',
+        how: [
+          'Przycisk ma atrybut `data-gorka-popup`. Skrypt `gorka-popup.js` otwiera Twoją trasę logowania z `?popup=1` w okienku 480 × 720.',
+          '`/login` zapisuje w sesji, że to logowanie z okienka, i przekierowuje na GorkaAPI jak zwykle.',
+          'Uczeń loguje się i klika „Zezwól” w okienku. GorkaAPI odsyła okienko na Twój `/callback`.',
+          '`/callback` robi wszystko jak zwykle (state, wymiana kodu, `/userinfo`, sesja), ale zamiast przekierowania odpowiada małą stroną, która przez `postMessage` mówi Twojej stronie „gotowe” i zamyka okienko.',
+          'Twoja strona się przeładowuje. Ciasteczko sesji już jest, bo okienko i strona dzielą ciasteczka.',
+        ],
+        frontTitle: 'Front: skrypt i przycisk',
+        frontIntro:
+          'Jeden plik dla każdego stacku, także React i Next.js. Wrzuć go do folderu ze statycznymi plikami i dodaj `data-gorka-popup` do przycisku z sekcji [Przycisk logowania](#button).',
+        backTitle: 'Backend: dwie zmiany',
+        backIntro:
+          'Przykład Express z [Przykładów](#examples) z okienkiem. Zmiany są oznaczone `POPUP`: `/login` zapamiętuje `popup`, a `/callback` w okienku odpowiada stroną zamiast przekierowania.',
+        otherIntro:
+          'PHP, Python albo Next.js? Te same dwie zmiany: zapisz `popup` obok `state` i `code_verifier`, a w `/callback` zamiast przekierowania odeślij tę stronę z wynikiem w miejscu `RESULT`. Przy anulowaniu (`error=access_denied`) też ją odeślij, z `ok: false`.',
+        safeTitle: 'Przez postMessage idzie tylko „gotowe”',
+        safe:
+          'Nigdy nie wysyłaj tokenów ani profilu przez `postMessage`. Sesję ustawia serwer ciasteczkiem, a wiadomość mówi tylko `ok` albo kod błędu. Wysyłaj ją wyłącznie na swój origin (`window.location.origin`, nigdy `"*"`) i po drugiej stronie sprawdzaj `event.origin`.',
+        fallbackTitle: 'Zablokowane okienko, telefon, brak JavaScriptu',
+        fallback:
+          'Przycisk dalej jest zwykłym linkiem, więc gdy przeglądarka zablokuje okienko, logowanie po prostu idzie w tej samej karcie. Na telefonie okienko otwiera się jako nowa karta i też działa. Jeśli strona, która otworzyła okienko, zniknęła, `/callback` przechodzi na `/` w samym okienku.',
+      }),
     },
     {
       id: 'storage',
@@ -838,7 +907,7 @@ const en: DocsPage = {
   langsLabel: 'Jump to an example',
   groups: [
     { title: 'Start here', ids: ['start', 'ai', 'flow', 'register'] },
-    { title: 'Integration', ids: ['data', 'examples', 'button', 'storage', 'tokens', 'idtoken'] },
+    { title: 'Integration', ids: ['data', 'examples', 'button', 'popup', 'storage', 'tokens', 'idtoken'] },
     { title: 'Reference', ids: ['endpoints', 'limits', 'errors'] },
     { title: 'More', ids: ['security', 'ideas', 'faq'] },
   ],
@@ -963,7 +1032,7 @@ const en: DocsPage = {
         ul(
           'Compared character by character. `https://your-app.example/callback` and `https://your-app.example/callback/` are two different URIs.',
           'No wildcards (`*`), no `#fragment`.',
-          '`http://` only on `localhost` and `127.0.0.1`. Everything else must be `https://`.',
+          '`http://` only on `localhost`, `127.0.0.1` and local network addresses (`192.168.x.x`, `10.x.x.x`, `172.16.x.x` to `172.31.x.x`), such as `http://192.168.1.20:3000/callback`, to test your app from a phone on the same Wi-Fi. Public addresses and domains must be `https://`.',
           'Up to 10 per app. Register your local and your production URI right away.',
           '`localhost` and `127.0.0.1` are different hosts (with different cookies). Pick one and stick to it.',
         ),
@@ -1033,6 +1102,37 @@ const en: DocsPage = {
           'GorkaAPI is standard OpenID Connect, so any OIDC library with PKCE support works: `openid-client` (Node), `league/oauth2-client` (PHP), `Authlib` (Python). Give it the issuer `{{ISSUER}}` and turn on PKCE `S256`. Read the profile from `/userinfo`.',
         ),
       ],
+    },
+    {
+      id: 'popup',
+      title: 'Sign-in in a popup',
+      kicker: 'a small window, like Google',
+      blocks: popupBlocks({
+        intro:
+          'Instead of leaving your page, the student signs in in a small window, the way "Sign in with Google" works. Your page stays open; after sign-in the window closes by itself and your page reloads with the student signed in. It goes on top of any of the [Examples](#examples): the redirect URI stays the same and nothing has to be registered again.',
+        howTitle: 'How it works',
+        how: [
+          'The button carries `data-gorka-popup`. The `gorka-popup.js` script opens your sign-in route with `?popup=1` in a 480 × 720 window.',
+          '`/login` notes in the session that this sign-in runs in a popup, then redirects to GorkaAPI as usual.',
+          'The student signs in and presses "Allow" in the window. GorkaAPI sends the window back to your `/callback`.',
+          '`/callback` does everything as usual (state, code exchange, `/userinfo`, session), but instead of redirecting it answers with a small page that tells your page "done" through `postMessage` and closes the window.',
+          'Your page reloads. The session cookie is already there, because the window and the page share cookies.',
+        ],
+        frontTitle: 'Front end: script and button',
+        frontIntro:
+          'One file for every stack, React and Next.js included. Put it in your static folder and add `data-gorka-popup` to the button from [The sign-in button](#button).',
+        backTitle: 'Back end: two changes',
+        backIntro:
+          'The Express example from [Examples](#examples) with the popup. The changes are marked `POPUP`: `/login` remembers `popup`, and `/callback` answers the popup with a page instead of a redirect.',
+        otherIntro:
+          'PHP, Python or Next.js? The same two changes: save `popup` next to `state` and `code_verifier`, and in `/callback` send this page with the result in place of `RESULT` instead of redirecting. Send it on cancel (`error=access_denied`) too, with `ok: false`.',
+        safeTitle: 'Only "done" goes through postMessage',
+        safe:
+          'Never send tokens or the profile through `postMessage`. The server sets the session with a cookie, and the message only says `ok` or an error code. Post it to your own origin only (`window.location.origin`, never `"*"`) and check `event.origin` on the other side.',
+        fallbackTitle: 'Blocked popup, phones, no JavaScript',
+        fallback:
+          'The button is still an ordinary link, so when the browser blocks the window the sign-in simply runs in the same tab. On a phone the window opens as a new tab and works too. If the page that opened it is gone, `/callback` moves on to `/` in the window itself.',
+      }),
     },
     {
       id: 'storage',

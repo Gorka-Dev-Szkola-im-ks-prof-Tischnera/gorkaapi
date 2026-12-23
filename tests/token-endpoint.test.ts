@@ -4,7 +4,7 @@ import { hashClientSecret, verifyClientSecret } from '../src/lib/client-secret.j
 import { TOKEN_RULES } from '../src/lib/ratelimit.js';
 import { resetDatabase } from './helpers/db.js';
 import { TEST_PASSWORD, basicAuth, createClient, createStudent, pkce } from './helpers/fixtures.js';
-import { CookieJar, form, startTestServer, type TestServer } from './helpers/server.js';
+import { CookieJar, form, nextHop, startTestServer, type TestServer } from './helpers/server.js';
 
 let server: TestServer;
 
@@ -53,7 +53,7 @@ const signInThrough = async (clientId: string, secret: string): Promise<Record<s
     form({ identifier: 'jank', password: TEST_PASSWORD }),
   );
   const approve = await jar.fetch(`${server.url}${new URL(afterLogin.url).pathname}/confirm`, form({}));
-  let location = new URL(approve.headers.get('location')!, server.url);
+  let location = new URL((await nextHop(approve))!, server.url);
   while (location.origin === server.url) {
     const next = await jar.fetch(location.toString());
     location = new URL(next.headers.get('location')!, server.url);

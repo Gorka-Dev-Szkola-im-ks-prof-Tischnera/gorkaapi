@@ -54,34 +54,83 @@ const toAppView = (client: OAuthClient): AppView => ({
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
+type RedirectUriReason =
+  | 'wildcard'
+  | 'not_absolute'
+  | 'fragment'
+  | 'scheme'
+  | 'plain_http'
+  | 'none'
+  | 'too_many'
+  | 'duplicate';
+
+/**
+ * Every refusal keeps the one code and the English message JSON callers have
+ * always had. The reason is for the panel, which says the same thing in the
+ * page's language from `error.invalid_redirect_uri.<reason>`.
+ */
+const invalidRedirectUri = (
+  reason: RedirectUriReason,
+  message: string,
+  params?: Record<string, string | number>,
+): HttpError =>
+  new HttpError(400, 'invalid_redirect_uri', message, undefined, { name: reason, params });
+
+/**
+ * Whether plain http is fine for this host: the loopback, or an IPv4 address
+ * in a private range (10/8, 172.16/12, 192.168/16) or 127/8. Students test on
+ * a phone against the laptop next to it, or on a Raspberry Pi in the
+ * classroom, at an address like http://192.168.1.20:3000, and none of those
+ * can get a certificate. A code sent back over such an address never leaves
+ * the local network; a public address still needs https, or the code would
+ * cross the internet in clear text.
+ *
+ * `url.hostname` comes out of the URL parser already normalised, so
+ * `http://0300.0250.1.1` arrives here as `192.168.1.1` and a name such as
+ * `192.168.1.1.example.com` does not look like an address at all.
+ */
+export const isLocalHttpHost = (hostname: string): boolean => {
+  if (LOOPBACK_HOSTS.has(hostname)) return true;
+  const match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(hostname);
+  if (!match) return false;
+  const [a, b] = [Number(match[1]), Number(match[2])];
+  return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+};
+
 /**
  * Redirect URIs are matched byte for byte at /authorize, so anything that
  * cannot be matched that way is refused here rather than confusing someone
- * later: no wildcards, no fragments, and plain HTTP only on the loopback.
+ * later: no wildcards, no fragments, and plain HTTP only on the loopback or a
+ * private network address.
  */
 export const validateRedirectUri = (raw: string): string => {
   const value = raw.trim();
   if (value.includes('*')) {
-    throw badRequest('invalid_redirect_uri', `Wildcards are not allowed: ${value}`);
+    throw invalidRedirectUri('wildcard', `Wildcards are not allowed: ${value}`, { uri: value });
   }
 
   let url: URL;
   try {
     url = new URL(value);
   } catch {
-    throw badRequest('invalid_redirect_uri', `Not an absolute URL: ${value}`);
+    throw invalidRedirectUri('not_absolute', `Not an absolute URL: ${value}`, { uri: value });
   }
 
   if (url.hash) {
-    throw badRequest('invalid_redirect_uri', `A redirect URI cannot have a fragment: ${value}`);
+    throw invalidRedirectUri('fragment', `A redirect URI cannot have a fragment: ${value}`, {
+      uri: value,
+    });
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-    throw badRequest('invalid_redirect_uri', `Only http and https are supported: ${value}`);
+    throw invalidRedirectUri('scheme', `Only http and https are supported: ${value}`, {
+      uri: value,
+    });
   }
-  if (url.protocol === 'http:' && !LOOPBACK_HOSTS.has(url.hostname)) {
-    throw badRequest(
-      'invalid_redirect_uri',
-      `Plain http is only allowed on localhost. Use https for ${url.hostname}.`,
+  if (url.protocol === 'http:' && !isLocalHttpHost(url.hostname)) {
+    throw invalidRedirectUri(
+      'plain_http',
+      `Plain http is only allowed on localhost and local network addresses (192.168.x.x, 10.x.x.x, 172.16-31.x.x). Use https for ${url.hostname}.`,
+      { host: url.hostname },
     );
   }
 
@@ -90,16 +139,18 @@ export const validateRedirectUri = (raw: string): string => {
 
 const validateRedirectUris = (uris: string[]): string[] => {
   if (uris.length === 0) {
-    throw badRequest('invalid_redirect_uri', 'Register at least one redirect URI.');
+    throw invalidRedirectUri('none', 'Register at least one redirect URI.');
   }
   if (uris.length > MAX_REDIRECT_URIS) {
-    throw badRequest('invalid_redirect_uri', `At most ${MAX_REDIRECT_URIS} redirect URIs.`);
+    throw invalidRedirectUri('too_many', `At most ${MAX_REDIRECT_URIS} redirect URIs.`, {
+      max: MAX_REDIRECT_URIS,
+    });
   }
 
   const checked = uris.map(validateRedirectUri);
   const unique = new Set(checked);
   if (unique.size !== checked.length) {
-    throw badRequest('invalid_redirect_uri', 'The same redirect URI is listed twice.');
+    throw invalidRedirectUri('duplicate', 'The same redirect URI is listed twice.');
   }
   return checked;
 };

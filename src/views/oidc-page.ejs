@@ -1,0 +1,53 @@
+<%#
+  The pages oidc-provider renders itself, in our language and our look:
+  its error page (a bad redirect_uri, a missing code_challenge, an expired
+  request) and the two pages of RP-initiated logout. Rendered from
+  src/oidc/pages.ts.
+
+  kind:    'error' | 'logout' | 'loggedOut'
+  title:   heading and <title>
+  message: one line in plain language for the student
+  form:    logout only, the hidden form oidc-provider built (its own markup,
+           carrying the xsrf token); the buttons below submit it by id
+  details: error only, the raw error and error_description for the developer
+           of the app, folded away so a student is never greeted by them
+%>
+<%- include('partials/head', { title: title }) %>
+
+<div class="card">
+  <div class="card__head card__head--<%= kind === 'error' ? 'yellow' : 'cyan' %>">
+    <span class="dots"><span></span><span></span><span></span></span>
+    <span class="kicker"><%= t(kind === 'error' ? 'error.headKicker' : 'oidc.logout.kicker') %></span>
+  </div>
+  <div class="card__body">
+    <h1><%= title %></h1>
+    <p<%- kind === 'error' ? ' class="alert"' : '' %>><%= message %></p>
+
+    <% if (kind === 'logout') { %>
+      <%- form %>
+      <div class="btn-row">
+        <button class="btn" type="submit" form="op.logoutForm" name="logout" value="yes" autofocus><%= t('oidc.logout.yes') %></button>
+        <button class="btn-secondary" type="submit" form="op.logoutForm"><%= t('oidc.logout.no') %></button>
+      </div>
+    <% } %>
+
+    <% if (kind === 'error') { %>
+      <p class="hint"><%= t('oidc.error.whoseFault') %></p>
+      <details class="disclosure">
+        <summary><%= t('oidc.error.details') %></summary>
+        <div class="disclosure__body">
+          <% details.forEach(function (row) { %>
+            <p><strong><%= row[0] %></strong>: <code><%= row[1] %></code></p>
+          <% }); %>
+        </div>
+      </details>
+      <a class="btn-secondary" href="/login"><%= t('common.backToSignIn') %></a>
+    <% } %>
+
+    <% if (kind === 'loggedOut') { %>
+      <a class="btn-secondary" href="/login"><%= t('common.backToSignIn') %></a>
+    <% } %>
+  </div>
+</div>
+
+<%- include('partials/foot') %>

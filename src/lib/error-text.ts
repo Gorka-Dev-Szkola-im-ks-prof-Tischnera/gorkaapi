@@ -13,7 +13,7 @@ export const errorText = (t: Translator, err: unknown): string => {
   if (err instanceof HttpError) {
     const key = `error.${err.code}`;
     const details = (err.details ?? {}) as Record<string, unknown>;
-    const params: Record<string, string | number> = {};
+    const params: Record<string, string | number> = { ...err.reason?.params };
     for (const [name, value] of Object.entries(details)) {
       if (typeof value === 'string' || typeof value === 'number') params[name] = value;
     }
@@ -23,8 +23,11 @@ export const errorText = (t: Translator, err: unknown): string => {
 
     // A more specific line first when the error says which case it is, such
     // as a send limit hit by one address rather than by the whole school.
-    if (typeof details.reason === 'string') {
-      const specificKey = `${key}.${details.reason}`;
+    // `reason` on the error itself is the same idea for codes whose JSON body
+    // must not change (see ErrorReason in src/lib/http.ts).
+    const reason = err.reason?.name ?? details.reason;
+    if (typeof reason === 'string') {
+      const specificKey = `${key}.${reason}`;
       const specific = t(specificKey, params);
       if (specific !== specificKey) return specific;
     }

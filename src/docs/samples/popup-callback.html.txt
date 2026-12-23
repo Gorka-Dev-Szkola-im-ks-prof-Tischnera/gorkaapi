@@ -1,0 +1,30 @@
+<!--
+  What your /callback answers in place of the redirect when the login was
+  started with ?popup=1. Any backend: PHP, Python, Next.js.
+
+  Put the result in RESULT as JSON, with "<" escaped so a value cannot end the
+  <script> tag:
+    success   {"type":"gorkaapi:login","ok":true}
+    failure   {"type":"gorkaapi:login","ok":false,"error":"access_denied"}
+  PHP: json_encode($result, JSON_HEX_TAG)
+  Python: json.dumps(result).replace('<', '\\u003c')
+  Node: JSON.stringify(result).replace(/</g, '\\u003c')
+
+  Set the session cookie on this same response, as you would before a redirect.
+-->
+<!doctype html>
+<meta charset="utf-8" />
+<title>Zalogowano</title>
+<p>Gotowe, to okno zamknie się samo.</p>
+<script>
+  const result = RESULT;
+  if (window.opener && !window.opener.closed) {
+    // Only to your own origin: never "*", and never tokens or the profile.
+    window.opener.postMessage(result, window.location.origin);
+    window.close();
+  } else {
+    // No page to report to (a phone opened the window as a tab, or the
+    // student closed your page): carry on here instead.
+    window.location.replace('/');
+  }
+</script>

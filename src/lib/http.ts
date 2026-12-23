@@ -1,6 +1,14 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
 /**
+ * A finer cause under one `code`, for the HTML pages only: they look up
+ * `error.<code>.<name>` with `params` before falling back to `error.<code>`.
+ * Unlike `details` it is never serialised, so a JSON caller gets exactly the
+ * same `{ error, message }` whether or not a reason is attached.
+ */
+export type ErrorReason = { name: string; params?: Record<string, string | number> };
+
+/**
  * Thrown by route and service code to produce a specific status without a
  * stack trace. `code` is the stable machine-readable name a JSON caller sees
  * as `error` (and the key errorText() in src/lib/error-text.ts translates for
@@ -14,6 +22,7 @@ export class HttpError extends Error {
     readonly code: string,
     message: string,
     readonly details?: unknown,
+    readonly reason?: ErrorReason,
   ) {
     super(message);
     this.name = 'HttpError';

@@ -24,6 +24,8 @@ The whole client is `server.mjs`. It is the reference every other app copies.
    If the provider is not on port 3000, set `GORKAAPI_ISSUER` to match.
 
 3. Open <http://localhost:3001> and press "Sign in with GorkaAPI".
+   The second link runs the same sign-in in a popup window and reloads the
+   page once the popup reports back (`/docs#popup` explains how).
 
 It reads its dependency from the repository root, so no separate install is
 needed while it lives here. Copied out on its own, `npm install express` is the

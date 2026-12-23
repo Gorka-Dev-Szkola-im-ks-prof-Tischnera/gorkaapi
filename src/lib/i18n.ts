@@ -308,6 +308,12 @@ const pl: Dict = {
   'confirmLogin.switch': 'Inne konto',
   'confirmLogin.cancel': 'Nie teraz',
 
+  // --- on the way back to the app -------------------------------------------
+  'continue.headKicker': 'chwila',
+  'continue.title': 'Już przechodzimy dalej',
+  'continue.body': 'Nic nie musisz robić. Jeśli aplikacja już się otworzyła, możesz zamknąć tę stronę.',
+  'continue.link': 'Przejdź dalej',
+
   // scopes
   'scope.openid': 'Rozpoznać, że to Ty, po anonimowym numerze konta',
   'scope.profile': 'Zobaczyć Twoją nazwę użytkownika i wyświetlaną nazwę',
@@ -343,7 +349,7 @@ const pl: Dict = {
   'dev.redirectUris': 'Redirect URI (jeden na linię, maks. {max})',
   'dev.redirectPlaceholder': 'https://twoja-apka.example/callback\nhttp://localhost:3001/callback',
   'dev.redirectHint':
-    'Pełny adres, na który odeślemy kod. Musi się zgadzać co do znaku. Bez gwiazdek, a samo http tylko na localhost.',
+    'Pełny adres, na który odeślemy kod. Musi się zgadzać co do znaku. Bez gwiazdek, a samo http tylko na localhost i adresach z sieci lokalnej (192.168.x.x).',
   'dev.submit': 'Zarejestruj apkę',
   'dev.registeredKicker': 'Zarejestrowane',
   'dev.none': 'Nie masz jeszcze żadnych apek',
@@ -373,6 +379,9 @@ const pl: Dict = {
     'Tego nie da się cofnąć. Od razu po usunięciu nikt nie zaloguje się przez tę apkę: jej client_id i sekret przestają działać, a każdy, kto jest przez nią zalogowany, wyląduje na błędzie.',
   'dev.deleteConfirm': 'Tak, usuń',
   'dev.deleteCancel': 'Zostaw',
+  'dev.nameRequired': 'Podaj nazwę apki.',
+  'dev.nameTooLong': 'Nazwa apki może mieć najwyżej {max} znaków.',
+  'dev.logoInvalid': 'URL logo musi być pełnym adresem URL, na przykład https://example.pl/logo.png.',
 
   // forgot / reset
   'forgot.headKicker': 'reset hasła',
@@ -391,6 +400,25 @@ const pl: Dict = {
 
   // errors
   'error.headKicker': 'błąd',
+  'oidc.error.title': 'Nie udało się zalogować',
+  'oidc.error.redirectUri': 'Ta apka chciała Cię odesłać na adres, którego nie ma w jej ustawieniach w GorkaAPI, więc zatrzymaliśmy logowanie.',
+  'oidc.error.client': 'Nie znamy apki, która Cię tu wysłała. Może została usunięta albo ma literówkę w ustawieniach.',
+  'oidc.error.pkce': 'Ta apka wysłała niepełną prośbę o logowanie (brakuje zabezpieczenia PKCE), więc jej nie przyjęliśmy.',
+  'oidc.error.scope': 'Ta apka prosi o dane, których GorkaAPI nie udostępnia.',
+  'oidc.error.responseType': 'Ta apka próbuje logować w sposób, którego GorkaAPI nie obsługuje.',
+  'oidc.error.expired': 'Ta prośba o logowanie wygasła. Wróć do apki i kliknij logowanie jeszcze raz.',
+  'oidc.error.generic': 'Coś poszło nie tak z tą prośbą o logowanie. Wróć do apki i spróbuj jeszcze raz.',
+  'oidc.error.whoseFault': 'Z Twoim kontem wszystko w porządku. Jeśli to się powtarza, daj znać autorowi apki i pokaż mu szczegóły poniżej.',
+  'oidc.error.details': 'Szczegóły dla autora apki',
+  'oidc.logout.kicker': 'wylogowanie',
+  'oidc.logout.title': 'Wylogować z GorkaAPI?',
+  'oidc.logout.message': 'Apka prosi o wylogowanie Cię z konta GorkaAPI w tej przeglądarce.',
+  'oidc.logout.messageApp': 'Apka {app} prosi o wylogowanie Cię z konta GorkaAPI w tej przeglądarce.',
+  'oidc.logout.yes': 'Tak, wyloguj',
+  'oidc.logout.no': 'Nie, zostaw zalogowane',
+  'oidc.loggedOut.title': 'Wylogowano',
+  'oidc.loggedOut.message': 'Wylogowanie z GorkaAPI się udało. Możesz zamknąć tę kartę.',
+  'oidc.loggedOut.messageApp': 'Wylogowanie z {app} i GorkaAPI się udało. Możesz zamknąć tę kartę.',
   'error.title': 'Coś nie zadziałało',
   'error.generic': 'Przepraszamy, to nie zadziałało. Spróbuj za chwilę.',
   'error.notFoundTitle': 'Nie ma takiej strony',
@@ -432,6 +460,17 @@ const pl: Dict = {
   'error.unauthorized': 'Najpierw się zaloguj.',
   'error.first_party':
     'To apka wewnętrzna. Usunąć ją może tylko administrator, żeby nikt nie wyłączył logowania całej szkole jednym kliknięciem.',
+  // One code, refused for several reasons; the panel picks the reason's own line.
+  'error.invalid_redirect_uri.wildcard': 'Symbole wieloznaczne (*) nie są dozwolone: {uri}',
+  'error.invalid_redirect_uri.not_absolute': 'To nie jest pełny adres URL: {uri}',
+  'error.invalid_redirect_uri.fragment':
+    'Redirect URI nie może mieć fragmentu (części po #): {uri}',
+  'error.invalid_redirect_uri.scheme': 'Obsługiwane są tylko http i https: {uri}',
+  'error.invalid_redirect_uri.plain_http':
+    'Zwykłe http jest dozwolone tylko na localhost i adresach z sieci lokalnej (192.168.x.x, 10.x.x.x, 172.16-31.x.x). Użyj https dla {host}.',
+  'error.invalid_redirect_uri.none': 'Podaj co najmniej jeden redirect URI.',
+  'error.invalid_redirect_uri.too_many': 'Możesz podać najwyżej {max} redirect URI.',
+  'error.invalid_redirect_uri.duplicate': 'Ten sam redirect URI jest na liście dwa razy.',
   'error.badCredentials': 'Zła nazwa użytkownika lub hasło.',
   'error.fillBoth': 'Wypełnij oba pola.',
 
@@ -749,6 +788,11 @@ const en: Dict = {
   'confirmLogin.switch': 'Another account',
   'confirmLogin.cancel': 'Not now',
 
+  'continue.headKicker': 'one moment',
+  'continue.title': 'Moving on',
+  'continue.body': 'You do not need to do anything. If the app has already opened, you can close this page.',
+  'continue.link': 'Continue',
+
   'scope.openid': 'Know that this is you, using an anonymous account number',
   'scope.profile': 'See your username and display name',
   'scope.email': 'See your school email address and whether it is verified',
@@ -781,7 +825,7 @@ const en: Dict = {
   'dev.redirectUris': 'Redirect URIs (one per line, up to {max})',
   'dev.redirectPlaceholder': 'https://your-app.example/callback\nhttp://localhost:3001/callback',
   'dev.redirectHint':
-    'The full address we send the code back to. It has to match character for character. No wildcards, and plain http only on localhost.',
+    'The full address we send the code back to. It has to match character for character. No wildcards, and plain http only on localhost and local network addresses (192.168.x.x).',
   'dev.submit': 'Register app',
   'dev.registeredKicker': 'Registered',
   'dev.none': 'No apps yet',
@@ -811,6 +855,9 @@ const en: Dict = {
     'This cannot be undone. Nobody will be able to sign in through this app any more: its client_id and secret stop working immediately, and anyone signed in through it lands on an error.',
   'dev.deleteConfirm': 'Yes, delete it',
   'dev.deleteCancel': 'Keep it',
+  'dev.nameRequired': 'Give the app a name.',
+  'dev.nameTooLong': 'The app name can be at most {max} characters.',
+  'dev.logoInvalid': 'The logo URL must be a full URL, for example https://example.pl/logo.png.',
 
   'forgot.headKicker': 'password reset',
   'forgot.kicker': 'forgot your password?',
@@ -827,6 +874,25 @@ const en: Dict = {
   'reset.submit': 'Set new password',
 
   'error.headKicker': 'error',
+  'oidc.error.title': 'Sign-in did not work',
+  'oidc.error.redirectUri': 'This app wanted to send you back to an address that is not in its GorkaAPI settings, so we stopped the sign-in.',
+  'oidc.error.client': 'We do not know the app that sent you here. It may have been deleted, or its settings have a typo.',
+  'oidc.error.pkce': 'This app sent an incomplete sign-in request (the PKCE protection is missing), so we did not accept it.',
+  'oidc.error.scope': 'This app asks for data GorkaAPI does not share.',
+  'oidc.error.responseType': 'This app tries to sign in in a way GorkaAPI does not support.',
+  'oidc.error.expired': 'This sign-in request has expired. Go back to the app and press sign in again.',
+  'oidc.error.generic': 'Something went wrong with this sign-in request. Go back to the app and try again.',
+  'oidc.error.whoseFault': 'Your account is fine. If this keeps happening, tell the app\'s author and show them the details below.',
+  'oidc.error.details': 'Details for the app\'s author',
+  'oidc.logout.kicker': 'sign out',
+  'oidc.logout.title': 'Sign out of GorkaAPI?',
+  'oidc.logout.message': 'An app asks to sign you out of GorkaAPI in this browser.',
+  'oidc.logout.messageApp': '{app} asks to sign you out of GorkaAPI in this browser.',
+  'oidc.logout.yes': 'Yes, sign me out',
+  'oidc.logout.no': 'No, keep me signed in',
+  'oidc.loggedOut.title': 'Signed out',
+  'oidc.loggedOut.message': 'You are signed out of GorkaAPI. You can close this tab.',
+  'oidc.loggedOut.messageApp': 'You are signed out of {app} and GorkaAPI. You can close this tab.',
   'error.title': 'Something went wrong',
   'error.generic': 'Sorry, that did not work. Try again in a moment.',
   'error.notFoundTitle': 'Not found',
@@ -863,6 +929,16 @@ const en: Dict = {
   'error.unauthorized': 'Sign in first.',
   'error.first_party':
     'This is a first-party app. Only an admin can delete it, so that nobody switches off the whole school’s login with one click.',
+  // One code, refused for several reasons; the panel picks the reason's own line.
+  'error.invalid_redirect_uri.wildcard': 'Wildcards are not allowed: {uri}',
+  'error.invalid_redirect_uri.not_absolute': 'Not an absolute URL: {uri}',
+  'error.invalid_redirect_uri.fragment': 'A redirect URI cannot have a fragment: {uri}',
+  'error.invalid_redirect_uri.scheme': 'Only http and https are supported: {uri}',
+  'error.invalid_redirect_uri.plain_http':
+    'Plain http is only allowed on localhost and local network addresses (192.168.x.x, 10.x.x.x, 172.16-31.x.x). Use https for {host}.',
+  'error.invalid_redirect_uri.none': 'Register at least one redirect URI.',
+  'error.invalid_redirect_uri.too_many': 'At most {max} redirect URIs.',
+  'error.invalid_redirect_uri.duplicate': 'The same redirect URI is listed twice.',
   'error.badCredentials': 'Wrong username or password.',
   'error.fillBoth': 'Fill in both fields.',
 
