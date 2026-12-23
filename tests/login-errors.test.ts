@@ -40,9 +40,9 @@ beforeEach(async () => {
   await createStudent();
 });
 
-/** What the red box on the sign-in form says. */
+/** What the red box on the sign-in form says, found by its role: class names change with the design. */
 const alertOn = async (response: Response): Promise<string | undefined> =>
-  /<p class="alert" role="alert">([^<]*)<\/p>/.exec(await response.text())?.[1];
+  /<p [^>]*role="alert"[^>]*>([^<]*)<\/p>/.exec(await response.text())?.[1];
 
 const json = (body: unknown, lang: string): RequestInit => ({
   method: 'POST',
