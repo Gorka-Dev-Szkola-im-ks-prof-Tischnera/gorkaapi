@@ -3,7 +3,7 @@ import { prisma } from '../src/db.js';
 import { resetDatabase } from './helpers/db.js';
 import { TEST_PASSWORD, basicAuth, createClient, createStudent, pkce } from './helpers/fixtures.js';
 import { captureMail, codeFrom, restoreMail, type Outbox } from './helpers/mail.js';
-import { CookieJar, form, startTestServer, type TestServer } from './helpers/server.js';
+import { CookieJar, form, nextHop, startTestServer, type TestServer } from './helpers/server.js';
 
 let server: TestServer;
 
@@ -138,6 +138,63 @@ describe('redirect_uri matching', () => {
     const response = await fetch(authorizeUrl(baseParams(pkce().challenge)), { redirect: 'manual' });
     expect(response.status).toBe(303);
   });
+
+  it('accepts plain http on a local network address the app registered', async () => {
+    await createClient({ clientId: 'lan-client', redirectUris: ['http://192.168.1.20:3000/callback'] });
+    const response = await fetch(
+      authorizeUrl({
+        ...baseParams(pkce().challenge),
+        client_id: 'lan-client',
+        redirect_uri: 'http://192.168.1.20:3000/callback',
+      }),
+      { redirect: 'manual' },
+    );
+    expect(response.status).toBe(303);
+    expect(response.headers.get('location')).toMatch(/\/interaction\//);
+  });
+});
+
+/**
+ * oidc-provider draws its own error and logout pages. A student sent here by
+ * a broken app used to land on an English list of OAuth error codes.
+ */
+describe('the pages oidc-provider draws itself', () => {
+  it('explains a bad redirect_uri in Polish and folds the raw error away', async () => {
+    await createClient();
+    const response = await fetch(
+      authorizeUrl({ ...baseParams(pkce().challenge), redirect_uri: 'https://evil.example/cb' }),
+    );
+    expect(response.status).toBe(400);
+    const html = await response.text();
+    expect(html).toContain('<html lang="pl">');
+    expect(html).toContain('Nie udało się zalogować');
+    expect(html).toContain('nie ma w jej ustawieniach');
+    expect(html).toMatch(/<details class="disclosure">[\s\S]*invalid_redirect_uri/);
+    expect(html).not.toContain('Sign in failed');
+  });
+
+  it('speaks English to a browser that asks for it', async () => {
+    await createClient();
+    const response = await fetch(
+      authorizeUrl({ ...baseParams(pkce().challenge), redirect_uri: 'https://evil.example/cb' }),
+      { headers: { 'accept-language': 'en-GB,en;q=0.9' } },
+    );
+    const html = await response.text();
+    expect(html).toContain('Sign-in did not work');
+  });
+
+  it('says "signed out" in Polish once the sign-out went through', async () => {
+    await createClient();
+    const jar = new CookieJar();
+    // No session in this browser, so oidc-provider skips the question and
+    // posts its own form straight on.
+    const page = await jar.follow(`${server.url}/session/end?client_id=test-client`);
+    const xsrf = /name="xsrf" value="([^"]+)"/.exec(await page.text())?.[1];
+    const done = await jar.follow(`${server.url}/session/end/confirm`, form({ xsrf: xsrf!, logout: 'yes' }));
+    const html = await done.text();
+    expect(html).toContain('Wylogowano');
+    expect(html).not.toContain('Sign-out Success');
+  });
 });
 
 describe('the full authorization code flow', () => {
@@ -173,9 +230,9 @@ describe('the full authorization code flow', () => {
     //    which is not our server, so stop following before it.
     const consentPath = new URL(afterLogin.url).pathname;
     const approve = await jar.fetch(`${server.url}${consentPath}/confirm`, form({}));
-    expect(approve.status).toBe(303);
+    expect(approve.status).toBe(200);
 
-    let location = new URL(approve.headers.get('location')!, server.url);
+    let location = new URL((await nextHop(approve))!, server.url);
     while (location.origin === server.url) {
       const next = await jar.fetch(location.toString());
       if (next.status < 300 || next.status >= 400) {
@@ -271,7 +328,7 @@ describe('the full authorization code flow', () => {
     const consentPath = new URL(afterLogin.url).pathname;
     const approve = await jar.fetch(`${server.url}${consentPath}/confirm`, form({}));
 
-    let location = new URL(approve.headers.get('location')!, server.url);
+    let location = new URL((await nextHop(approve))!, server.url);
     while (location.origin === server.url) {
       const next = await jar.fetch(location.toString());
       location = new URL(next.headers.get('location')!, server.url);
@@ -313,7 +370,7 @@ describe('the full authorization code flow', () => {
     const consentPath = new URL(afterLogin.url).pathname;
     const approve = await jar.fetch(`${server.url}${consentPath}/confirm`, form({}));
 
-    let location = new URL(approve.headers.get('location')!, server.url);
+    let location = new URL((await nextHop(approve))!, server.url);
     while (location.origin === server.url) {
       const next = await jar.fetch(location.toString());
       location = new URL(next.headers.get('location')!, server.url);
@@ -363,12 +420,12 @@ describe('first-party clients', () => {
       `${server.url}${interactionPath}/login`,
       form({ identifier: 'jank', password: TEST_PASSWORD }),
     );
-    expect(afterLogin.status).toBe(303);
+    expect(afterLogin.status).toBe(200);
 
     // Every hop that stops on a page instead of redirecting is kept, so the
     // assertion below is about what the student was actually shown.
     const pagesShown: string[] = [];
-    let location = new URL(afterLogin.headers.get('location')!, server.url);
+    let location = new URL((await nextHop(afterLogin))!, server.url);
     while (location.origin === server.url) {
       const next = await jar.fetch(location.toString());
       if (next.status < 300 || next.status >= 400) {
@@ -444,92 +501,129 @@ describe('first-party clients', () => {
 
 /**
  * Chrome enforces `form-action` on every hop of a form submission's redirect
- * chain, and the chain that starts on these pages ends at the client's
- * `redirect_uri`. When the directive did not name that origin the browser
- * aborted the last hop with no error on screen: the student pressed "sign in",
- * the provider completed the login, and the popup sat on the login page. The
- * second press then reported an expired request, because the first had already
- * spent the interaction, and only starting the whole flow again worked.
+ * chain, including the ones after the client's callback. An app whose callback
+ * went on to `listingapp://auth` left the student on our page with the code
+ * already spent, and the second press reported an expired request. The forms
+ * are therefore answered with a page that refreshes, never with a redirect.
  */
-describe('form-action on the pages that end an authorization request', () => {
-  const formAction = (response: Response): string => {
-    const header = response.headers.get('content-security-policy') ?? '';
-    return (
-      header
-        .split(';')
-        .map((directive) => directive.trim())
-        .find((directive) => directive.toLowerCase().startsWith('form-action')) ?? ''
-    );
+describe('leaving a form on an interaction page for the app', () => {
+  const formAction = (response: Response): string =>
+    (response.headers.get('content-security-policy') ?? '')
+      .split(';')
+      .map((directive) => directive.trim())
+      .find((directive) => directive.toLowerCase().startsWith('form-action')) ?? '';
+
+  const expectRefresh = async (response: Response): Promise<void> => {
+    expect(response.status).toBe(200);
+    expect(response.headers.get('location')).toBeNull();
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    const next = new URL((await nextHop(response))!);
+    expect(next.origin).toBe(server.url);
+    expect(next.pathname).toMatch(/^\/authorize\//);
+    // The same address as a link, for a browser that ignores the refresh.
+    expect(await response.text()).toContain(`href="${next.toString()}"`);
   };
 
-  it('names the client redirect origin on the login page', async () => {
+  it('answers login, confirm, continue and abort with a refresh, not a redirect', async () => {
     await createStudent();
     await createClient();
     const jar = new CookieJar();
+    const start = async (): Promise<string> => {
+      const page = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+      return `${server.url}${new URL(page.url).pathname}`;
+    };
 
-    const authorize = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
-    expect(authorize.status).toBe(200);
-    expect(formAction(authorize)).toBe("form-action 'self' http://localhost:3001");
+    const login = await jar.fetch(`${await start()}/login`, form({ identifier: 'jank', password: TEST_PASSWORD }));
+    const consent = await jar.follow((await nextHop(login))!);
+    await expectRefresh(login);
+
+    const consentUrl = `${server.url}${new URL(consent.url).pathname}`;
+    const approved = await jar.fetch(`${consentUrl}/confirm`, form({}));
+    const toApp = await jar.fetch((await nextHop(approved))!);
+    await expectRefresh(approved);
+    expect(toApp.headers.get('location')).toMatch(/^http:\/\/localhost:3001\/callback\?code=/);
+
+    await expectRefresh(await jar.fetch(`${await start()}/continue`, form({})));
+    await expectRefresh(await jar.fetch(`${await start()}/abort`, form({})));
   });
 
-  it('names it again when the password was wrong, so the retry still works', async () => {
+  it('survives a double click that arrives before the browser has moved on', async () => {
     await createStudent();
     await createClient();
     const jar = new CookieJar();
+    const page = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+    const action = `${server.url}${new URL(page.url).pathname}/login`;
+    const body = { identifier: 'jank', password: TEST_PASSWORD };
 
-    const authorize = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
-    const interactionPath = new URL(authorize.url).pathname;
+    await jar.fetch(action, form(body));
+    const second = await jar.fetch(action, form(body));
+    await expectRefresh(second);
+  });
+
+  it("keeps form-action at 'self', also after a wrong password", async () => {
+    await createStudent();
+    await createClient();
+    const jar = new CookieJar();
+    const page = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+    expect(formAction(page)).toBe("form-action 'self'");
 
     const failed = await jar.fetch(
-      `${server.url}${interactionPath}/login`,
+      `${server.url}${new URL(page.url).pathname}/login`,
       form({ identifier: 'jank', password: 'not the password' }),
     );
     expect(failed.status).toBe(401);
-    expect(formAction(failed)).toBe("form-action 'self' http://localhost:3001");
+    expect(formAction(failed)).toBe("form-action 'self'");
     // The app being signed in to must not vanish from the heading on a retry.
     expect(await failed.text()).toContain('Test Client');
   });
+});
 
-  it('names it on the consent page, which is where Allow lives', async () => {
+/**
+ * An app that opens the sign-in in a popup waits for its callback page in
+ * that popup to report back through `window.opener`. Helmet's default
+ * `Cross-Origin-Opener-Policy: same-origin` cut that link the moment the
+ * popup reached GorkaAPI: the popup finished the sign-in, could not find the
+ * app that opened it, and the app never heard back. Every page on the way
+ * through a sign-in has to leave the opener alone.
+ */
+describe('Cross-Origin-Opener-Policy for sign-in popups', () => {
+  const coop = (response: Response): string | null => response.headers.get('cross-origin-opener-policy');
+
+  it('leaves the opener alone on /authorize and its redirect', async () => {
+    await createClient();
+    const response = await fetch(authorizeUrl(baseParams(pkce().challenge)), { redirect: 'manual' });
+    expect(response.status).toBe(303);
+    expect(coop(response)).toBe('unsafe-none');
+  });
+
+  it('leaves it alone on the login and consent screens', async () => {
     await createStudent();
     await createClient({ isFirstParty: false });
     const jar = new CookieJar();
 
-    const authorize = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
-    const interactionPath = new URL(authorize.url).pathname;
+    const login = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+    expect(coop(login)).toBe('unsafe-none');
 
     const consent = await jar.follow(
-      `${server.url}${interactionPath}/login`,
+      `${server.url}${new URL(login.url).pathname}/login`,
       form({ identifier: 'jank', password: TEST_PASSWORD }),
     );
     expect(await consent.text()).toContain('Zezwól');
-    expect(formAction(consent)).toBe("form-action 'self' http://localhost:3001");
+    expect(coop(consent)).toBe('unsafe-none');
   });
 
-  it('lists every registered redirect origin once', async () => {
-    await createStudent();
-    await createClient({
-      redirectUris: [
-        'http://localhost:3001/callback',
-        'http://localhost:3001/other/callback',
-        'https://app.example/callback',
-      ],
-    });
-    const jar = new CookieJar();
-
-    const params = baseParams(pkce().challenge);
-    const authorize = await jar.follow(authorizeUrl(params));
-    expect(formAction(authorize)).toBe(
-      "form-action 'self' http://localhost:3001 https://app.example",
-    );
+  it('leaves it alone on the detours a student can take mid sign-in', async () => {
+    for (const path of ['/login', '/register', '/pomoc', '/forgot-password', '/terms']) {
+      const response = await fetch(`${server.url}${path}`, { redirect: 'manual' });
+      expect(coop(response), path).toBe('unsafe-none');
+    }
   });
 
-  it('leaves the pages that are only ours alone', async () => {
-    const login = await fetch(`${server.url}/login`);
-    expect(formAction(login)).toBe("form-action 'self'");
-
-    const register = await fetch(`${server.url}/register`);
-    expect(formAction(register)).toBe("form-action 'self'");
+  it('keeps full isolation on the account page and the developer panel', async () => {
+    for (const path of ['/', '/account', '/dev/apps']) {
+      const response = await fetch(`${server.url}${path}`, { redirect: 'manual' });
+      expect(coop(response), path).toBe('same-origin');
+    }
   });
 });
 
@@ -548,7 +642,7 @@ describe('confirming a sign-in the session answered on its own', () => {
       form({ identifier: 'jank', password: TEST_PASSWORD }),
     );
 
-    let location = new URL(afterLogin.headers.get('location')!, server.url);
+    let location = new URL((await nextHop(afterLogin))!, server.url);
     while (location.origin === server.url) {
       const next = await jar.fetch(location.toString());
       if (next.status < 300 || next.status >= 400) {
@@ -597,9 +691,9 @@ describe('confirming a sign-in the session answered on its own', () => {
     const interactionPath = new URL(second.url).pathname;
 
     const confirmed = await jar.fetch(`${server.url}${interactionPath}/continue`, form({}));
-    expect(confirmed.status).toBe(303);
+    expect(confirmed.status).toBe(200);
 
-    let location = new URL(confirmed.headers.get('location')!, server.url);
+    let location = new URL((await nextHop(confirmed))!, server.url);
     while (location.origin === server.url) {
       const next = await jar.fetch(location.toString());
       if (next.status < 300 || next.status >= 400) {
@@ -644,7 +738,7 @@ describe('confirming a sign-in the session answered on its own', () => {
     const interactionPath = new URL(second.url).pathname;
 
     const aborted = await jar.fetch(`${server.url}${interactionPath}/abort`, form({}));
-    let location = new URL(aborted.headers.get('location')!, server.url);
+    let location = new URL((await nextHop(aborted))!, server.url);
     while (location.origin === server.url) {
       const next = await jar.fetch(location.toString());
       location = new URL(next.headers.get('location')!, server.url);
@@ -673,7 +767,7 @@ describe('confirming a sign-in the session answered on its own', () => {
 
     // Straight to the client: pressing Zezwól is the confirmation, so the
     // confirm screen must not appear behind it.
-    let location = new URL(approve.headers.get('location')!, server.url);
+    let location = new URL((await nextHop(approve))!, server.url);
     while (location.origin === server.url) {
       const next = await jar.fetch(location.toString());
       if (next.status < 300 || next.status >= 400) {
@@ -765,9 +859,9 @@ describe('registering from a sign-in prompt', () => {
     //    before this account existed.
     const confirmPath = new URL(confirmPage.url).pathname;
     const confirmed = await jar.fetch(`${server.url}${confirmPath}/continue`, form({}));
-    expect(confirmed.status).toBe(303);
+    expect(confirmed.status).toBe(200);
 
-    let location = new URL(confirmed.headers.get('location')!, server.url);
+    let location = new URL((await nextHop(confirmed))!, server.url);
     while (location.origin === server.url) {
       const next = await jar.fetch(location.toString());
       if (next.status < 300 || next.status >= 400) {

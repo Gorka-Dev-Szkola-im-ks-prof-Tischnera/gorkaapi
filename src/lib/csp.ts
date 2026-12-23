@@ -2,41 +2,14 @@ import type { Response } from 'express';
 
 const CSP_HEADER = 'Content-Security-Policy';
 
-/** The distinct origins a set of registered redirect URIs points at. */
-export const redirectOrigins = (uris: readonly string[]): string[] => {
-  const origins = new Set<string>();
-  for (const uri of uris) {
-    try {
-      const { origin } = new URL(uri);
-      // A source expression cannot contain whitespace or a semicolon, and an
-      // origin built by URL never does. Anything else is not worth trusting
-      // into a header.
-      if (origin && origin !== 'null' && !/[\s;,]/.test(origin)) origins.add(origin);
-    } catch {
-      /* An unparseable redirect URI cannot be redirected to either. */
-    }
-  }
-  return [...origins];
-};
-
 /**
  * Lets a page's forms submit to the given origins as well as to us.
  *
- * Chrome applies `form-action` to every hop of a form submission's redirect
- * chain, not only to the URL the form names. Signing in on the interaction page
- * is a POST, and its chain ends at the client's `redirect_uri`, on the client's
- * own origin. Under a bare `form-action 'self'` Chrome therefore aborts the
- * last hop: the server completed the login and issued the code, but the browser
- * stays on the login screen with no error and nothing happens. Pressing "sign
- * in" again then reports that the request expired, because the first press had
- * already spent the interaction. Only the second run through the whole flow
- * works, because by then the session cookie makes it a plain navigation with no
- * form in it.
- *
- * So the page that carries the form has to name where that form is allowed to
- * end up, which is the redirect URIs the client registered and nothing else.
- * Paths are left off on purpose: CSP ignores the path component when it matches
- * a redirect, so carrying it would only suggest a precision that is not there.
+ * Only for a form whose own `action` is on another site (the ticket form on
+ * /pomoc/inny-szkolny). It is not enough for a form that ends in a redirect to
+ * an app: Chrome checks `form-action` on every hop of the chain, including the
+ * ones after the app's callback, which we cannot know. Those forms are answered
+ * with a page instead, see finishFromForm in src/routes/interaction.ts.
  *
  * The directive is rewritten in place rather than rebuilt, so helmet stays the
  * one place the policy is defined.

@@ -1,0 +1,53 @@
+// public/gorka-popup.js
+// Sign-in in a small window, like "Sign in with Google". Load it once on every
+// page with a button: <script src="/gorka-popup.js" defer></script>
+// Then add data-gorka-popup to the button. Nothing else on the page changes.
+//
+// Without JavaScript, with popups blocked, or on Ctrl+click the button stays an
+// ordinary link and the sign-in runs in the same tab as before.
+(() => {
+  const WIDTH = 480;
+  const HEIGHT = 720;
+  let popup = null;
+
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest?.('a[data-gorka-popup]');
+    if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+
+    // Centred over this window, so it reads as part of the page.
+    const left = Math.round(window.screenX + (window.outerWidth - WIDTH) / 2);
+    const top = Math.round(window.screenY + (window.outerHeight - HEIGHT) / 2);
+    // ?popup=1 tells your /login route to answer the popup at the end.
+    const url = new URL(link.href, window.location.href);
+    url.searchParams.set('popup', '1');
+
+    popup = window.open(url, 'gorkaapi', `popup,width=${WIDTH},height=${HEIGHT},left=${left},top=${top}`);
+    if (!popup) return; // blocked: let the link do its normal job
+    event.preventDefault();
+    popup.focus();
+
+    // The G spins while the window is open (aria-busy, see gorka-button.css),
+    // and stops when the student closes it without signing in.
+    link.setAttribute('aria-busy', 'true');
+    const watch = setInterval(() => {
+      if (!popup || popup.closed) {
+        clearInterval(watch);
+        link.removeAttribute('aria-busy');
+      }
+    }, 500);
+  });
+
+  // Your own /callback page, open in the popup, reports how it went.
+  window.addEventListener('message', (event) => {
+    // Only a page from this origin, and only the window we opened.
+    if (event.origin !== window.location.origin || event.source !== popup) return;
+    if (event.data?.type !== 'gorkaapi:login') return;
+
+    // { ok: true } or { ok: false, error: 'access_denied' }. Listen for
+    // 'gorkaapi:login' and call preventDefault() to update the page yourself
+    // (React: fetch /api/me again) instead of reloading it.
+    const proceed = window.dispatchEvent(new CustomEvent('gorkaapi:login', { detail: event.data, cancelable: true }));
+    // The session cookie is already set, so a reload shows the student signed in.
+    if (proceed && event.data.ok) window.location.reload();
+  });
+})();

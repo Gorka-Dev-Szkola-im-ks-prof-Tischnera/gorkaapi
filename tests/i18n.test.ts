@@ -68,7 +68,7 @@ describe('error text', () => {
       params: { host: 'zla.example.pl' },
     });
     expect(errorText(t, reasoned)).toBe(
-      'Zwykłe http jest dozwolone tylko na localhost. Użyj https dla zla.example.pl.',
+      'Zwykłe http jest dozwolone tylko na localhost i adresach z sieci lokalnej (192.168.x.x, 10.x.x.x, 172.16-31.x.x). Użyj https dla zla.example.pl.',
     );
 
     const unknownReason = new HttpError(400, 'invalid_code', 'English', { left: 2 }, { name: 'nope' });

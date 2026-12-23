@@ -6,6 +6,7 @@ import { prisma } from '../db.js';
 import { SESSION_COOKIE, endOfSecond, signedInBeforeRevocation } from '../lib/session.js';
 import { logger } from '../logger.js';
 import { prismaAdapter } from './adapter.js';
+import { renderErrorPage, renderLoggedOutPage, renderLogoutPage, type OidcPageContext } from './pages.js';
 import { buildPolicy } from './policy.js';
 import { SCOPE_CLAIMS, SUPPORTED_SCOPES } from './scopes.js';
 
@@ -117,7 +118,19 @@ const buildProvider = (): Provider => {
         allowedPolicy: async (_ctx: unknown, client: ClientInstance, token: { clientId?: string }) =>
           token.clientId === client.clientId,
       },
-      rpInitiatedLogout: { enabled: true },
+      rpInitiatedLogout: {
+        enabled: true,
+        logoutSource: async (ctx: unknown, form: string) => {
+          const context = ctx as OidcPageContext;
+          context.type = 'html';
+          context.body = await renderLogoutPage(context, form);
+        },
+        postLogoutSuccessSource: async (ctx: unknown) => {
+          const context = ctx as OidcPageContext;
+          context.type = 'html';
+          context.body = await renderLoggedOutPage(context);
+        },
+      },
       userinfo: { enabled: true },
       registration: { enabled: false },
       deviceFlow: { enabled: false },
@@ -243,10 +256,11 @@ const buildProvider = (): Provider => {
       };
     },
 
+    // Its own pages, in the student's language and our look: src/oidc/pages.ts.
     renderError: async (ctx, out) => {
-      const context = ctx as { type: string; body: string };
+      const context = ctx as OidcPageContext;
       context.type = 'html';
-      context.body = errorPage(out);
+      context.body = await renderErrorPage(context, out);
     },
   };
 
@@ -307,39 +321,6 @@ const buildProvider = (): Provider => {
   });
 
   return provider;
-};
-
-const escapeHtml = (value: string): string =>
-  value.replace(/[&<>"']/g, (ch) => {
-    switch (ch) {
-      case '&':
-        return '&amp;';
-      case '<':
-        return '&lt;';
-      case '>':
-        return '&gt;';
-      case '"':
-        return '&quot;';
-      default:
-        return '&#39;';
-    }
-  });
-
-/** oidc-provider renders its own errors, so it gets the same plain page. */
-const errorPage = (out: Record<string, string>): string => {
-  const rows = Object.entries(out)
-    .map(([key, value]) => `<li><strong>${escapeHtml(key)}</strong>: ${escapeHtml(String(value))}</li>`)
-    .join('');
-  return [
-    '<!doctype html><html lang="en"><head><meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    '<title>Sign in failed &middot; GorkaAPI</title>',
-    '<link rel="stylesheet" href="/style.css"></head><body><main>',
-    '<h1>Sign in failed</h1>',
-    `<ul>${rows}</ul>`,
-    '<p><a href="/login">Back to sign in</a></p>',
-    '</main></body></html>',
-  ].join('');
 };
 
 /** Every path oidc-provider owns, so express can hand only those to it. */
