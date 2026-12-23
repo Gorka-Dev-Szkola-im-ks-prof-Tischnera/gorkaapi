@@ -54,6 +54,28 @@ const toAppView = (client: OAuthClient): AppView => ({
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
+type RedirectUriReason =
+  | 'wildcard'
+  | 'not_absolute'
+  | 'fragment'
+  | 'scheme'
+  | 'plain_http'
+  | 'none'
+  | 'too_many'
+  | 'duplicate';
+
+/**
+ * Every refusal keeps the one code and the English message JSON callers have
+ * always had. The reason is for the panel, which says the same thing in the
+ * page's language from `error.invalid_redirect_uri.<reason>`.
+ */
+const invalidRedirectUri = (
+  reason: RedirectUriReason,
+  message: string,
+  params?: Record<string, string | number>,
+): HttpError =>
+  new HttpError(400, 'invalid_redirect_uri', message, undefined, { name: reason, params });
+
 /**
  * Whether plain http is fine for this host: the loopback, or an IPv4 address
  * in a private range (10/8, 172.16/12, 192.168/16) or 127/8. Students test on
@@ -84,26 +106,31 @@ export const isLocalHttpHost = (hostname: string): boolean => {
 export const validateRedirectUri = (raw: string): string => {
   const value = raw.trim();
   if (value.includes('*')) {
-    throw badRequest('invalid_redirect_uri', `Wildcards are not allowed: ${value}`);
+    throw invalidRedirectUri('wildcard', `Wildcards are not allowed: ${value}`, { uri: value });
   }
 
   let url: URL;
   try {
     url = new URL(value);
   } catch {
-    throw badRequest('invalid_redirect_uri', `Not an absolute URL: ${value}`);
+    throw invalidRedirectUri('not_absolute', `Not an absolute URL: ${value}`, { uri: value });
   }
 
   if (url.hash) {
-    throw badRequest('invalid_redirect_uri', `A redirect URI cannot have a fragment: ${value}`);
+    throw invalidRedirectUri('fragment', `A redirect URI cannot have a fragment: ${value}`, {
+      uri: value,
+    });
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-    throw badRequest('invalid_redirect_uri', `Only http and https are supported: ${value}`);
+    throw invalidRedirectUri('scheme', `Only http and https are supported: ${value}`, {
+      uri: value,
+    });
   }
   if (url.protocol === 'http:' && !isLocalHttpHost(url.hostname)) {
-    throw badRequest(
-      'invalid_redirect_uri',
+    throw invalidRedirectUri(
+      'plain_http',
       `Plain http is only allowed on localhost and local network addresses (192.168.x.x, 10.x.x.x, 172.16-31.x.x). Use https for ${url.hostname}.`,
+      { host: url.hostname },
     );
   }
 
@@ -112,16 +139,18 @@ export const validateRedirectUri = (raw: string): string => {
 
 const validateRedirectUris = (uris: string[]): string[] => {
   if (uris.length === 0) {
-    throw badRequest('invalid_redirect_uri', 'Register at least one redirect URI.');
+    throw invalidRedirectUri('none', 'Register at least one redirect URI.');
   }
   if (uris.length > MAX_REDIRECT_URIS) {
-    throw badRequest('invalid_redirect_uri', `At most ${MAX_REDIRECT_URIS} redirect URIs.`);
+    throw invalidRedirectUri('too_many', `At most ${MAX_REDIRECT_URIS} redirect URIs.`, {
+      max: MAX_REDIRECT_URIS,
+    });
   }
 
   const checked = uris.map(validateRedirectUri);
   const unique = new Set(checked);
   if (unique.size !== checked.length) {
-    throw badRequest('invalid_redirect_uri', 'The same redirect URI is listed twice.');
+    throw invalidRedirectUri('duplicate', 'The same redirect URI is listed twice.');
   }
   return checked;
 };

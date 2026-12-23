@@ -379,6 +379,9 @@ const pl: Dict = {
     'Tego nie da się cofnąć. Od razu po usunięciu nikt nie zaloguje się przez tę apkę: jej client_id i sekret przestają działać, a każdy, kto jest przez nią zalogowany, wyląduje na błędzie.',
   'dev.deleteConfirm': 'Tak, usuń',
   'dev.deleteCancel': 'Zostaw',
+  'dev.nameRequired': 'Podaj nazwę apki.',
+  'dev.nameTooLong': 'Nazwa apki może mieć najwyżej {max} znaków.',
+  'dev.logoInvalid': 'URL logo musi być pełnym adresem URL, na przykład https://example.pl/logo.png.',
 
   // forgot / reset
   'forgot.headKicker': 'reset hasła',
@@ -457,6 +460,17 @@ const pl: Dict = {
   'error.unauthorized': 'Najpierw się zaloguj.',
   'error.first_party':
     'To apka wewnętrzna. Usunąć ją może tylko administrator, żeby nikt nie wyłączył logowania całej szkole jednym kliknięciem.',
+  // One code, refused for several reasons; the panel picks the reason's own line.
+  'error.invalid_redirect_uri.wildcard': 'Symbole wieloznaczne (*) nie są dozwolone: {uri}',
+  'error.invalid_redirect_uri.not_absolute': 'To nie jest pełny adres URL: {uri}',
+  'error.invalid_redirect_uri.fragment':
+    'Redirect URI nie może mieć fragmentu (części po #): {uri}',
+  'error.invalid_redirect_uri.scheme': 'Obsługiwane są tylko http i https: {uri}',
+  'error.invalid_redirect_uri.plain_http':
+    'Zwykłe http jest dozwolone tylko na localhost i adresach z sieci lokalnej (192.168.x.x, 10.x.x.x, 172.16-31.x.x). Użyj https dla {host}.',
+  'error.invalid_redirect_uri.none': 'Podaj co najmniej jeden redirect URI.',
+  'error.invalid_redirect_uri.too_many': 'Możesz podać najwyżej {max} redirect URI.',
+  'error.invalid_redirect_uri.duplicate': 'Ten sam redirect URI jest na liście dwa razy.',
   'error.badCredentials': 'Zła nazwa użytkownika lub hasło.',
   'error.fillBoth': 'Wypełnij oba pola.',
 
@@ -841,6 +855,9 @@ const en: Dict = {
     'This cannot be undone. Nobody will be able to sign in through this app any more: its client_id and secret stop working immediately, and anyone signed in through it lands on an error.',
   'dev.deleteConfirm': 'Yes, delete it',
   'dev.deleteCancel': 'Keep it',
+  'dev.nameRequired': 'Give the app a name.',
+  'dev.nameTooLong': 'The app name can be at most {max} characters.',
+  'dev.logoInvalid': 'The logo URL must be a full URL, for example https://example.pl/logo.png.',
 
   'forgot.headKicker': 'password reset',
   'forgot.kicker': 'forgot your password?',
@@ -912,6 +929,16 @@ const en: Dict = {
   'error.unauthorized': 'Sign in first.',
   'error.first_party':
     'This is a first-party app. Only an admin can delete it, so that nobody switches off the whole school’s login with one click.',
+  // One code, refused for several reasons; the panel picks the reason's own line.
+  'error.invalid_redirect_uri.wildcard': 'Wildcards are not allowed: {uri}',
+  'error.invalid_redirect_uri.not_absolute': 'Not an absolute URL: {uri}',
+  'error.invalid_redirect_uri.fragment': 'A redirect URI cannot have a fragment: {uri}',
+  'error.invalid_redirect_uri.scheme': 'Only http and https are supported: {uri}',
+  'error.invalid_redirect_uri.plain_http':
+    'Plain http is only allowed on localhost and local network addresses (192.168.x.x, 10.x.x.x, 172.16-31.x.x). Use https for {host}.',
+  'error.invalid_redirect_uri.none': 'Register at least one redirect URI.',
+  'error.invalid_redirect_uri.too_many': 'At most {max} redirect URIs.',
+  'error.invalid_redirect_uri.duplicate': 'The same redirect URI is listed twice.',
   'error.badCredentials': 'Wrong username or password.',
   'error.fillBoth': 'Fill in both fields.',
 
