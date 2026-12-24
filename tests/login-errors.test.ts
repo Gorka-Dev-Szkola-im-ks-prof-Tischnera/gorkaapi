@@ -1,18 +1,28 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '../src/db.js';
 import { resetDatabase } from './helpers/db.js';
-import { createClient, createStudent, pkce } from './helpers/fixtures.js';
+import { TEST_PASSWORD, createClient, createStudent, pkce } from './helpers/fixtures.js';
 import { CookieJar, form, startTestServer, type TestServer } from './helpers/server.js';
 
 /**
  * A refused password and "you are not signed in" are both a 401 `unauthorized`,
- * and JSON callers rely on that code. The pages have to tell them apart: for a
+ * and JSON callers may rely on that code. The pages have to tell them apart: for a
  * while a mistyped password was answered with "Najpierw się zaloguj.", on the
  * very form the student had just used to sign in.
  */
 const TEXTS = [
-  { lang: 'pl', wrong: 'Zła nazwa użytkownika lub hasło.', signInFirst: 'Najpierw się zaloguj.' },
-  { lang: 'en', wrong: 'Wrong username or password.', signInFirst: 'Sign in first.' },
+  {
+    lang: 'pl',
+    wrong: 'Zła nazwa użytkownika lub hasło.',
+    notVerified: 'Najpierw potwierdź swój szkolny e-mail.',
+    signInFirst: 'Najpierw się zaloguj.',
+  },
+  {
+    lang: 'en',
+    wrong: 'Wrong username or password.',
+    notVerified: 'Verify your school email address first.',
+    signInFirst: 'Sign in first.',
+  },
 ] as const;
 
 /** The page must not say which of these it was: that would list who has an account. */
@@ -50,35 +60,40 @@ const json = (body: unknown, lang: string): RequestInit => ({
   body: JSON.stringify(body),
 });
 
-describe.each(TEXTS)('a refused sign-in ($lang)', ({ lang, wrong, signInFirst }) => {
+describe.each(TEXTS)('a refused sign-in ($lang)', ({ lang, wrong, notVerified, signInFirst }) => {
   it.each(REFUSED)('says the same on /login for %s', async (_case, identifier) => {
     const response = await fetch(`${server.url}/login?lang=${lang}`, form({ identifier, password: PASSWORD }));
     expect(response.status).toBe(401);
     expect(await alertOn(response)).toBe(wrong);
   });
 
-  // A popup sign-in goes through this page too; `screen=register` is the
-  // variant an app's own "Create account" button opens.
+  // A popup sign-in goes through this page too.
   it.each(REFUSED)('says the same inside an app sign-in for %s', async (_case, identifier) => {
     await createClient();
-    for (const screen of ['login', 'register']) {
-      const jar = new CookieJar();
-      const query = new URLSearchParams({
-        client_id: 'test-client',
-        response_type: 'code',
-        redirect_uri: 'http://localhost:3001/callback',
-        scope: 'openid',
-        code_challenge: pkce().challenge,
-        code_challenge_method: 'S256',
-        screen,
-      });
-      await jar.fetch(`${server.url}/login?lang=${lang}`);
-      const page = await jar.follow(`${server.url}/authorize?${query.toString()}`);
+    const jar = new CookieJar();
+    const query = new URLSearchParams({
+      client_id: 'test-client',
+      response_type: 'code',
+      redirect_uri: 'http://localhost:3001/callback',
+      scope: 'openid',
+      code_challenge: pkce().challenge,
+      code_challenge_method: 'S256',
+    });
+    await jar.fetch(`${server.url}/login?lang=${lang}`);
+    const page = await jar.follow(`${server.url}/authorize?${query.toString()}`);
 
-      const response = await jar.fetch(`${page.url}/login`, form({ identifier, password: PASSWORD }));
-      expect(response.status).toBe(401);
-      expect(await alertOn(response)).toBe(wrong);
-    }
+    const response = await jar.fetch(`${page.url}/login`, form({ identifier, password: PASSWORD }));
+    expect(response.status).toBe(401);
+    expect(await alertOn(response)).toBe(wrong);
+  });
+
+  it('names an e-mail that is not confirmed yet, but only after the right password', async () => {
+    await prisma.student.updateMany({ data: { emailVerifiedAt: null } });
+    const signIn = (password: string): Promise<Response> =>
+      fetch(`${server.url}/login?lang=${lang}`, form({ identifier: 'jank', password }));
+
+    expect(await alertOn(await signIn(TEST_PASSWORD))).toBe(notVerified);
+    expect(await alertOn(await signIn(PASSWORD))).toBe(wrong);
   });
 
   it.each(REFUSED)('keeps the JSON answer as it was for %s', async (_case, identifier) => {

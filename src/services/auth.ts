@@ -69,9 +69,10 @@ export const authenticate = async (
   const ok = await verifyPassword(student?.passwordHash ?? DUMMY_HASH, input.password);
   if (!student || !ok) {
     await consumeRateLimit('login:fail', [account], LOGIN_ACCOUNT_FAIL_RULES, now);
-    // Same `unauthorized` code as "not signed in", because JSON callers rely on
-    // it. The reason gives the pages their own line, one for every case here,
-    // so it never tells whether the account exists.
+    // The code stays `unauthorized`, the same as "not signed in", because JSON
+    // callers may rely on it. The reason is only for the pages. They show the
+    // same text for a wrong password and for an unknown account, so nobody can
+    // check who has one.
     throw new HttpError(401, 'unauthorized', 'Wrong username or password.', undefined, {
       name: 'bad_credentials',
     });
