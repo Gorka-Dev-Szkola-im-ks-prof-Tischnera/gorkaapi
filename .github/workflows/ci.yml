@@ -3,9 +3,10 @@
 name: CI
 
 on:
-  # Not "pull_request_target": that one would run code from a stranger's fork
-  # with write access to this repository. With "pull_request" a fork gets a
-  # read-only token and no secrets, and these checks need neither.
+  # Not "pull_request_target": that one runs with the rights of this repository
+  # and by default checks the code from main, not from the pull request, so it
+  # is no use for tests and dangerous when set up wrong. With "pull_request" a
+  # fork gets a read-only token and no secrets, and these checks need no more.
   pull_request:
   push:
     branches: [main]
@@ -42,7 +43,7 @@ jobs:
           --health-timeout 3s
           --health-retries 20
 
-    # The only variable the steps need. tests/setup.ts fills in the rest and
+    # The only variable every step shares. tests/setup.ts fills in the rest and
     # makes a throwaway signing key, so there are no secrets in this file.
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gorkaapi_test?schema=public
@@ -59,13 +60,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      # Exactly the versions from package-lock.json.
+      # Exactly the versions from package-lock.json. This also makes the types of
+      # the database tables from prisma/schema.prisma.
       - name: Install packages
         run: npm ci
-
-      # TypeScript needs the database types Prisma makes from schema.prisma.
-      - name: Generate the Prisma client
-        run: npm run prisma:generate
 
       - name: Check types
         run: npm run typecheck
@@ -84,3 +82,23 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # The tests run from src/. This step starts what the build made, with only
+      # the packages the live server gets (prune and generate are the same as in
+      # the Dockerfile), and opens the sign-in page. Railway asks only /healthz,
+      # and that one answers even when no page can be shown.
+      - name: Start the built server and open the sign-in page
+        env:
+          NODE_ENV: production
+          ISSUER_URL: http://localhost:3000
+          ALLOWED_EMAIL_DOMAINS: school.pl
+          MAIL_TRANSPORT: console
+        run: |
+          export SESSION_SECRET="$(openssl rand -hex 32)"
+          export JWKS="$(npm run --silent jwks:generate -- --stdout)"
+          npm prune --omit=dev
+          npx prisma generate
+          node dist/index.js &
+          curl --fail --silent --show-error --output /dev/null \
+            --retry 20 --retry-delay 1 --retry-connrefused \
+            http://localhost:3000/login
