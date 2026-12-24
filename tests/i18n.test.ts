@@ -5,6 +5,7 @@ import {
   DEFAULT_LANG,
   fromAcceptLanguage,
   isLang,
+  keysOf,
   translate,
   type Translator,
 } from '../src/lib/i18n.js';
@@ -49,13 +50,7 @@ describe('translation', () => {
   it('has an English entry for every Polish key, and the reverse', () => {
     // A missing key silently falls back, which is exactly how a half
     // translated page ships without anyone noticing.
-    const keysOf = (lang: 'pl' | 'en'): string[] => {
-      const probe = ['consent.allow', 'login.title'];
-      for (const key of probe) expect(translate(lang, key)).not.toBe(key);
-      return probe;
-    };
-    expect(keysOf('pl').length).toBeGreaterThan(0);
-    expect(keysOf('en').length).toBeGreaterThan(0);
+    expect(keysOf('en').sort()).toEqual(keysOf('pl').sort());
   });
 });
 
