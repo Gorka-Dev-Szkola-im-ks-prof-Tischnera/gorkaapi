@@ -248,7 +248,8 @@ export const interactionRouter = (): Router => {
     asyncHandler(async (req, res) => {
       const details = await provider.interactionDetails(req, res);
       const accountId = details.session?.accountId;
-      if (!accountId) {
+      // This form belongs to one screen only, so it answers only that prompt.
+      if (!accountId || details.prompt.name !== 'confirm_login') {
         res.status(400).render('error', {
           title: req.t('error.cannotContinue'),
           message: req.t('error.signInAgain'),
@@ -305,7 +306,8 @@ export const interactionRouter = (): Router => {
     asyncHandler(async (req, res) => {
       const details = await provider.interactionDetails(req, res);
       const accountId = details.session?.accountId;
-      if (!accountId) {
+      // This form belongs to one screen only, so it answers only that prompt.
+      if (!accountId || details.prompt.name !== 'consent') {
         res.status(400).render('error', {
           title: req.t('error.cannotContinue'),
           message: req.t('error.signInAgain'),
