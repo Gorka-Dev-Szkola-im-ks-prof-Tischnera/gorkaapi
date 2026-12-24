@@ -1,0 +1,104 @@
+# CI: GitHub runs our checks on a clean machine for every pull request and
+# after every push to main. A red cross means one of the steps below failed.
+name: CI
+
+on:
+  # Not "pull_request_target": that one runs with the rights of this repository
+  # and by default checks the code from main, not from the pull request, so it
+  # is no use for tests and dangerous when set up wrong. With "pull_request" a
+  # fork gets a read-only token and no secrets, and these checks need no more.
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the older run that is still going.
+# On main every run has its own group (run_id), so none is ever cancelled.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # The tests need a real PostgreSQL. This is the image from
+    # docker-compose.yml, started empty for this run and thrown away after it.
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: gorkaapi_test
+        ports:
+          - 5432:5432
+        # Wait until the database answers before the first step starts.
+        options: >-
+          --health-cmd "pg_isready -U postgres -d gorkaapi_test"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+
+    # The only variable every step shares. tests/setup.ts fills in the rest and
+    # makes a throwaway signing key, so there are no secrets in this file.
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gorkaapi_test?schema=public
+
+    steps:
+      - name: Download the code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Exactly the versions from package-lock.json. This also makes the types of
+      # the database tables from prisma/schema.prisma.
+      - name: Install packages
+        run: npm ci
+
+      - name: Check types
+        run: npm run typecheck
+
+      - name: Check code style
+        run: npm run lint
+
+      - name: Create the tables
+        run: npm run migrate:deploy
+
+      - name: Run tests
+        run: npm test
+
+      - name: Check that .env.example and the README match
+        run: npm run check:env-docs
+
+      - name: Build
+        run: npm run build
+
+      # The tests run from src/. This step starts what the build made, with only
+      # the packages the live server gets (prune and generate are the same as in
+      # the Dockerfile), and opens the sign-in page. Railway asks only /healthz,
+      # and that one answers even when no page can be shown.
+      - name: Start the built server and open the sign-in page
+        env:
+          NODE_ENV: production
+          ISSUER_URL: http://localhost:3000
+          ALLOWED_EMAIL_DOMAINS: school.pl
+          MAIL_TRANSPORT: console
+        run: |
+          export SESSION_SECRET="$(openssl rand -hex 32)"
+          export JWKS="$(npm run --silent jwks:generate -- --stdout)"
+          npm prune --omit=dev
+          npx prisma generate
+          node dist/index.js &
+          curl --fail --silent --show-error --output /dev/null \
+            --retry 20 --retry-delay 1 --retry-connrefused \
+            http://localhost:3000/login
