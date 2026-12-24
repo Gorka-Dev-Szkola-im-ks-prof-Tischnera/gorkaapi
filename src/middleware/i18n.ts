@@ -20,6 +20,21 @@ declare module 'express-serve-static-core' {
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
 /**
+ * The language link: `address` in the other language, with its other query
+ * parameters kept (the code step carries ?email= and would otherwise lose it).
+ *
+ * Every page gets one for its own address, below. A page that answers a form,
+ * such as "wrong password", has to pass its own as `switchLangUrl`: its address
+ * is the form's, and opening that as a link is a 404, or a form that forgot
+ * where the student was going.
+ */
+export const langHref = (lang: Lang, address: string): string => {
+  const url = new URL(address, 'http://placeholder');
+  url.searchParams.set('lang', lang === 'pl' ? 'en' : 'pl');
+  return `${url.pathname}${url.search}`;
+};
+
+/**
  * Language resolution, most explicit first:
  *   1. ?lang=pl|en   (also remembered in a cookie)
  *   2. the cookie
@@ -46,14 +61,8 @@ export const i18n = (): RequestHandler => (req, res, next) => {
   // Views get t() and lang without every route having to pass them.
   res.locals.t = req.t;
   res.locals.lang = lang;
-  const other: Lang = lang === 'pl' ? 'en' : 'pl';
-  res.locals.otherLang = other;
-
-  // Keep every other query parameter when switching language: the code step
-  // carries ?email= and would otherwise lose it.
-  const url = new URL(req.originalUrl, 'http://placeholder');
-  url.searchParams.set('lang', other);
-  res.locals.switchLangUrl = `${url.pathname}${url.search}`;
+  res.locals.otherLang = lang === 'pl' ? 'en' : 'pl';
+  res.locals.switchLangUrl = langHref(lang, req.originalUrl);
 
   // A page served in one language must not be cached and shown in the other.
   res.setHeader('Vary', 'Accept-Language, Cookie');

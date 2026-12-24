@@ -8,9 +8,10 @@ import { clearCookie, readCookie, setCookie } from '../lib/cookies.js';
 import { HttpError, asyncHandler, badRequest, clientIp } from '../lib/http.js';
 import { wantsHtml } from '../lib/negotiate.js';
 import { MIN_PASSWORD_LENGTH } from '../lib/password.js';
-import { DEFAULT_RETURN_TO, loginHref, returnPath } from '../lib/return-to.js';
+import { DEFAULT_RETURN_TO, loginHref, registerHref, returnPath } from '../lib/return-to.js';
 import { startSession } from '../lib/session.js';
 import { cleanName, helpHref, prefillEmail, progress, sendStepLocals, wizardHref } from '../lib/wizard.js';
+import { langHref } from '../middleware/i18n.js';
 import { INTERACTION_TTL_SECONDS } from '../oidc/provider.js';
 import {
   REGISTRATION_TICKET_TTL_MS,
@@ -195,8 +196,10 @@ export const registerRouter = (): Router => {
       email: prefillEmail(email, allowedDomains),
       returnTo: returnTo === '/account' ? null : returnTo,
     };
+    const params = new URLSearchParams({ email, ...(pomoc ? { pomoc: '1' } : {}) });
     return {
       email,
+      switchLangUrl: langHref(req.lang, `/register/code?${params.toString()}`),
       emailMasked: maskEmail(email),
       webmailUrl: env().SCHOOL_WEBMAIL_URL,
       pomoc,
@@ -279,13 +282,19 @@ export const registerRouter = (): Router => {
             req,
             res,
             'help-send',
-            { ctx, codeHref, ...sendStepLocals(ctx, env().ALLOWED_EMAIL_DOMAINS, body.email) },
+            {
+              ctx,
+              codeHref,
+              switchLangUrl: langHref(req.lang, wizardHref('/pomoc/wyslij', ctx)),
+              ...sendStepLocals(ctx, env().ALLOWED_EMAIL_DOMAINS, body.email),
+            },
             err,
           );
           return;
         }
 
-        renderStepError(req, res, 'register-email', { codeHref, ...emailStep(body.email, returnTo) }, err);
+        const switchLangUrl = langHref(req.lang, registerHref(returnTo));
+        renderStepError(req, res, 'register-email', { codeHref, switchLangUrl, ...emailStep(body.email, returnTo) }, err);
       }
     }),
   );
@@ -327,12 +336,14 @@ export const registerRouter = (): Router => {
    * complained about, so the page can mark them.
    */
   const profileStep = (
+    req: Request,
     values: Record<string, string>,
     pomoc: boolean,
     invalid: readonly ProfileField[] = [],
   ): Record<string, unknown> => ({
     values,
     pomoc,
+    switchLangUrl: langHref(req.lang, `/register/profile${pomoc ? '?pomoc=1' : ''}`),
     invalid: Object.fromEntries(invalid.map((field) => [field, true])),
     progress: progress(7),
   });
@@ -345,7 +356,7 @@ export const registerRouter = (): Router => {
     const pomoc = req.query.pomoc === '1';
     // The wizard asked for the name on step 2; here is where it is wanted.
     const displayName = pomoc ? parkedName(req) : '';
-    res.render('register-profile', { error: null, ...profileStep(displayName ? { displayName } : {}, pomoc) });
+    res.render('register-profile', { error: null, ...profileStep(req, displayName ? { displayName } : {}, pomoc) });
   });
 
   router.post(
@@ -371,6 +382,7 @@ export const registerRouter = (): Router => {
         res.status(400).render('register-profile', {
           error: message,
           ...profileStep(
+            req,
             {
               username: text(raw.username, 60),
               displayName: text(raw.displayName, 120),
@@ -436,6 +448,7 @@ export const registerRouter = (): Router => {
           res,
           'register-profile',
           profileStep(
+            req,
             { username: body.username, displayName: body.displayName, class: body.class ?? '' },
             body.pomoc,
           ),
