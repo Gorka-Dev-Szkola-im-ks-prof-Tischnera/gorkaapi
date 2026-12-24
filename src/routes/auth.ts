@@ -6,9 +6,10 @@ import { errorText } from '../lib/error-text.js';
 import { HttpError, asyncHandler, clientIp } from '../lib/http.js';
 import { wantsHtml } from '../lib/negotiate.js';
 import { MIN_PASSWORD_LENGTH } from '../lib/password.js';
-import { DEFAULT_RETURN_TO, registerHref, safeReturnTo } from '../lib/return-to.js';
+import { DEFAULT_RETURN_TO, loginHref, registerHref, safeReturnTo } from '../lib/return-to.js';
 import { startSession } from '../lib/session.js';
 import { helpHref } from '../lib/wizard.js';
+import { langHref } from '../middleware/i18n.js';
 import { authenticate, completePasswordReset, requestPasswordReset } from '../services/auth.js';
 
 const loginBody = z.object({
@@ -96,6 +97,7 @@ export const authRouter = (): Router => {
           action: '/login',
           registerHref: registerHref(returnTo),
           helpHref: loginHelpHref(returnTo),
+          switchLangUrl: langHref(req.lang, loginHref(returnTo)),
         });
       }
     }),
@@ -152,12 +154,14 @@ export const authRouter = (): Router => {
       const parsed = resetBody.safeParse(req.body);
       const html = wantsHtml(req);
       const token = typeof req.body?.token === 'string' ? req.body.token : '';
+      const switchLangUrl = langHref(req.lang, `/reset-password?${new URLSearchParams({ token }).toString()}`);
 
       if (!parsed.success) {
         if (!html) throw parsed.error;
         res.status(400).render('reset-password', {
           error: req.t('error.weak_password'),
           token,
+          switchLangUrl,
         });
         return;
       }
@@ -177,6 +181,7 @@ export const authRouter = (): Router => {
         res.status(400).render('reset-password', {
           error: errorText(req.t, err),
           token,
+          switchLangUrl,
         });
       }
     }),

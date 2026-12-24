@@ -6,6 +6,7 @@ import { errorText } from '../lib/error-text.js';
 import { asyncHandler, clientIp } from '../lib/http.js';
 import { registerHref } from '../lib/return-to.js';
 import { helpHref } from '../lib/wizard.js';
+import { langHref } from '../middleware/i18n.js';
 import { endSession } from '../lib/session.js';
 import { CONFIRM_RESULT } from '../oidc/policy.js';
 import { describeScopes } from '../oidc/scopes.js';
@@ -207,6 +208,7 @@ export const interactionRouter = (): Router => {
           action: `/interaction/${details.uid}/login`,
           registerHref: registerHref(`/interaction/${details.uid}`),
           helpHref: helpHref({ returnTo: `/interaction/${details.uid}` }),
+          switchLangUrl: langHref(req.lang, `/interaction/${details.uid}`),
           // A failed password means they chose to sign in: show that form.
           screen: 'login',
         });
