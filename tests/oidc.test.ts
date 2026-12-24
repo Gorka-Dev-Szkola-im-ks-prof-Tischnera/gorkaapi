@@ -728,6 +728,31 @@ describe('confirming a sign-in the session answered on its own', () => {
     expect(payload.sub).toBe(student.id);
   });
 
+  it('takes the answer only from the form of the screen that is open', async () => {
+    await createStudent();
+    await createClient({ isFirstParty: false });
+    const jar = new CookieJar();
+
+    // The consent screen is open: the button of the confirm screen is refused.
+    const authorize = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+    const consent = await jar.follow(
+      `${server.url}${new URL(authorize.url).pathname}/login`,
+      form({ identifier: 'jank', password: TEST_PASSWORD }),
+    );
+    const consentUrl = `${server.url}${new URL(consent.url).pathname}`;
+    expect((await jar.fetch(`${consentUrl}/continue`, form({}))).status).toBe(400);
+    const approved = await jar.fetch(`${consentUrl}/confirm`, form({}));
+    expect(approved.status).toBe(200);
+    await jar.fetch((await nextHop(approved))!);
+
+    // The confirm screen is open: the button of the consent screen is refused.
+    const second = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+    expect(await second.text()).toContain('Tak, zaloguj mnie');
+    const confirmUrl = `${server.url}${new URL(second.url).pathname}`;
+    expect((await jar.fetch(`${confirmUrl}/confirm`, form({}))).status).toBe(400);
+    expect((await jar.fetch(`${confirmUrl}/continue`, form({}))).status).toBe(200);
+  });
+
   it('sends the app away empty handed when the student says no', async () => {
     await createStudent();
     await createClient({ isFirstParty: true });
