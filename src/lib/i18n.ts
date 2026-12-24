@@ -991,6 +991,9 @@ const en: Dict = {
 
 const DICTS: Record<Lang, Dict> = { pl, en };
 
+/** Every key of one language, so a test can compare the two lists. */
+export const keysOf = (lang: Lang): string[] => Object.keys(DICTS[lang]);
+
 /** `{name}` placeholders are replaced from params. Unknown keys return the key. */
 export const translate = (
   lang: Lang,
