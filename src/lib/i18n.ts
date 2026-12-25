@@ -469,6 +469,8 @@ const pl: Dict = {
   'error.too_many_requests.ip':
     'Z tej sieci poszło właśnie bardzo dużo kodów, pewnie pół szkoły zakłada konta. Spróbuj znowu za {wait}.',
   'error.unauthorized': 'Najpierw się zaloguj.',
+  'error.unauthorized.bad_credentials': 'Zła nazwa użytkownika lub hasło.',
+  'error.email_not_verified': 'Najpierw potwierdź swój szkolny e-mail.',
   'error.first_party':
     'To apka wewnętrzna. Usunąć ją może tylko administrator, żeby nikt nie wyłączył logowania całej szkole jednym kliknięciem.',
   // One code, refused for several reasons; the panel picks the reason's own line.
@@ -482,7 +484,6 @@ const pl: Dict = {
   'error.invalid_redirect_uri.none': 'Podaj co najmniej jeden redirect URI.',
   'error.invalid_redirect_uri.too_many': 'Możesz podać najwyżej {max} redirect URI.',
   'error.invalid_redirect_uri.duplicate': 'Ten sam redirect URI jest na liście dwa razy.',
-  'error.badCredentials': 'Zła nazwa użytkownika lub hasło.',
   'error.fillBoth': 'Wypełnij oba pola.',
 
   // legal + accessibility
@@ -950,6 +951,8 @@ const en: Dict = {
   'error.too_many_requests.ip':
     'A lot of codes just went out from this network, probably half the school is signing up. Try again in {wait}.',
   'error.unauthorized': 'Sign in first.',
+  'error.unauthorized.bad_credentials': 'Wrong username or password.',
+  'error.email_not_verified': 'Verify your school email address first.',
   'error.first_party':
     'This is a first-party app. Only an admin can delete it, so that nobody switches off the whole school’s login with one click.',
   // One code, refused for several reasons; the panel picks the reason's own line.
@@ -962,7 +965,6 @@ const en: Dict = {
   'error.invalid_redirect_uri.none': 'Register at least one redirect URI.',
   'error.invalid_redirect_uri.too_many': 'At most {max} redirect URIs.',
   'error.invalid_redirect_uri.duplicate': 'The same redirect URI is listed twice.',
-  'error.badCredentials': 'Wrong username or password.',
   'error.fillBoth': 'Fill in both fields.',
 
   // legal + accessibility

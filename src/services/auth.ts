@@ -3,7 +3,7 @@ import type { Student } from '@prisma/client';
 import { env } from '../config.js';
 import { prisma } from '../db.js';
 import { normaliseEmail } from '../lib/email.js';
-import { HttpError, badRequest, tooManyRequests, unauthorized } from '../lib/http.js';
+import { HttpError, badRequest, tooManyRequests } from '../lib/http.js';
 import type { Lang } from '../lib/i18n.js';
 import { mailer, passwordResetEmail } from '../lib/mailer.js';
 import { checkPasswordStrength, hashPassword, verifyPassword } from '../lib/password.js';
@@ -69,7 +69,13 @@ export const authenticate = async (
   const ok = await verifyPassword(student?.passwordHash ?? DUMMY_HASH, input.password);
   if (!student || !ok) {
     await consumeRateLimit('login:fail', [account], LOGIN_ACCOUNT_FAIL_RULES, now);
-    throw unauthorized('Wrong username or password.');
+    // The code stays `unauthorized`, the same as "not signed in", because JSON
+    // callers may rely on it. The reason is only for the pages. They show the
+    // same text for a wrong password and for an unknown account, so nobody can
+    // check who has one.
+    throw new HttpError(401, 'unauthorized', 'Wrong username or password.', undefined, {
+      name: 'bad_credentials',
+    });
   }
   if (!student.emailVerifiedAt) {
     throw new HttpError(403, 'email_not_verified', 'Verify your school email address first.');
