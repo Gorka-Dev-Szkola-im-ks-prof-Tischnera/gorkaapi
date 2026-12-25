@@ -1,0 +1,8 @@
+<%# "Mam konto / Pierwszy raz": the two halves are two pages, so the other tab
+    is a link and the open one is plain text. Locals: current ('login' or
+    'register') and href, where the other tab goes. %>
+<nav class="win__tabs" aria-label="<%= t('login.tabs') %>">
+  <% [['login', 'login.tab.have'], ['register', 'login.tab.new']].forEach(([name, key]) => { %>
+    <% if (name === current) { %><span aria-current="page"><%= t(key) %></span><% } else { %><a href="<%= href %>"><%= t(key) %></a><% } %>
+  <% }); %>
+</nav>

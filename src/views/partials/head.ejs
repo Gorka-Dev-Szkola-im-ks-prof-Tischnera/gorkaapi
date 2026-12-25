@@ -1,8 +1,8 @@
 <%
   // shell: 'narrow' (auth cards), 'wide' (lists), 'docs' (the developer docs,
   // full width with a sidebar), 'console' (the developer's app panel),
-  // 'landing' (front page). The last three bring their own header instead of
-  // the shared masthead.
+  // 'landing' (front page), 'window' (signing in and up, partials/win-open).
+  // The last four bring their own header instead of the shared masthead.
   // Read through `locals` so an unset value is undefined rather than a throw.
   const shellName = locals.shell || (locals.wide ? 'wide' : 'narrow');
   const metaDescription = locals.description || t('meta.description');
@@ -59,7 +59,7 @@
   <body class="<%= locals.a11yBodyClass || '' %>">
     <%# One Tab, one Enter, past the masthead and the landing nav. %>
     <a class="skip" href="#main"><%= t('a11y.skip') %></a>
-    <% if (!['landing', 'docs', 'console'].includes(shellName)) { %>
+    <% if (!['landing', 'docs', 'console', 'window'].includes(shellName)) { %>
       <header class="masthead<%= shellName === 'wide' ? ' wide' : '' %>">
         <a href="/"><img src="/img/gorka_logo_01.png" alt="GorkaAPI" width="340" height="125" /></a>
       </header>

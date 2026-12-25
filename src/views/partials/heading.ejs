@@ -1,0 +1,6 @@
+<%#
+  The page's h1 with one word in magenta. Local: text, a *.heading string from
+  src/lib/i18n.ts where that word sits between asterisks ("Zaloguj *się*").
+  Split and escaped here, so a translation never carries markup.
+%>
+<h1><% text.split('*').forEach((part, i) => { %><% if (i % 2) { %><em><%= part %></em><% } else { %><%= part %><% } %><% }) %></h1>

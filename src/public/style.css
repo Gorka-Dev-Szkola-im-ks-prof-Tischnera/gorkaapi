@@ -102,7 +102,7 @@
 }
 
 /* --- tokens --------------------------------------------------------------
-   Nine values. Nothing else ships.                                         */
+   Nine colours, plus three darker cuts for text.                                       */
 
 :root {
   --ink: #111111;
@@ -110,12 +110,18 @@
   --white: #ffffff;
 
   --magenta: #ff2ec4; /* primary accent, active state */
-  --purple: #9b4dff;  /* secondary accent, links */
+  --purple: #9b4dff;  /* secondary accent, shadows */
   --cyan: #00d4ff;    /* info, identity */
   --lime: #c6ff3d;    /* success only */
   --yellow: #ffd400;  /* warning, highlighter */
   --orange: #ff6b2c;  /* energy, sparingly */
   --red: #ff3b3b;     /* error, denial only */
+
+  /* The same purple and red, dark enough to be read as small text on white
+     (7.7:1 and 6.7:1; the accents themselves are 4.3:1 and 3.6:1). */
+  --link: #6a1fd0;
+  --red-text: #b80f18;
+  --ink-2: #4a4a44;   /* hints under a field, 8.9:1 */
 
   --border: 3px;
   --radius: 14px;
@@ -163,7 +169,7 @@ body {
 /* Widths live on .shell, set by the head partial. */
 
 a {
-  color: var(--purple);
+  color: var(--link);
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
@@ -451,17 +457,6 @@ input.combo__input:focus {
   user-select: all;
 }
 
-/* The six digit code gets its own treatment: mono, tracked wide, centred. */
-.code-input {
-  font-family: var(--mono);
-  font-size: 30px;
-  font-weight: 500;
-  letter-spacing: 0.42em;
-  text-align: center;
-  min-height: 64px;
-  padding-left: calc(14px + 0.42em);
-}
-
 /* --- buttons -------------------------------------------------------------
    Hover pushes the button into its shadow.                                 */
 
@@ -708,34 +703,6 @@ input.combo__input:focus {
   overflow-wrap: anywhere;
 }
 
-.scopes {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.scopes li {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  font-size: 15px;
-  font-weight: 500;
-}
-
-.scopes li::before {
-  content: '';
-  flex: 0 0 auto;
-  width: 14px;
-  height: 14px;
-  margin-top: 4px;
-  background: var(--cyan);
-  border: 2px solid var(--ink);
-  border-radius: 4px;
-}
-
 .app-list {
   list-style: none;
   margin: 0;
@@ -798,6 +765,9 @@ input.combo__input:focus {
 
 .shell--narrow {
   max-width: 460px;
+}
+.shell--window {
+  max-width: 480px;
 }
 .shell--wide {
   max-width: 720px;
@@ -1708,6 +1678,7 @@ body.a11y-contrast :focus-visible {
   outline-offset: 3px;
 }
 
+body.a11y-contrast .win__spray,
 body.a11y-contrast .spray,
 body.a11y-contrast .doodle {
   display: none;
@@ -3691,58 +3662,6 @@ body.a11y-flat .env-flap {
   background: var(--lime);
 }
 
-/* --- the "Pomoc" strip on the sign-in and sign-up pages ------------------ */
-
-.help-strip {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 10px 14px;
-  color: var(--ink);
-  background: var(--paper);
-  border: var(--border) dashed var(--ink);
-  border-radius: 14px;
-  text-decoration: none;
-  font-weight: 500;
-}
-
-.help-strip:hover,
-.help-strip:focus-visible {
-  color: var(--ink);
-  background: var(--yellow);
-  border-style: solid;
-}
-
-.help-strip__badge {
-  flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  font-family: var(--sans);
-  font-size: 18px;
-  font-weight: 900;
-  background: var(--cyan);
-  border: var(--border) solid var(--ink);
-  border-radius: 50%;
-}
-
-.help-strip__text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.help-strip__title {
-  font-weight: 900;
-}
-
-.help-strip__body {
-  font-size: 14px;
-  line-height: 1.35;
-}
-
 /* --- disclosure: the sign-in form folded under the sign-up path --------- */
 
 .disclosure {
@@ -4041,4 +3960,712 @@ body.a11y-flat .env-flap {
   max-width: 100%;
   white-space: normal;
   overflow-wrap: break-word;
+}
+
+/* ==========================================================================
+   The sign-in window: partials/win-open and win-close.
+
+   Signing in, signing up, consent and the errors in between. Loud edges
+   (coloured header, spray, one sticker), a quiet middle where the fields are.
+   The sizes come from a 520px popup, the window most apps open it in.
+   ========================================================================== */
+
+.win {
+  position: relative;
+  isolation: isolate; /* keeps the spray's z-index: -1 above the white */
+  background-color: var(--white);
+  background-image:
+    linear-gradient(rgba(17, 17, 17, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(17, 17, 17, 0.055) 1px, transparent 1px);
+  background-size: 22px 22px;
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.win--magenta {
+  --tone: var(--magenta);
+}
+.win--cyan {
+  --tone: var(--cyan);
+}
+/* Lighter than --purple, so ink on it stays readable. */
+.win--purple {
+  --tone: #a866ff;
+}
+.win--yellow {
+  --tone: var(--yellow);
+}
+
+/* The spray is clipped here and not on .win, because the sticker has to hang
+   over the window's edge. */
+.win__spray {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: 15px;
+  pointer-events: none;
+}
+
+.win__spray::before,
+.win__spray::after {
+  content: '';
+  position: absolute;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  filter: blur(24px);
+  opacity: 0.5;
+}
+
+.win__spray::before {
+  top: -20px;
+  right: -130px;
+  background: radial-gradient(circle, var(--magenta), transparent 68%);
+}
+
+.win__spray::after {
+  bottom: -130px;
+  left: -130px;
+  background: radial-gradient(circle, var(--cyan), transparent 68%);
+}
+
+/* --- header: whose window this is, and which app is waiting --------------- */
+
+.win__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 12px;
+  background: var(--tone);
+  border-bottom: var(--border) solid var(--ink);
+  border-radius: 14px 14px 0 0;
+}
+
+.win__tile {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--white);
+  border: var(--border) solid var(--ink);
+  border-radius: 12px;
+}
+
+.win__tile--app {
+  margin-left: -19px;
+  background: var(--yellow);
+  font-family: var(--display);
+  font-size: 22px;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+/* A logo covers the letter once it loads. */
+.win__tile--app img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.win__who {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.win__who span {
+  display: block;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.win__who strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+.win__cancel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  font: 800 15px/1.2 var(--sans);
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: 11px;
+  cursor: pointer;
+}
+
+.win__cancel::after {
+  content: '\00d7' / '';
+  font-size: 26px;
+  line-height: 1;
+}
+
+.win__cancel:hover,
+.win__cancel:focus-visible {
+  background: rgba(255, 255, 255, 0.72);
+}
+
+/* --- body ----------------------------------------------------------------- */
+
+.win__body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 20px 8px;
+}
+
+.win h1 {
+  line-height: 0.98;
+  overflow-wrap: break-word;
+}
+
+.win h1 em {
+  display: inline-block;
+  font-style: normal;
+  color: var(--magenta);
+  rotate: -2deg;
+}
+
+/* Leaves the sticker its corner. */
+.win h1,
+.win__lede {
+  max-width: calc(100% - 84px);
+}
+
+.win__lede {
+  overflow-wrap: anywhere;
+}
+
+/* One per window, hung over the right edge beside the title. It floats at the
+   height of the title, which is lower when tabs or steps come first. */
+.win__sticker {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  right: -14px;
+  width: 92px;
+  height: auto;
+  rotate: 10deg;
+  pointer-events: none;
+  filter: drop-shadow(3px 3px 0 var(--ink));
+}
+
+.win__sticker--key {
+  width: 116px;
+  rotate: -20deg;
+}
+.win__sticker--eye {
+  rotate: -8deg;
+}
+.win__sticker:has(~ .win__steps, ~ .wiz-progress) {
+  top: 56px;
+}
+.win__sticker:has(~ .win__tabs) {
+  top: 74px;
+}
+.win__sticker:has(~ .win__tabs ~ .win__steps) {
+  top: 124px;
+}
+
+.win__tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--white);
+  border: var(--border) solid var(--ink);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.win__tabs > * {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  padding: 4px 8px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.win__tabs > * + * {
+  border-left: var(--border) solid var(--ink);
+}
+
+.win__tabs a:hover,
+.win__tabs a:focus-visible {
+  color: var(--ink);
+  background: var(--yellow);
+}
+
+.win__tabs a:focus-visible {
+  outline-offset: -6px;
+}
+
+.win__tabs [aria-current] {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.win__steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.win__step {
+  font-size: 13px;
+  line-height: 1.1;
+  color: var(--ink-2);
+}
+
+.win__step::before {
+  content: '';
+  display: block;
+  height: 10px;
+  margin-bottom: 5px;
+  background: var(--white);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+
+.win__step.on::before {
+  background: var(--magenta);
+}
+
+.win__step.now {
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.win__step.now::before {
+  background: var(--yellow);
+}
+
+/* Fields: a sentence-case label is quicker to read than spaced capitals. */
+.win label {
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.win .hint,
+.win .field__hint {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.win input:focus,
+.win .combo:focus-within {
+  background: var(--white);
+}
+
+.win input.combo__input:focus {
+  background: transparent;
+}
+
+.win input::placeholder {
+  color: #66665f;
+}
+
+.win input[aria-invalid='true'] {
+  background: var(--white);
+  border-color: var(--red-text);
+  box-shadow: 4px 4px 0 #ffb9b9;
+}
+
+.win__error {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--red-text);
+}
+
+.win__error::before {
+  content: '!' / '';
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--white);
+  background: var(--red-text);
+  border-radius: 50%;
+}
+
+.win__body > .win__error,
+.win form > .win__error {
+  margin: 0;
+}
+
+/* A link, or a button that does something as small as one. */
+.win__link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  font: 700 15px/1.2 var(--sans);
+  color: var(--link);
+  background: none;
+  border: 0;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.win__link:hover,
+.win__link:focus-visible {
+  color: #c0007f;
+}
+
+.win .btn {
+  align-self: stretch;
+  margin: 6px 12px 13px 6px;
+}
+
+.win .btn-secondary:hover,
+.win .btn-secondary:focus-visible {
+  background: var(--yellow);
+}
+
+/* The button names what is missing until the form is complete. It is never
+   disabled: pressing it makes the browser point at the field. */
+.btn__wait {
+  display: none;
+}
+
+.win__body:has(form:invalid) .btn--waits {
+  background: var(--white);
+  box-shadow: 0 0 0 3px var(--white), 0 0 0 6px var(--ink), 6px 7px 0 6px #c9c9c1;
+}
+
+.win__body:has(form:invalid) .btn__wait {
+  display: inline;
+}
+
+.win__body:has(form:invalid) .btn__go {
+  display: none;
+}
+
+.win__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.win__foot img {
+  display: block;
+}
+
+/* --- the code: open the mailbox, then six boxes --------------------------- */
+
+.win__todo {
+  list-style: none;
+  counter-reset: todo;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+}
+
+.win__todo > li {
+  counter-increment: todo;
+  position: relative;
+  padding-left: 42px;
+}
+
+.win__todo > li::before {
+  content: counter(todo);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  font: 500 14px/1 var(--mono);
+  background: var(--magenta);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+.win__todo .btn-secondary {
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+.win__todo .btn-secondary::after {
+  content: '\2197' / '';
+}
+
+/* The boxes are drawing; the real field lies over them, see-through, with
+   its digits spaced one box apart. --pitch is a box plus the gap after it. */
+.code {
+  --gap: 8px;
+  --pitch: calc((100cqw + var(--gap)) / 6);
+  container-type: inline-size;
+  position: relative;
+  height: 62px;
+  overflow: clip;
+  overflow-clip-margin: 8px;
+}
+
+.code__boxes {
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.code__boxes span {
+  background: var(--paper);
+  border: var(--border) solid var(--ink);
+  border-radius: 13px;
+}
+
+.win .code__input,
+.win .code__input:focus,
+.win .code__input[aria-invalid] {
+  position: absolute;
+  inset: 0 auto auto 0;
+  /* One pitch wider than the row: the space after the last digit would
+     otherwise scroll the field and shift every digit out of its box. */
+  width: calc(100cqw + var(--pitch));
+  height: 100%;
+  font-family: var(--mono);
+  font-size: min(30px, 9cqw);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: calc(var(--pitch) - 1ch);
+  padding: 0 0 0 calc((var(--pitch) - var(--gap) - 1ch) / 2);
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.code:focus-within .code__boxes span {
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--purple);
+}
+
+/* The boxes above show the focus; an outline here would be cut off at the row's
+   end, also the ink one the high contrast setting adds. */
+body .code .code__input:focus-visible {
+  outline: none;
+}
+
+.code:has(:valid) .code__boxes span {
+  background: var(--lime);
+}
+
+/* A refused code, until the next one is being typed. */
+.code:has([aria-invalid]):not(:focus-within) .code__boxes span {
+  background: #ffe6e6;
+  border-color: var(--red-text);
+}
+
+.win__resend {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-top: 8px;
+}
+
+.win__resend .hint {
+  flex: 1 1 200px;
+}
+
+/* --- consent and "is this you" -------------------------------------------- */
+
+.win__data {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  border: var(--border) solid var(--ink);
+  border-radius: 14px;
+}
+
+.win__data li {
+  padding: 9px 14px;
+  line-height: 1.4;
+}
+
+.win__data li + li {
+  border-top: 2px solid #dcdcd4;
+}
+
+.win__data li > span {
+  display: block;
+  font-size: 14px;
+}
+
+.win__data strong {
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+.win__note {
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  background: var(--yellow);
+  border: var(--border) solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.win__me {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  background: var(--paper);
+  border: var(--border) solid var(--ink);
+  border-radius: 16px;
+}
+
+.win__initials {
+  flex: none;
+  width: 62px;
+  height: 62px;
+  display: grid;
+  place-items: center;
+  font: 400 25px/1 var(--display);
+  text-transform: uppercase;
+  background: var(--cyan);
+  border: var(--border) solid var(--ink);
+  border-radius: 50%;
+}
+
+.win__me p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.win__me strong {
+  display: block;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+/* --- nothing left to do here: an error, a request that ran out ------------ */
+
+.win__end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 24px 0 14px;
+  text-align: center;
+}
+
+.win__end img {
+  filter: drop-shadow(4px 4px 0 var(--ink));
+}
+
+.win__end h1 {
+  max-width: none;
+}
+
+.win__end p {
+  max-width: 350px;
+  text-wrap: balance;
+}
+
+/* On a phone the page margin is thinner than the overhang, and a full-size
+   key would lie on the first field's label. */
+@media (max-width: 460px) {
+  .win__sticker {
+    right: -4px;
+    width: 76px;
+  }
+  .win__sticker--key {
+    width: 88px;
+  }
+}
+
+/* A narrow phone, or 200% zoom: the text needs the sticker's room. */
+@media (max-width: 380px) {
+  .win__sticker {
+    display: none;
+  }
+  .win h1,
+  .win__lede {
+    max-width: none;
+  }
+  .win__head {
+    flex-wrap: wrap;
+  }
+}
+
+/* Motion says "this just landed", once, and only when it is welcome. */
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.a11y-motion) .win__sticker {
+    animation: win-stick 340ms cubic-bezier(0.2, 0.9, 0.3, 1.3) 90ms backwards;
+  }
+  body:not(.a11y-motion) .win h1 em {
+    animation: win-word 480ms cubic-bezier(0.2, 0.9, 0.3, 1.4) 110ms backwards;
+  }
+  body:not(.a11y-motion) .code:has([aria-invalid]) {
+    animation: win-shake 360ms ease-in-out;
+  }
+}
+
+@keyframes win-stick {
+  from {
+    opacity: 0;
+    transform: scale(1.7) rotate(14deg);
+  }
+}
+
+@keyframes win-word {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.86) rotate(-8deg);
+  }
+}
+
+@keyframes win-shake {
+  20%,
+  60% {
+    transform: translateX(-7px);
+  }
+  40%,
+  80% {
+    transform: translateX(7px);
+  }
 }

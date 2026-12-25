@@ -221,10 +221,12 @@ describe('the full authorization code flow', () => {
     expect(afterLogin.status).toBe(200);
     // The UI is Polish by default, so the consent screen is asserted in Polish.
     const consentPage = await afterLogin.text();
-    expect(consentPage).toContain('chce użyć Twojego konta GorkaAPI');
+    expect(consentPage).toContain('Co zobaczy <em>apka</em>');
     expect(consentPage).toContain('Zobaczyć Twoją nazwę użytkownika');
     expect(consentPage).toContain('Zobaczyć Twoją klasę');
     expect(consentPage).toContain('Zezwól');
+    // Each permission comes with the student's own data, so it can be checked.
+    expect(consentPage).toContain('Jan Kowalski, jank');
 
     // 3. The student approves. The last hop is the redirect back to the client,
     //    which is not our server, so stop following before it.

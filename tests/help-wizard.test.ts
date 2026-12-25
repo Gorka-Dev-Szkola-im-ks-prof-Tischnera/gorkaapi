@@ -659,7 +659,7 @@ describe('screen=register on the authorization request', () => {
     const html = await page.text();
     const returnTo = encodeURIComponent(interactionPath);
 
-    expect(html).toMatch(/<h1>Załóż konto<\/h1>/);
+    expect(html).toContain('<h1>Załóż <em>konto</em></h1>');
     expect(html).toContain(`href="/register?returnTo=${returnTo}"`);
     expect(html).toContain(`href="/pomoc?returnTo=${returnTo}"`);
     // The sign-in form is still there, folded away for whoever has an account.
@@ -668,13 +668,29 @@ describe('screen=register on the authorization request', () => {
     expect(html).not.toMatch(/<script\b/i);
   });
 
+  it('can be cancelled from the sign-in window, which tells the app', async () => {
+    const jar = new CookieJar();
+    const page = await jar.follow(authorize());
+    const abort = `${new URL(page.url).pathname}/abort`;
+    expect(await page.text()).toContain(`<form method="post" action="${abort}">`);
+
+    // Through oidc-provider's resume step and back to the app's redirect URI.
+    let next = await jar.fetch(`${server.url}${abort}`, form({}));
+    if (next.headers.get('location')?.startsWith(server.url)) next = await jar.fetch(next.headers.get('location')!);
+    const back = new URL(next.headers.get('location')!);
+    expect(back.href.startsWith(REDIRECT_URI)).toBe(true);
+    expect(back.searchParams.get('error')).toBe('access_denied');
+  });
+
   it('changes nothing without it, or with a value it does not know', async () => {
     const variants: Record<string, string>[] = [{}, { screen: 'login' }, { screen: 'nonsense' }];
     for (const extra of variants) {
       const page = await new CookieJar().follow(authorize(extra));
       expect(page.status).toBe(200);
       const html = await page.text();
-      expect(html, JSON.stringify(extra)).toContain('<h1>Zaloguj się do Górka Guesser</h1>');
+      expect(html, JSON.stringify(extra)).toContain('<h1>Zaloguj <em>się</em></h1>');
+      // The window's header names the app that is waiting.
+      expect(html).toMatch(/Logujesz się do<\/span>\s*<strong>Górka Guesser<\/strong>/);
       expect(html).not.toContain('class="disclosure"');
       expect(html).toMatch(/<a[^>]*href="\/pomoc\?returnTo=/);
     }

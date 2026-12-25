@@ -1,55 +1,44 @@
 <%# Design note: step 1 of 3. The allowed domain comes from                   %>
 <%# ALLOWED_EMAIL_DOMAINS, never hardcode it here: it is the only thing       %>
 <%# standing between the school and anyone on the internet.                   %>
-<%- include('partials/head', { title: t('register.email.title') }) %>
+<%- include('partials/head', { title: t('register.email.title'), shell: 'window' }) %>
 
 <%
   const domainList = allowedDomains.map((d) => '@' + d).join(', ');
   // One domain, so the help text can tell people what to type instead of
   // listing addresses they have to copy in full.
   const help = emailDomain
-    ? t('register.email.helpOne', { domain: '@' + emailDomain })
+    ? t('register.email.helpOne')
     : t('register.email.help', { domains: domainList });
 %>
 
-<div class="card">
-  <div class="card__head card__head--cyan">
-    <span class="dots"><span></span><span></span><span></span></span>
-    <span class="kicker"><%= t('register.headKicker') %></span>
-  </div>
-  <div class="card__body">
-    <div class="steps"><span class="on"></span><span></span><span></span></div>
-    <p class="kicker"><%= t('register.step', { n: 1 }) %> &middot; <%= t('register.email.kicker') %></p>
-    <h1><%= t('register.email.title') %></h1>
+<%- include('partials/win-open', { tone: 'cyan', kicker: t('win.newAccount'), sticker: 'star' }) %>
+<%# signInHref carries whatever sent the student here, so someone who came from
+    an app's sign-in prompt and turns out to have an account already goes back
+    into that same request rather than to their account page. %>
+<%- include('partials/win-tabs', { current: 'register', href: signInHref }) %>
+<%- include('partials/win-steps', { step: 1 }) %>
+<%- include('partials/heading', { text: t('register.email.heading') }) %>
+<p class="win__lede"><%= help %></p>
 
-    <p><%= help %></p>
+<%# A per-address 429: a code went to this address a moment ago, and the page
+    that takes it is otherwise reachable only by URL. %>
+<% if (locals.codeHref) { %>
+  <a class="btn" href="<%= codeHref %>"><%= t('register.email.haveCode') %></a>
+<% } %>
 
-    <% if (error) { %><p class="alert" role="alert"><%= error %></p><% } %>
-
-    <%# A per-address 429: a code went to this address a moment ago, and the
-        page that takes it is otherwise reachable only by URL. %>
-    <% if (locals.codeHref) { %>
-      <a class="btn" href="<%= codeHref %>"><%= t('register.email.haveCode') %></a>
-    <% } %>
-
-    <form method="post" action="/register/email">
-      <%- include('partials/email-field', {
-        id: 'email',
-        name: 'email',
-        label: t('register.email.label'),
-        value: email,
-        domain: emailDomain,
-      }) %>
-      <button class="<%= locals.codeHref ? 'btn-secondary' : 'btn' %>" type="submit"><%= t('register.email.submit') %></button>
-    </form>
-
-    <%# signInHref carries whatever sent the student here, so someone who came
-        from an app's sign-in prompt and turns out to have an account already
-        goes back into that same request rather than to their account page. %>
-    <p class="hint"><%= t('register.email.have') %> <a href="<%= signInHref %>"><%= t('login.submit') %></a>.</p>
-
-    <%- include('partials/help-link', { href: helpHref }) %>
-  </div>
-</div>
+<form method="post" action="/register/email">
+  <%- include('partials/email-field', {
+    id: 'email',
+    name: 'email',
+    label: t('register.email.label'),
+    value: email,
+    domain: emailDomain,
+  }) %>
+  <% if (error) { %><p class="win__error" role="alert"><%= error %></p><% } %>
+  <a class="win__link" href="<%= helpHref %>"><%= t('register.email.unknown') %></a>
+  <button class="<%= locals.codeHref ? 'btn-secondary' : 'btn' %>" type="submit"><%= t('register.email.submit') %></button>
+</form>
+<%- include('partials/win-close') %>
 
 <%- include('partials/foot') %>

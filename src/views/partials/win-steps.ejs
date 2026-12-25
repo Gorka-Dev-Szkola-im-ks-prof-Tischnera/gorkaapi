@@ -1,0 +1,8 @@
+<%# Where in signing up this page is, named. Local: step, 1 to 3. Read out as
+    "krok 2 z 3", so the bars themselves are hidden from screen readers. %>
+<div class="win__steps">
+  <span class="vh"><%= t('register.step', { n: step }) %></span>
+  <% ['email', 'code', 'profile'].forEach((name, i) => { %>
+    <span class="win__step<%= i + 1 < step ? ' on' : i + 1 === step ? ' now' : '' %>" aria-hidden="true"><%= t('register.steps.' + name) %></span>
+  <% }); %>
+</div>

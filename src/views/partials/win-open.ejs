@@ -1,0 +1,54 @@
+<%#
+  Opens the sign-in window: the card every step of signing in and signing up
+  sits in. Close it with partials/win-close. Locals, all optional but tone:
+    tone      header colour: magenta (sign in), cyan (sign up), purple (a
+              decision about an app), yellow (something ended)
+    appName   the app waiting for the student; the header names it
+    logoUrl   that app's logo
+    kicker    the small line above the name
+    abortHref where the "Anuluj" form posts, only while an app is waiting
+    sticker   'key', 'star', 'print', 'smile', 'eye', 'bolt' or 'check'
+    card      an extra class on the window
+  The loud parts (spray, sticker) stay on the edges: the middle, where the
+  fields are, is left plain.
+%>
+<%
+  const stickers = {
+    key: ['gorka_obj_04', 200, 111],
+    star: ['gorka_obj_36', 240, 226],
+    print: ['gorka_obj_07', 140, 133],
+    smile: ['gorka_obj_43', 250, 257],
+    eye: ['gorka_obj_12', 140, 113],
+    bolt: ['gorka_obj_35', 150, 211],
+    check: ['gorka_obj_09', 140, 124],
+  };
+  const sticker = stickers[locals.sticker];
+  const app = locals.appName || null;
+  // https only, as in partials/app-avatar: the URL is whatever the app's owner
+  // typed, and a tile whose logo does not load still shows the letter.
+  const logo = app && locals.logoUrl && String(locals.logoUrl).startsWith('https://') ? logoUrl : null;
+%>
+<div class="win win--<%= tone %><%= locals.card ? ' ' + card : '' %>">
+  <div class="win__spray" aria-hidden="true"></div>
+  <div class="win__head">
+    <a class="win__tile" href="/"><img src="/img/gorka_obj_01.png" alt="GorkaAPI" width="23" height="26" /></a>
+    <% if (app) { %>
+      <span class="win__tile win__tile--app" aria-hidden="true">
+        <%= Array.from(app.trim())[0] || '?' %>
+        <% if (logo) { %><img src="<%= logo %>" alt="" width="40" height="40" referrerpolicy="no-referrer" /><% } %>
+      </span>
+    <% } %>
+    <p class="win__who">
+      <span><%= locals.kicker || t(app ? 'win.to' : 'win.account') %></span>
+      <strong><%= app || 'GorkaAPI' %></strong>
+    </p>
+    <% if (locals.abortHref) { %>
+      <form method="post" action="<%= abortHref %>">
+        <button class="win__cancel" type="submit"><%= t('consent.cancel') %></button>
+      </form>
+    <% } %>
+  </div>
+  <div class="win__body">
+    <% if (sticker) { %>
+      <img class="win__sticker win__sticker--<%= locals.sticker %>" src="/img/<%= sticker[0] %>.png" alt="" width="<%= sticker[1] %>" height="<%= sticker[2] %>" />
+    <% } %>

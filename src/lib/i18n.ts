@@ -90,19 +90,28 @@ const pl: Dict = {
   'landing.dev.ai': 'Vibecodujesz? Skopiuj skill dla AI',
   'landing.dev.snippetLabel': 'discovery',
 
+  // the sign-in window (partials/win-open, win-close)
+  'win.to': 'Logujesz się do',
+  'win.account': 'Szkolne konto',
+  'win.newAccount': 'Nowe konto',
+  'win.trouble': 'Coś nie działa?',
+
   // login
+  // In a *.heading the word between asterisks is the pink one (partials/heading).
   'login.title': 'Zaloguj się',
+  'login.heading': 'Zaloguj *się*',
   'login.titleTo': 'Zaloguj się do {app}',
-  'login.kicker': 'zaloguj się szkolnym kontem',
   'login.identifier': 'Nazwa użytkownika lub szkolny e-mail',
   'login.password': 'Hasło',
   'login.submit': 'Zaloguj się',
   'login.forgot': 'Nie pamiętasz hasła?',
-  'login.create': 'Załóż konto',
+  'login.tab.have': 'Mam konto',
+  'login.tab.new': 'Pierwszy raz',
+  'login.tabs': 'Masz już konto?',
 
   // the login prompt opened with screen=register
-  'login.register.kicker': 'pierwszy raz?',
   'login.register.title': 'Załóż konto',
+  'login.register.heading': 'Załóż *konto*',
   'login.register.body':
     'Konto GorkaAPI zakładasz raz, szkolnym mailem. Potem wchodzisz nim do {app} i do innych szkolnych apek.',
   'login.register.start': 'Załóż konto szkolnym mailem',
@@ -110,35 +119,38 @@ const pl: Dict = {
   'login.register.have': 'Mam już konto, zaloguj mnie',
 
   // register
-  'register.headKicker': 'nowe konto',
   'register.step': 'krok {n} z 3',
-  'register.email.kicker': 'szkolny e-mail',
+  'register.steps.email': 'E-mail',
+  'register.steps.code': 'Kod',
+  'register.steps.profile': 'Konto',
   'register.email.title': 'Twój szkolny e-mail',
+  'register.email.heading': 'Załóż *konto*',
   'register.email.help':
     'Musi kończyć się na {domains}. Żaden inny adres nie zadziała i nic nie wysyłamy nigdzie indziej.',
   'register.email.helpOne':
-    'Wpisz tylko część przed @, czyli nazwisko.imie. Resztę, {domain}, dopisujemy za Ciebie. Nic nie wysyłamy pod inny adres.',
+    'Wpisz tylko część przed @, czyli nazwisko.imie. Resztę dopisujemy za Ciebie.',
   'register.email.label': 'Szkolny e-mail',
   'register.email.submit': 'Wyślij mi kod',
-  'register.email.have': 'Masz już konto?',
+  'register.email.unknown': 'Nie znam swojego adresu',
   // Under a per-address 429: the code from a moment ago is probably in the
   // inbox already, and this is the only way to the page that takes it.
   'register.email.haveCode': 'Mam już kod, wpiszę go',
 
-  'register.code.headKicker': 'sprawdź maila',
-  'register.code.kicker': 'kod weryfikacyjny',
   'register.code.title': 'Wpisz kod',
+  'register.code.heading': 'Wpisz *kod*',
   'register.code.sentTo': 'Wysłaliśmy sześciocyfrowy kod na {email}. Jest ważny 10 minut.',
   'register.code.mailbox':
-    'Nie szukaj w prywatnej skrzynce. Kod poszedł na Twoją szkolną skrzynkę. Zaloguj się tym samym szkolnym kontem na:',
+    'Nie szukaj w prywatnej skrzynce. Kod poszedł na szkolną, otworzy się w nowej karcie.',
+  'register.code.open': 'Otwórz szkolną pocztę',
   'register.code.label': 'Kod weryfikacyjny',
   'register.code.submit': 'Zweryfikuj',
+  'register.code.wait': 'Wpisz 6 cyfr',
   'register.code.nothing': 'Nic nie przyszło? Sprawdź spam, a potem poproś o nowy kod.',
   'register.code.resend': 'Wyślij nowy kod',
+  'register.code.change': 'Zmień adres',
 
-  'register.profile.headKicker': 'kim jesteś?',
-  'register.profile.kicker': 'to zobaczą apki',
   'register.profile.title': 'Dokończ konto',
+  'register.profile.heading': 'Dokończ *konto*',
   'register.profile.body': 'Adres potwierdzony. Ostatni krok: wybierz login i nowe hasło do GorkaAPI.',
   'register.profile.username': 'Nazwa użytkownika',
   'register.profile.usernameHint':
@@ -150,6 +162,7 @@ const pl: Dict = {
   'register.profile.password': 'Nowe hasło do GorkaAPI',
   'register.profile.passwordHint': 'Co najmniej 10 znaków. Wymyśl nowe, nie wpisuj hasła do poczty.',
   'register.profile.submit': 'Załóż konto',
+  'register.profile.wait': 'Uzupełnij pola',
 
   // /pomoc: the sign-up help wizard. Short, warm, for 14 to 19 year olds.
   'help.title': 'Pomoc przy zakładaniu konta',
@@ -284,29 +297,24 @@ const pl: Dict = {
   'help.done.back': 'Wróć do Górka Guesser',
   'help.done.account': 'Moje konto GorkaAPI',
 
-  // the "Pomoc" link on the sign-in and sign-up pages
-  'help.link.title': 'Pomoc',
-  'help.link.body': 'zakładanie konta krok po kroku',
-
   // consent
   'consent.headKicker': 'zgoda',
-  'consent.title': '{app} chce użyć Twojego konta GorkaAPI',
-  'consent.titleSuffix': 'chce użyć Twojego konta GorkaAPI',
+  'consent.heading': 'Co zobaczy *apka*',
   'consent.willBeAble': 'Jeśli przejdziesz dalej, ta aplikacja będzie mogła:',
   'consent.neverPassword':
     'Nigdy nie zobaczy Twojego hasła. Dostęp cofniesz w każdej chwili w ustawieniach konta GorkaAPI.',
   'consent.allow': 'Zezwól',
   'consent.cancel': 'Anuluj',
+  'consent.deny': 'Nie zezwalam',
 
   // confirm_login
   'confirmLogin.headKicker': 'potwierdź',
-  'confirmLogin.titlePrefix': 'Zalogować Cię do',
+  'confirmLogin.heading': 'To *Ty?*',
   'confirmLogin.asYou': 'Zalogujesz się jako:',
   'confirmLogin.notYou':
-    'To nie Ty? Wybierz „Inne konto”. Nie klikałeś w nic takiego? Naciśnij „Nie teraz”. Nic nie zostanie przekazane.',
+    'To nie Ty? Wybierz „Inne konto”. Nie klikałeś w nic takiego? Naciśnij „Anuluj”. Nic nie zostanie przekazane.',
   'confirmLogin.continue': 'Tak, zaloguj mnie',
   'confirmLogin.switch': 'Inne konto',
-  'confirmLogin.cancel': 'Nie teraz',
 
   // --- on the way back to the app -------------------------------------------
   'continue.headKicker': 'chwila',
@@ -385,15 +393,17 @@ const pl: Dict = {
 
   // forgot / reset
   'forgot.headKicker': 'reset hasła',
-  'forgot.kicker': 'nie pamiętasz hasła?',
   'forgot.title': 'Zresetuj hasło',
+  'forgot.heading': 'Zresetuj *hasło*',
   'forgot.email': 'Szkolny e-mail',
   'forgot.submit': 'Wyślij mi link',
   'forgot.sentTitle': 'Sprawdź maila',
+  'forgot.sentHeading': 'Sprawdź *maila*',
   'forgot.sentBody':
     'Jeśli ten adres należy do konta, link do resetu już leci. Jest ważny 30 minut.',
   'reset.headKicker': 'nowe hasło',
   'reset.title': 'Wybierz nowe hasło',
+  'reset.heading': 'Wybierz nowe *hasło*',
   'reset.help': 'Minimum 10 znaków. Wybierz takie, którego nigdzie indziej nie używasz.',
   'reset.password': 'Nowe hasło',
   'reset.submit': 'Ustaw nowe hasło',
@@ -424,6 +434,7 @@ const pl: Dict = {
   'error.notFoundTitle': 'Nie ma takiej strony',
   'error.notFound': 'Ta strona nie istnieje.',
   'error.expiredTitle': 'To żądanie wygasło',
+  'error.expiredHeading': 'Czas *minął*',
   'error.expired':
     'To żądanie logowania nie jest już ważne. Mogło zostać już dokończone albo wisiało zbyt długo. Zacznij od nowa z aplikacji, do której się logowałeś.',
   'error.cannotContinue': 'Nie można kontynuować',
@@ -579,50 +590,61 @@ const en: Dict = {
   'landing.dev.ai': 'Vibecoding? Copy the AI skill',
   'landing.dev.snippetLabel': 'discovery',
 
+  // the sign-in window (partials/win-open, win-close)
+  'win.to': 'Signing in to',
+  'win.account': 'School account',
+  'win.newAccount': 'New account',
+  'win.trouble': 'Something not working?',
+
   'login.title': 'Sign in',
+  'login.heading': 'Sign *in*',
   'login.titleTo': 'Sign in to {app}',
-  'login.kicker': 'sign in with your school account',
   'login.identifier': 'Username or school email',
   'login.password': 'Password',
   'login.submit': 'Sign in',
   'login.forgot': 'Forgot your password?',
-  'login.create': 'Create an account',
+  'login.tab.have': 'I have an account',
+  'login.tab.new': 'First time here',
+  'login.tabs': 'Do you have an account?',
 
-  'login.register.kicker': 'first time here?',
   'login.register.title': 'Create an account',
+  'login.register.heading': 'Create an *account*',
   'login.register.body':
     'You create a GorkaAPI account once, with your school email. Then you use it to get into {app} and every other school app.',
   'login.register.start': 'Create an account with school email',
   'login.register.guide': 'Show me step by step',
   'login.register.have': 'I already have an account, sign me in',
 
-  'register.headKicker': 'new account',
   'register.step': 'step {n} of 3',
-  'register.email.kicker': 'school email',
+  'register.steps.email': 'Email',
+  'register.steps.code': 'Code',
+  'register.steps.profile': 'Account',
   'register.email.title': 'Your school email',
+  'register.email.heading': 'Create an *account*',
   'register.email.help':
     'It has to end in {domains}. No other address works, and nothing is sent anywhere else.',
   'register.email.helpOne':
-    'Type only the part before @, so surname.firstname. We add the rest, {domain}, for you. Nothing is sent to any other address.',
+    'Type only the part before the @, that is surname.firstname. We add the rest for you.',
   'register.email.label': 'School email',
   'register.email.submit': 'Send me a code',
-  'register.email.have': 'Already have an account?',
+  'register.email.unknown': 'I do not know my address',
   'register.email.haveCode': 'I already have a code, let me type it',
 
-  'register.code.headKicker': 'check your mail',
-  'register.code.kicker': 'verification code',
   'register.code.title': 'Enter your code',
+  'register.code.heading': 'Enter your *code*',
   'register.code.sentTo': 'We sent a six digit code to {email}. It is valid for 10 minutes.',
   'register.code.mailbox':
-    'Do not look in your private mail. The code went to your school mailbox. Sign in with the same school account at:',
+    'Not your private mailbox. The code went to the school one, it opens in a new tab.',
+  'register.code.open': 'Open the school mailbox',
   'register.code.label': 'Verification code',
   'register.code.submit': 'Verify',
+  'register.code.wait': 'Enter 6 digits',
   'register.code.nothing': 'Nothing arrived? Check the junk folder, then ask for a new code.',
   'register.code.resend': 'Send a new code',
+  'register.code.change': 'Change address',
 
-  'register.profile.headKicker': 'who are you?',
-  'register.profile.kicker': 'this is what apps see',
   'register.profile.title': 'Finish your account',
+  'register.profile.heading': 'Finish your *account*',
   'register.profile.body': 'Address confirmed. Last step: pick a username and a new password for GorkaAPI.',
   'register.profile.username': 'Username',
   'register.profile.usernameHint':
@@ -634,6 +656,7 @@ const en: Dict = {
   'register.profile.password': 'New GorkaAPI password',
   'register.profile.passwordHint': 'At least 10 characters. Make up a new one, not your mailbox password.',
   'register.profile.submit': 'Create account',
+  'register.profile.wait': 'Fill in the fields',
 
   'help.title': 'Help with creating an account',
   'help.headKicker': 'help, step by step',
@@ -767,26 +790,23 @@ const en: Dict = {
   'help.done.back': 'Back to Górka Guesser',
   'help.done.account': 'My GorkaAPI account',
 
-  'help.link.title': 'Help',
-  'help.link.body': 'creating an account, step by step',
 
   'consent.headKicker': 'consent',
-  'consent.title': '{app} wants to use your GorkaAPI account',
-  'consent.titleSuffix': 'wants to use your GorkaAPI account',
+  'consent.heading': 'What the app *sees*',
   'consent.willBeAble': 'If you continue, this app will be able to:',
   'consent.neverPassword':
     'It will never see your password. You can revoke access at any time from your GorkaAPI account.',
   'consent.allow': 'Allow',
   'consent.cancel': 'Cancel',
+  'consent.deny': 'Do not allow',
 
   'confirmLogin.headKicker': 'confirm',
-  'confirmLogin.titlePrefix': 'Sign you in to',
+  'confirmLogin.heading': 'Is this *you?*',
   'confirmLogin.asYou': 'You will sign in as:',
   'confirmLogin.notYou':
-    'Not you? Choose "Another account". Did not click anything like this? Press "Not now". Nothing will be shared.',
+    'Not you? Choose "Another account". Did not click anything like this? Press "Cancel". Nothing will be shared.',
   'confirmLogin.continue': 'Yes, sign me in',
   'confirmLogin.switch': 'Another account',
-  'confirmLogin.cancel': 'Not now',
 
   'continue.headKicker': 'one moment',
   'continue.title': 'Moving on',
@@ -860,15 +880,17 @@ const en: Dict = {
   'dev.logoInvalid': 'The logo URL must be a full URL, for example https://example.pl/logo.png.',
 
   'forgot.headKicker': 'password reset',
-  'forgot.kicker': 'forgot your password?',
   'forgot.title': 'Reset your password',
+  'forgot.heading': 'Reset your *password*',
   'forgot.email': 'School email',
   'forgot.submit': 'Send me a reset link',
   'forgot.sentTitle': 'Check your mail',
+  'forgot.sentHeading': 'Check your *mail*',
   'forgot.sentBody':
     'If that address belongs to an account, a reset link is on its way. It is valid for 30 minutes.',
   'reset.headKicker': 'new password',
   'reset.title': 'Choose a new password',
+  'reset.heading': 'Choose a new *password*',
   'reset.help': 'At least 10 characters. Pick something you have not used elsewhere.',
   'reset.password': 'New password',
   'reset.submit': 'Set new password',
@@ -898,6 +920,7 @@ const en: Dict = {
   'error.notFoundTitle': 'Not found',
   'error.notFound': 'This page does not exist.',
   'error.expiredTitle': 'This request expired',
+  'error.expiredHeading': 'Time is *up*',
   'error.expired':
     'That sign-in request is no longer valid. It may have been completed already, or left open too long. Start again from the app you were signing in to.',
   'error.cannotContinue': 'Cannot continue',

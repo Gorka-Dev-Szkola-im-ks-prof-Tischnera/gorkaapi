@@ -1,47 +1,42 @@
-<%# Design note: the consent screen is deliberately the quietest page here.   %>
-<%# Style guide 04: near-plain, one accent (the yellow on the app name), no   %>
-<%# spray, no stickers. It is a security decision, not a poster.              %>
-<%- include('partials/head', { title: t('consent.headKicker') }) %>
+<%# Design note: a security decision, not a poster. What the app gets is spelled %>
+<%# out scope by scope with the student's own data beside it, nothing covers  %>
+<%# it, and refusing is as easy to find as allowing.                          %>
+<%- include('partials/head', { title: t('consent.headKicker'), shell: 'window' }) %>
 
-<div class="card">
-  <div class="card__head card__head--paper">
-    <span class="dots"><span></span><span></span><span></span></span>
-    <span class="kicker"><%= t('consent.headKicker') %></span>
-  </div>
-  <div class="card__body">
-    <%# Same https-only rule as partials/app-avatar.ejs: the URL is whatever the app's owner typed. %>
-    <% if (logoUrl && String(logoUrl).startsWith('https://')) { %>
-      <img class="object object--sm" src="<%= logoUrl %>" alt="" width="62" height="62" />
-    <% } %>
+<%- include('partials/win-open', {
+  tone: 'purple',
+  appName: clientName,
+  sticker: 'eye',
+  abortHref: `/interaction/${uid}/abort`,
+}) %>
+<%
+  // The scopes that hand over something the student can check at a glance.
+  // partials/address escapes each one and breaks an e-mail at its "@".
+  const values = student
+    ? {
+        profile: `${student.displayName}, ${student.username}`,
+        email: student.email,
+        class: student.class || t('account.notSet'),
+      }
+    : {};
+%>
+<%- include('partials/heading', { text: t('consent.heading') }) %>
+<p class="win__lede"><%= t('consent.willBeAble') %></p>
 
-    <h2><span class="mark"><%= clientName %></span> <%= t('consent.titleSuffix') %></h2>
+<ul class="win__data">
+  <% scopes.forEach(function (scope) { %>
+    <li>
+      <span><%= t(scope.key) %></span>
+      <% if (values[scope.name]) { %><strong><%- include('partials/address', { address: values[scope.name] }) %></strong><% } %>
+    </li>
+  <% }); %>
+</ul>
 
-    <% if (student) { %>
-      <div class="chip-row">
-        <span class="chip"><%= student.displayName %></span>
-        <% if (student.class) { %><span class="chip"><%= student.class %></span><% } %>
-      </div>
-    <% } %>
+<p class="win__note"><%= t('consent.neverPassword') %></p>
 
-    <p><%= t('consent.willBeAble') %></p>
-
-    <ul class="scopes">
-      <% scopes.forEach(function (scope) { %>
-        <li><%= t(scope.key) %></li>
-      <% }); %>
-    </ul>
-
-    <p class="hint"><%= t('consent.neverPassword') %></p>
-
-    <div class="btn-row">
-      <form method="post" action="/interaction/<%= uid %>/confirm">
-        <button class="btn" type="submit"><%= t('consent.allow') %></button>
-      </form>
-      <form method="post" action="/interaction/<%= uid %>/abort">
-        <button class="btn-secondary btn-secondary--danger" type="submit"><%= t('consent.cancel') %></button>
-      </form>
-    </div>
-  </div>
-</div>
+<form method="post" action="/interaction/<%= uid %>/confirm">
+  <button class="btn" type="submit"><%= t('consent.allow') %></button>
+</form>
+<%- include('partials/win-close', { leftAction: `/interaction/${uid}/abort`, leftText: t('consent.deny') }) %>
 
 <%- include('partials/foot') %>

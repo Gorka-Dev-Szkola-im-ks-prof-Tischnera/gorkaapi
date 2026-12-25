@@ -1,7 +1,8 @@
 <%#
   The sign-in form itself, shared by the ordinary sign-in page and the
   sign-up-first variant (screen=register) that folds it under a disclosure.
-  Locals: action, returnTo, identifier.
+  Locals: action, returnTo, identifier, error. The error sits under the
+  password: it is the last thing typed and usually the thing to retype.
 %>
 <form method="post" action="<%= action %>">
   <% if (returnTo) { %><input type="hidden" name="returnTo" value="<%= returnTo %>" /><% } %>
@@ -22,8 +23,17 @@
 
   <div class="field">
     <label for="password"><%= t('login.password') %></label>
-    <input id="password" name="password" type="password" autocomplete="current-password" required />
+    <input
+      id="password"
+      name="password"
+      type="password"
+      autocomplete="current-password"
+      required
+      <%- error ? 'aria-invalid="true" aria-describedby="login-error"' : '' %>
+    />
+    <% if (error) { %><p class="win__error" id="login-error" role="alert"><%= error %></p><% } %>
+    <a class="win__link" href="/forgot-password"><%= t('login.forgot') %></a>
   </div>
 
-  <button class="btn btn--ink" type="submit"><%= t('login.submit') %></button>
+  <button class="btn" type="submit"><%= t('login.submit') %></button>
 </form>
