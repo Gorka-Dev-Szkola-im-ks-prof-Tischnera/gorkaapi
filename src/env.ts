@@ -68,9 +68,8 @@ const schema = z.object({
   // Unset or empty: Secure in production, not elsewhere. See cookieSecure below.
   COOKIE_SECURE: z.union([booleanish, z.literal('')]).optional(),
   SCHOOL_WEBMAIL_URL: z.string().url().default('https://outlook.office.com/'),
-  // Górka Guesser, whose contact form takes the account tickets the /pomoc
-  // wizard sends people to. No trailing slash (one is stripped), because the
-  // wizard appends /contact?kategoria=konto itself.
+  // Górka Guesser, where the last page of the /pomoc wizard sends people back
+  // to. No trailing slash (one is stripped), because /login is appended.
   GORKAGUESSER_URL: z
     .string()
     .url()

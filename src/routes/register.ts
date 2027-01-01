@@ -18,6 +18,7 @@ import {
   completeRegistration,
   sendVerificationCode,
 } from '../services/registration.js';
+import { requestTeacher } from '../services/teachers.js';
 
 const REGISTRATION_COOKIE = 'gorka_reg';
 
@@ -129,6 +130,11 @@ const failedFields = (error: ZodError): ProfileField[] => {
 
 const completeBody = z.object({
   pomoc: pomocFlag,
+  // "Jestem nauczycielem". Asks an admin for the role, gives nothing by itself.
+  teacher: z
+    .union([z.string(), z.boolean()])
+    .optional()
+    .transform((value) => value === true || value === '1'),
   registrationToken: z.string().optional(),
   username: z
     .string()
@@ -378,6 +384,7 @@ export const registerRouter = (): Router => {
               username: text(raw.username, 60),
               displayName: text(raw.displayName, 120),
               class: text(raw.class, 20),
+              teacher: raw.teacher === '1' ? '1' : '',
             },
             raw.pomoc === '1',
             fields,
@@ -400,6 +407,14 @@ export const registerRouter = (): Router => {
         });
         req.log.info({ studentId: student.id, step: 'complete' }, 'student registered');
 
+        // The account exists by now, so a failure here must not look like a
+        // failed registration. /account/nauczyciel is there to ask again.
+        if (body.teacher) {
+          await requestTeacher(student, '', req.lang).catch((err: unknown) =>
+            req.log.error({ err }, 'could not file a teacher request'),
+          );
+        }
+
         // Usually an app's sign-in prompt, and that is the whole point:
         // /interaction/:uid carries the authorization request on off the
         // session started here, instead of asking for the password the student
@@ -407,8 +422,8 @@ export const registerRouter = (): Router => {
         // which is also what keeps this redirect inside `form-action 'self'`:
         // this is a form submission, and Chrome holds every hop of its chain
         // against that directive. A policy change that let the chain run all
-        // the way to the client's redirect_uri would need the widening
-        // lib/csp.ts does for the interaction pages.
+        // the way to the client's redirect_uri would have to answer with a page
+        // instead, the way finishFromForm in src/routes/interaction.ts does.
         const parked = returnPath(readCookie(req, RETURN_COOKIE));
         clearCookie(res, REGISTRATION_COOKIE);
         clearCookie(res, RETURN_COOKIE, RETURN_COOKIE_PATH);
@@ -439,7 +454,12 @@ export const registerRouter = (): Router => {
           res,
           'register-profile',
           profileStep(
-            { username: body.username, displayName: body.displayName, class: body.class ?? '' },
+            {
+              username: body.username,
+              displayName: body.displayName,
+              class: body.class ?? '',
+              teacher: body.teacher ? '1' : '',
+            },
             body.pomoc,
           ),
           err,

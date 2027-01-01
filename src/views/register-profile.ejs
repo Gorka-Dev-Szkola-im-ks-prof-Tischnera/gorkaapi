@@ -60,6 +60,14 @@
     <p class="field__hint" id="class-hint"><%= t('register.profile.classHint') %></p>
   </div>
 
+  <div class="check">
+    <input id="teacher" name="teacher" type="checkbox" value="1" aria-describedby="teacher-hint"<%- values.teacher ? ' checked' : '' %> />
+    <div>
+      <label for="teacher"><%= t('register.profile.teacher') %></label>
+      <p class="field__hint" id="teacher-hint"><%= t('register.profile.teacherHint') %></p>
+    </div>
+  </div>
+
   <div class="field">
     <label for="password"><%= t('register.profile.password') %></label>
     <input id="password" name="password" type="password" autocomplete="new-password" minlength="10" required

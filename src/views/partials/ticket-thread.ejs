@@ -1,0 +1,20 @@
+<%#
+  The messages of a ticket, oldest first. Locals: ticket, team (true in the
+  panel). Whoever is reading has their own side on the right. The author sees
+  the team as one; the team sees which of them answered.
+%>
+<ol class="thread" aria-label="<%= t('ticket.thread') %>">
+  <% ticket.messages.forEach((message) => { %>
+    <%
+      const mine = message.fromTeam === team;
+      const author = ticket.student ? ticket.student.displayName : ticket.guestName;
+      const who = message.fromTeam
+        ? (team && message.author ? message.author.displayName : t('ticket.from.team'))
+        : (team ? author : t('ticket.from.you'));
+    %>
+    <li class="thread__msg<%= mine ? ' thread__msg--mine' : '' %>">
+      <p class="thread__who"><strong><%= who %></strong> <%- include('when', { at: message.createdAt }) %></p>
+      <p class="thread__body"><%= message.body %></p>
+    </li>
+  <% }); %>
+</ol>

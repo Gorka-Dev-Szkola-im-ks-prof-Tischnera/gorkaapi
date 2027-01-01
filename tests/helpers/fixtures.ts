@@ -8,7 +8,7 @@ import { hashPassword } from '../../src/lib/password.js';
 export const TEST_PASSWORD = 'a long enough password';
 
 export const createStudent = async (
-  overrides: Partial<Pick<Student, 'email' | 'username' | 'displayName' | 'class'>> = {},
+  overrides: Partial<Pick<Student, 'email' | 'username' | 'displayName' | 'class' | 'role'>> = {},
 ): Promise<Student> =>
   prisma.student.create({
     data: {
@@ -16,6 +16,7 @@ export const createStudent = async (
       username: overrides.username ?? 'jank',
       displayName: overrides.displayName ?? 'Jan Kowalski',
       class: overrides.class ?? '3b',
+      role: overrides.role ?? 'STUDENT',
       emailVerifiedAt: new Date(),
       passwordHash: await hashPassword(TEST_PASSWORD),
     },

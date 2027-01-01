@@ -8,6 +8,8 @@ export const resetDatabase = async (): Promise<void> => {
     prisma.verificationCode.deleteMany(),
     prisma.passwordReset.deleteMany(),
     prisma.oAuthClient.deleteMany(),
+    prisma.ticket.deleteMany(),
+    prisma.teacherRequest.deleteMany(),
     prisma.student.deleteMany(),
   ]);
 };

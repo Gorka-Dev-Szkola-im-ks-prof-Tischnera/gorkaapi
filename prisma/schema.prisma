@@ -17,32 +17,37 @@ enum Role {
 
 /// A student (or teacher) account. `id` is the OIDC `sub` apps receive.
 model Student {
-  id              String    @id @default(uuid())
-  email           String    @unique
-  emailVerifiedAt DateTime?
-  username        String    @unique
-  passwordHash    String
-  displayName     String
-  class           String?
-  /// STUDENT for everyone who registers. TEACHER and ADMIN are set by hand in
-  /// the database; there is no UI for it. ADMIN may edit or delete any app in
-  /// the developer panel, first-party ones included (src/services/apps.ts).
-  role            Role      @default(STUDENT)
+  id                String    @id @default(uuid())
+  email             String    @unique
+  emailVerifiedAt   DateTime?
+  username          String    @unique
+  passwordHash      String
+  displayName       String
+  class             String?
+  /// STUDENT for everyone who registers. TEACHER is given by an ADMIN who
+  /// approves a TeacherRequest (src/services/teachers.ts); ADMIN is set by hand
+  /// in the database. Both may open /panel: tickets, and a read-only list of
+  /// every app. ADMIN may also edit or delete any app in the developer panel,
+  /// first-party ones included (src/services/apps.ts).
+  role              Role      @default(STUDENT)
   /// Set by hand when a student leaves; apps see it as `graduated: true`.
-  graduatedAt     DateTime?
+  graduatedAt       DateTime?
   /// Reserved for a future account recovery feature. Nothing reads or writes
   /// it yet.
-  recoveryEmail   String?
+  recoveryEmail     String?
   /// Every sign-in made before this moment is dead: our login cookie, the
   /// sessions oidc-provider keeps, and codes and refresh tokens. Set by a
   /// password reset. Checked when each of them is used, not only by deleting
   /// rows, so a request in flight during the reset cannot bring one back.
   sessionsRevokedAt DateTime?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
-  ownedClients OAuthClient[]
-  resets       PasswordReset[]
+  ownedClients   OAuthClient[]
+  resets         PasswordReset[]
+  tickets        Ticket[]
+  ticketMessages TicketMessage[]
+  teacherRequest TeacherRequest?
 
   @@map("students")
 }
@@ -76,6 +81,88 @@ model PasswordReset {
 
   @@index([studentId])
   @@map("password_resets")
+}
+
+enum TicketStatus {
+  /// Waiting for the team: new, or the author wrote last.
+  OPEN
+  /// The team wrote last.
+  ANSWERED
+  CLOSED
+}
+
+/// A message to the GorkaAPI team and its thread (src/services/tickets.ts).
+/// Written by a signed-in student (`studentId`) or by someone who cannot sign
+/// in yet (`guestName`, `guestEmail`, both unverified), never both.
+model Ticket {
+  id            String       @id @default(uuid())
+  /// What people call it: "zgłoszenie nr 12".
+  number        Int          @unique @default(autoincrement())
+  /// A slug from TICKET_CATEGORIES (src/lib/tickets.ts). Text, not an enum, so
+  /// a new category is a code change and not a migration.
+  category      String
+  subject       String
+  status        TicketStatus @default(OPEN)
+  /// The language the author used, for the mail that brings them the answer.
+  lang          String       @default("pl")
+  studentId     String?
+  guestName     String?
+  guestEmail    String?
+  lastMessageAt DateTime     @default(now())
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  student  Student?        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  messages TicketMessage[]
+
+  @@index([status, lastMessageAt])
+  @@index([studentId])
+  @@map("tickets")
+}
+
+model TicketMessage {
+  id         String   @id @default(uuid())
+  ticketId   String
+  /// Who typed it. Null for a guest, and for a member of the team whose
+  /// account is gone: the answer stays in the thread.
+  authorId   String?
+  fromTeam   Boolean
+  body       String
+  /// The answer is here, but its mail did not go out. Sending the same answer
+  /// again tries the mail once more (replyAsTeam).
+  mailFailed Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  ticket Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author Student? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([ticketId, createdAt])
+  @@index([authorId])
+  @@map("ticket_messages")
+}
+
+enum TeacherRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// "Jestem nauczycielem": asks an ADMIN for the TEACHER role. One row per
+/// account; asking again after a refusal turns the same row back to PENDING.
+model TeacherRequest {
+  id        String               @id @default(uuid())
+  studentId String               @unique
+  note      String               @default("")
+  status    TeacherRequestStatus @default(PENDING)
+  lang      String               @default("pl")
+  decidedAt DateTime?
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([status, updatedAt])
+  @@map("teacher_requests")
 }
 
 /// An app registered in the developer panel (src/services/apps.ts). Read by
