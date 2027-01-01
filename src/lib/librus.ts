@@ -9,8 +9,7 @@ import { env } from '../config.js';
  * readLibrusPerson(): nothing here writes them to the database, a log line or
  * an error message, and nothing keeps them for a second call.
  *
- * Ported from myLibri (mobile/src/lib/librus/client.ts and cookies.ts), which
- * walks the same steps as Mati365/librus-api:
+ * The steps are the ones Mati365/librus-api walks:
  *
  *   1. GET  synergia.librus.pl/loguj/portalRodzina   -> api.librus.pl/OAuth/Authorization
  *   2. POST api.librus.pl/OAuth/Authorization        {action: login, login, pass}

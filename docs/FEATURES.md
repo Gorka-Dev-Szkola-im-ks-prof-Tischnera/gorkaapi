@@ -141,8 +141,8 @@ them turns those students away.
 
 ### Before turning it on
 
-- There is no official Librus API for this. The steps are the ones myLibri and
-  [librus-api](https://github.com/Mati365/librus-api) use, and they break when
+- There is no official Librus API for this. The steps are the ones
+  [librus-api](https://github.com/Mati365/librus-api) uses, and they break when
   Librus changes its pages. The school address keeps working either way.
 - The Librus terms may not allow it, and students under 18 type a school
   password into a page that is not Librus. Ask the school first.

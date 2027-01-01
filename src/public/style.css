@@ -4359,25 +4359,106 @@ body.a11y-flat .env-flap {
   background: var(--yellow);
 }
 
-/* Signing in through Librus: orange everywhere it appears, ink on it is 7:1. */
-.btn-librus,
-.win .btn-librus:hover,
-.win .btn-librus:focus-visible {
-  flex-wrap: wrap;
-  gap: 0 8px;
+/* Signing in through Librus: orange everywhere it appears, ink on it is 7:1.
+   It presses into its shadow like .btn, without the ring: that stays with the
+   one main button of a page. */
+.btn-librus {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 66px;
+  margin: 0 6px 7px 0;
+  padding-right: 16px;
+  overflow: hidden;
+  color: var(--ink);
+  text-decoration: none;
   background: var(--orange);
+  border: var(--border) solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 6px 7px 0 var(--ink);
+  transition:
+    transform 120ms cubic-bezier(0.2, 0.9, 0.3, 1.4),
+    box-shadow 120ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
 }
 
-.btn-librus small {
-  font-size: 13px;
-  font-weight: 700;
+.btn-librus:hover,
+.btn-librus:focus-visible {
+  color: var(--ink);
+  transform: translate(3px, 4px);
+  box-shadow: 3px 3px 0 var(--ink);
 }
 
-.btn-librus:hover span,
-.btn-librus:focus-visible span {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
+.btn-librus:active {
+  transform: translate(6px, 7px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.btn-librus__tile {
+  flex: none;
+  align-self: stretch;
+  width: 66px;
+  display: grid;
+  place-items: center;
+  background: var(--white);
+  border-right: var(--border) solid var(--ink);
+}
+
+.btn-librus svg {
+  flex: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 120ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+.btn-librus__tile svg {
+  transform: rotate(-7deg);
+}
+
+.btn-librus:hover .btn-librus__tile svg {
+  transform: rotate(4deg);
+}
+
+.btn-librus__text {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.btn-librus__text strong {
+  display: block;
+  font-family: var(--display);
+  font-size: 27px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.btn-librus .btn-librus__arrow {
+  fill: none;
+  stroke-width: 3.5;
+}
+
+.btn-librus:hover .btn-librus__arrow {
+  transform: translateX(3px);
+}
+
+/* The smallest phones: the words need the room more than the picture does. */
+@media (max-width: 359px) {
+  .btn-librus {
+    gap: 10px;
+    padding-right: 10px;
+  }
+  .btn-librus__tile {
+    width: 50px;
+  }
+  .btn-librus__tile svg {
+    width: 34px;
+    height: 34px;
+  }
 }
 
 /* "albo" between two ways of doing the same thing. */

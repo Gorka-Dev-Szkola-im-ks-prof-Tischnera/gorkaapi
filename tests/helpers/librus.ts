@@ -40,7 +40,7 @@ export const pupil = (
 
 /**
  * A pretend Librus in place of the network, with the same steps as the real
- * one as far as myLibri has seen them: the form answers only when the cookies
+ * one as far as we have seen them: the form answers only when the cookies
  * from the redirects before it come back, each host has its own DZIENNIKSID,
  * and the gateway wants the session cookie the last redirect sets.
  */

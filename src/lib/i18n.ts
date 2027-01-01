@@ -166,11 +166,10 @@ const pl: Dict = {
 
   // The Librus page (src/routes/librus.ts) and the orange button that leads
   // there. Every promise here is a fact about src/lib/librus.ts: change both.
-  'librus.button.login': 'Zaloguj się przez Librusa',
-  'librus.button.register': 'Załóż konto przez Librusa',
-  'librus.button.password': 'Ustaw nowe hasło przez Librusa',
-  'librus.button.class': 'Potwierdź klasę przez Librusa',
-  'librus.poweredBy': '(powered by myLibri)',
+  'librus.button.login': 'Zaloguj się przez *Librusa*',
+  'librus.button.register': 'Załóż konto przez *Librusa*',
+  'librus.button.password': 'Ustaw nowe hasło przez *Librusa*',
+  'librus.button.class': 'Potwierdź klasę przez *Librusa*',
   'librus.or': 'albo',
   'librus.title.signin': 'Zaloguj się przez Librusa',
   'librus.title.class': 'Potwierdź klasę przez Librusa',
@@ -710,11 +709,10 @@ const en: Dict = {
   'register.profile.submit': 'Create account',
   'register.profile.wait': 'Fill in the fields',
 
-  'librus.button.login': 'Sign in with Librus',
-  'librus.button.register': 'Create an account with Librus',
-  'librus.button.password': 'Set a new password with Librus',
-  'librus.button.class': 'Confirm your class with Librus',
-  'librus.poweredBy': '(powered by myLibri)',
+  'librus.button.login': 'Sign in with *Librus*',
+  'librus.button.register': 'Create an account with *Librus*',
+  'librus.button.password': 'Set a new password with *Librus*',
+  'librus.button.class': 'Confirm your class with *Librus*',
   'librus.or': 'or',
   'librus.title.signin': 'Sign in with Librus',
   'librus.title.class': 'Confirm your class with Librus',

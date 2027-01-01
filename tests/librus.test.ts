@@ -157,14 +157,13 @@ describe('creating an account through Librus', () => {
     expect(response.headers.get('cache-control')).toBe('no-store');
     const html = await response.text();
     expect(html).toContain('Login i hasło do Librusa od razu usuwamy');
-    expect(html).toContain('(powered by myLibri)');
     expect(html.indexOf('od razu usuwamy')).toBeLessThan(html.indexOf('name="librusPassword"'));
   });
 
   it('shows the orange button on sign-in, sign-up and the forgotten password page', async () => {
     const page = async (path: string): Promise<string> => (await fetch(`${server.url}${path}`)).text();
     expect(await page('/login?returnTo=%2Fdev%2Fapps')).toMatch(
-      /class="btn-secondary btn-librus" href="\/librus\?returnTo=%2Fdev%2Fapps"/,
+      /class="btn-librus" href="\/librus\?returnTo=%2Fdev%2Fapps"/,
     );
     expect(await page('/register')).toContain('href="/librus"');
     expect(await page('/forgot-password')).toContain('href="/librus?for=password"');

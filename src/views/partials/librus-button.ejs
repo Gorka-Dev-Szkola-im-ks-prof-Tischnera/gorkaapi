@@ -2,11 +2,25 @@
   The orange way in through Librus. Locals: href (from librusHref() in
   src/lib/return-to.ts, null while that is turned off, and then nothing is
   drawn), text, and or: false to leave out the "albo" line above it.
+
+  The word in *asterisks* is set large on its own line, so it is never left
+  over at the end of a label that wraps. The picture is a class register with
+  a tick, drawn here: Librus's logo is theirs.
 %>
 <% if (locals.href) { %>
+  <% const [lead, name] = text.split('*'); %>
   <% if (locals.or !== false) { %><p class="win__or"><span><%= t('librus.or') %></span></p><% } %>
-  <a class="btn-secondary btn-librus" href="<%= href %>">
-    <span><%= text %></span>
-    <small><%= t('librus.poweredBy') %></small>
+  <a class="btn-librus" href="<%= href %>">
+    <span class="btn-librus__tile" aria-hidden="true">
+      <svg viewBox="0 0 40 40" width="42" height="42" focusable="false">
+        <path d="M11 4h20a3 3 0 0 1 3 3v26a3 3 0 0 1-3 3H11z" fill="#fff" />
+        <path d="M13 4v32H9a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="#ff2ec4" />
+        <path d="M18 20.5l4 4.5 7.5-10" fill="none" stroke-width="4" />
+      </svg>
+    </span>
+    <span class="btn-librus__text"><%= lead %><strong><%= name %></strong></span>
+    <svg class="btn-librus__arrow" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+      <path d="M4 12h15M13 5.5l6.5 6.5-6.5 6.5" />
+    </svg>
   </a>
 <% } %>
