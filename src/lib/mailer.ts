@@ -190,6 +190,10 @@ export const verificationEmail = (
   };
 };
 
+/** The one big link of a message, as an HTML button. */
+const buttonHtml = (url: string, label: string): string =>
+  `<p style="margin:0 0 16px"><a href="${escapeHtml(url)}" style="display:inline-block;background:#c6ff3d;color:#111111;border:3px solid #111111;border-radius:14px;padding:12px 18px;font-weight:700;text-decoration:none">${label}</a></p>`;
+
 /**
  * The reset link. The link is the first URL in the text part on purpose: it
  * is the one a plain-text client turns into something clickable.
@@ -202,8 +206,7 @@ export const passwordResetEmail = (
   const minutes = minutesOf(options.ttlMs);
   const to = options.to;
   const url = escapeHtml(resetUrl);
-  const button = (label: string): string =>
-    `<p style="margin:0 0 16px"><a href="${url}" style="display:inline-block;background:#c6ff3d;color:#111111;border:3px solid #111111;border-radius:14px;padding:12px 18px;font-weight:700;text-decoration:none">${label}</a></p>`;
+  const button = (label: string): string => buttonHtml(resetUrl, label);
 
   if (lang === 'en') {
     const subject = 'Set a new GorkaAPI password';
@@ -252,6 +255,109 @@ export const passwordResetEmail = (
         `<p style="margin:0 0 12px;font-family:'Courier New',monospace;font-size:13px;word-break:break-all">${url}</p>`,
         '<p style="margin:0">To nie Ty? Zignoruj tę wiadomość, a Twoje hasło się nie zmieni.</p>',
       ].join(''),
+    ),
+  };
+};
+
+/**
+ * The team's answer to a ticket, whole, so reading it needs no click. A
+ * guest's link opens the thread without a sign-in, which is why the message
+ * says to keep it to yourself.
+ */
+export const ticketReplyEmail = (options: {
+  number: number;
+  subject: string;
+  body: string;
+  url: string;
+  lang: Lang;
+}): Pick<Mail, 'subject' | 'text' | 'html'> => {
+  const { lang, url } = options;
+  const words =
+    lang === 'en'
+      ? {
+          subject: `Re: ticket ${options.number}: ${options.subject}`,
+          lead: `The GorkaAPI team answered your ticket "${options.subject}":`,
+          button: 'Open the ticket',
+          more: 'Want to add something? Write on the ticket page. Nobody reads replies to this email.',
+          secret: 'The link leads to your conversation with us, so do not pass it on.',
+        }
+      : {
+          subject: `Odpowiedź na zgłoszenie ${options.number}: ${options.subject}`,
+          lead: `Zespół GorkaAPI odpowiedział na Twoje zgłoszenie „${options.subject}”:`,
+          button: 'Otwórz zgłoszenie',
+          more: 'Chcesz coś dodać? Napisz na stronie zgłoszenia. Odpowiedzi na tego maila nikt nie czyta.',
+          secret: 'Link prowadzi do Twojej rozmowy z nami, więc nie podawaj go dalej.',
+        };
+  return {
+    subject: words.subject,
+    text: [words.lead, '', options.body, '', `${words.button}:`, url, '', words.more, words.secret].join('\n'),
+    html: htmlMail(
+      lang,
+      words.subject,
+      [
+        `<p style="margin:0 0 12px">${escapeHtml(words.lead)}</p>`,
+        `<p style="margin:0 0 16px;background:#f7f7f4;border:3px solid #111111;border-radius:12px;padding:12px 14px;word-break:break-word">${escapeHtml(options.body).replaceAll('\n', '<br>')}</p>`,
+        buttonHtml(url, words.button),
+        `<p style="margin:0">${words.more} ${words.secret}</p>`,
+      ].join(''),
+    ),
+  };
+};
+
+/**
+ * To the admins: something is waiting. Carries a number and a link, never what
+ * anyone wrote, so a student's problem does not sit in a second mailbox.
+ */
+export const staffNoticeEmail = (
+  kind: 'tickets' | 'teachers',
+  options: { waiting: number; url: string },
+): Pick<Mail, 'subject' | 'text' | 'html'> => {
+  const subject =
+    kind === 'tickets'
+      ? `GorkaAPI: zgłoszenia do odpowiedzi: ${options.waiting}`
+      : `GorkaAPI: prośby o rolę nauczyciela: ${options.waiting}`;
+  const lead =
+    kind === 'tickets'
+      ? 'Ktoś napisał zgłoszenie albo odpisał w jednym z otwartych.'
+      : 'Ktoś poprosił o rolę nauczyciela. Zatwierdź tylko osobę, o której wiesz, że uczy w szkole.';
+  return {
+    subject,
+    text: [lead, `Czeka: ${options.waiting}.`, '', options.url].join('\n'),
+    html: htmlMail(
+      DEFAULT_LANG,
+      subject,
+      [
+        `<p style="margin:0 0 12px">${lead}</p>`,
+        `<p style="margin:0 0 16px">Czeka: <strong>${options.waiting}</strong>.</p>`,
+        buttonHtml(options.url, 'Otwórz panel'),
+      ].join(''),
+    ),
+  };
+};
+
+export const teacherApprovedEmail = (options: {
+  url: string;
+  lang: Lang;
+}): Pick<Mail, 'subject' | 'text' | 'html'> => {
+  const words =
+    options.lang === 'en'
+      ? {
+          subject: 'You are a teacher on GorkaAPI now',
+          lead: 'An administrator confirmed that you are a teacher. You can now answer tickets and see the apps built by students.',
+          button: 'Open the panel',
+        }
+      : {
+          subject: 'Masz już rolę nauczyciela w GorkaAPI',
+          lead: 'Administrator potwierdził, że uczysz w szkole. Możesz teraz odpowiadać na zgłoszenia i przeglądać aplikacje uczniów.',
+          button: 'Otwórz panel',
+        };
+  return {
+    subject: words.subject,
+    text: [words.lead, '', `${words.button}:`, options.url].join('\n'),
+    html: htmlMail(
+      options.lang,
+      words.subject,
+      `<p style="margin:0 0 16px">${words.lead}</p>${buttonHtml(options.url, words.button)}`,
     ),
   };
 };

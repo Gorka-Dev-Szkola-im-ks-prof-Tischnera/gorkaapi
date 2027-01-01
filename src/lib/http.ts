@@ -1,4 +1,4 @@
-import type { NextFunction, Request, RequestHandler, Response } from 'express';
+import type { NextFunction, Request, RequestHandler, RequestParamHandler, Response } from 'express';
 
 /**
  * A finer cause under one `code`, for the HTML pages only: they look up
@@ -66,3 +66,24 @@ export const asyncHandler =
  * like the proxy and share one rate-limit bucket. Rate limits key on this.
  */
 export const clientIp = (req: Request): string => req.ip ?? req.socket.remoteAddress ?? 'unknown';
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/**
+ * For `router.param('id', uuidParam)`: an id that cannot be one of ours is a
+ * 404 before it reaches the database, where a NUL in it would be a 500.
+ */
+export const uuidParam: RequestParamHandler = (_req, _res, next, value) => {
+  next(UUID.test(String(value)) ? undefined : notFound('No such id.'));
+};
+
+/**
+ * The status for a form shown again with what went wrong on it. Such a page
+ * never reaches the error handler, so an error we did not raise on purpose is
+ * logged here, or nobody would hear about it.
+ */
+export const formErrorStatus = (req: Request, err: unknown): number => {
+  if (err instanceof HttpError) return err.status;
+  req.log.error({ err }, 'form failed');
+  return 500;
+};

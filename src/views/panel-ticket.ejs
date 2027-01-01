@@ -1,0 +1,73 @@
+<%#
+  /panel/zgloszenia/:id: the thread and the answer on the left, who is writing
+  and what else can be done on the right. Deleting is folded into a <details>,
+  because there is no script to ask "are you sure?" with.
+%>
+<%- include('partials/head', { title: ticket.subject, shell: 'console' }) %>
+<%- include('partials/panelbar') %>
+<% const closed = ticket.status === 'CLOSED'; const here = '/panel/zgloszenia/' + ticket.id; %>
+
+<div class="console">
+  <div class="panel">
+    <a class="wiz-back" href="/panel"><%= t('panel.back') %></a>
+    <h1 class="ticket__title"><%= ticket.subject %></h1>
+    <div class="chip-row">
+      <%- include('partials/ticket-status', { status: ticket.status, side: 'panel' }) %>
+      <span class="chip"><%= t('ticket.category.' + ticket.category) %></span>
+      <span class="chip"><%= t('ticket.number', { n: ticket.number }) %></span>
+    </div>
+
+    <%- include('partials/ticket-thread', { ticket: ticket, team: true }) %>
+
+    <form method="post" action="<%= here %>">
+      <div class="field">
+        <label for="body"><%= t('panel.reply') %></label>
+        <% if (error) { %><p class="alert ticket__note ticket__error" role="alert" id="ticket-error"><%= error %></p><% } %>
+        <textarea id="body" name="body" rows="6" maxlength="<%= maxBody %>" required aria-describedby="body-hint<%= error ? ' ticket-error' : '' %>"<% if (error) { %> aria-invalid="true"<% } %>><%= body %></textarea>
+        <p class="field__hint" id="body-hint"><%= t('panel.replyHint') %></p>
+      </div>
+      <div class="btn-row panel__send">
+        <button class="btn" type="submit" name="action" value="reply"><%= t('panel.send') %></button>
+        <button class="btn-secondary" type="submit" name="action" value="reply-close"><%= t('panel.sendClose') %></button>
+      </div>
+    </form>
+  </div>
+
+  <aside class="console__side">
+    <section class="console__box" aria-labelledby="author-title">
+      <h2 class="docs__kicker" id="author-title"><%= t('panel.author') %></h2>
+      <ul class="facts">
+        <% if (ticket.student) { %>
+          <li><span class="k"><%= t('panel.name') %></span><span class="v"><%= ticket.student.displayName %></span></li>
+          <li><span class="k"><%= t('account.username') %></span><span class="v"><%= ticket.student.username %></span></li>
+          <li><span class="k"><%= t('account.class') %></span><span class="v"><%= ticket.student.class || t('account.notSet') %></span></li>
+          <li><span class="k"><%= t('account.role') %></span><span class="v"><%= t('role.' + ticket.student.role) %></span></li>
+          <li><span class="k"><%= t('account.email') %></span><span class="v"><%= ticket.student.email %></span></li>
+        <% } else { %>
+          <li><span class="k"><%= t('panel.name') %></span><span class="v"><%= ticket.guestName %></span></li>
+          <li><span class="k"><%= t('account.email') %></span><span class="v"><%= ticket.guestEmail %></span></li>
+        <% } %>
+        <li><span class="k"><%= t('panel.sent') %></span><span class="v"><%- include('partials/when', { at: ticket.createdAt }) %></span></li>
+      </ul>
+      <% if (!ticket.student) { %><p class="alert alert--warn"><%= t('panel.unverified') %></p><% } %>
+    </section>
+
+    <section class="console__box" aria-labelledby="actions-title">
+      <h2 class="docs__kicker" id="actions-title"><%= t('panel.actions') %></h2>
+      <form method="post" action="<%= here %>">
+        <button class="btn-secondary" type="submit" name="action" value="<%= closed ? 'reopen' : 'close' %>"><%= t(closed ? 'panel.reopen' : 'panel.close') %></button>
+      </form>
+      <% if (admin) { %>
+        <details class="danger">
+          <summary><%= t('panel.delete') %></summary>
+          <form method="post" action="<%= here %>">
+            <p class="hint"><%= t('panel.deleteWarn') %></p>
+            <button class="btn-danger" type="submit" name="action" value="delete"><%= t('panel.deleteYes') %></button>
+          </form>
+        </details>
+      <% } %>
+    </section>
+  </aside>
+</div>
+
+<%- include('partials/foot') %>

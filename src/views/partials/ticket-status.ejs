@@ -1,0 +1,4 @@
+<%#
+  Whose turn it is, as a chip. Locals: status, side ('ticket' in the author's
+  words, 'panel' in the team's).
+%><span class="chip<%= { OPEN: ' chip--yellow', ANSWERED: ' chip--cyan', CLOSED: '' }[status] %>"><%= t(side + '.status.' + status) %></span>

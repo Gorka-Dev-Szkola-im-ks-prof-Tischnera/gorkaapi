@@ -15,7 +15,6 @@ import {
   progress,
   readWizardContext,
   suggestLocalPart,
-  ticketUrl,
   wizardDisplayName,
   wizardHref,
 } from '../src/lib/wizard.js';
@@ -175,13 +174,6 @@ describe('the wizard context', () => {
   it('numbers the steps once', () => {
     expect(progress(1)).toEqual({ step: 1, total: WIZARD_TOTAL_STEPS, label: 'help.step.start' });
     expect(progress(7).label).toBe('help.step.profile');
-  });
-
-  it('builds the account ticket link on Górka Guesser', () => {
-    expect(ticketUrl('https://gorkaguesser.pl', 'jan.kowalski@school.pl')).toBe(
-      'https://gorkaguesser.pl/contact?kategoria=konto&email=jan.kowalski%40school.pl',
-    );
-    expect(ticketUrl('https://gorkaguesser.pl', null)).toBe('https://gorkaguesser.pl/contact?kategoria=konto');
   });
 });
 

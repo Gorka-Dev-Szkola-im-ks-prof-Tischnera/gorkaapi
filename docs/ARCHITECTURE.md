@@ -110,6 +110,10 @@ How they meet:
 - `VerificationCode`, `PasswordReset`: the registration and reset flows
   (`src/services/registration.ts`, `src/services/auth.ts`). Only hashes are
   stored.
+- `Ticket`, `TicketMessage`: tickets to the team, each one a thread
+  (`src/services/tickets.ts`). A student's tickets go with their account.
+- `TeacherRequest`: who asked for the teacher role and what an admin decided
+  (`src/services/teachers.ts`).
 - `RateLimitHit`: fixed-window counters (`src/lib/ratelimit.ts`).
 
 Migrations in `prisma/migrations/` are applied with `prisma migrate deploy`
@@ -147,5 +151,8 @@ on the wizard's `/pomoc/gotowe` instead of `/account`. More in
   bilingual and the tests check that the two languages stay in step.
 - `/brand/*` serves the "Sign in with GorkaAPI" button kit and the AI agent
   skill files from `src/brand/` (`src/routes/brand.ts`).
+- `/zgloszenia` is where tickets are written, `/panel` where teachers and admins
+  answer them (`src/routes/tickets.ts`, `src/routes/panel.ts`). Who may do what
+  is in `src/lib/roles.ts`, checked by the routes and again by the services.
 - Errors: `src/middleware/errors.ts` turns `HttpError`, zod errors and
   oidc-provider errors into JSON or the error page.

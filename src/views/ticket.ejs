@@ -1,0 +1,57 @@
+<%#
+  /zgloszenia/:id, as its author sees it. `action` is this same page, with the
+  key when the author is a guest; `guestLink` is the whole address of it, to
+  be saved, since a guest has no account to find the ticket on.
+%>
+<%- include('partials/head', { title: ticket.subject, wide: true }) %>
+<% const closed = ticket.status === 'CLOSED'; %>
+
+<div class="card">
+  <div class="card__head card__head--cyan">
+    <span class="dots"><span></span><span></span><span></span></span>
+    <span class="kicker"><%= t('ticket.headKicker') %> &middot; <%= t('ticket.number', { n: ticket.number }) %></span>
+  </div>
+  <div class="card__body">
+    <% if (done) { %>
+      <p class="alert alert--ok ticket__note" role="status"><%= t(done, { email: ticket.student ? ticket.student.email : ticket.guestEmail }) %></p>
+    <% } %>
+
+    <h1 class="ticket__title"><%= ticket.subject %></h1>
+    <div class="chip-row">
+      <%- include('partials/ticket-status', { status: ticket.status, side: 'ticket' }) %>
+      <span class="chip"><%= t('ticket.category.' + ticket.category) %></span>
+    </div>
+
+    <% if (guestLink) { %>
+      <section class="keep" aria-labelledby="keep-title">
+        <h2 id="keep-title"><%= t('ticket.keep.title') %></h2>
+        <p><%= t('ticket.keep.body') %></p>
+        <code class="secret__value"><%= guestLink %></code>
+      </section>
+    <% } %>
+
+    <%- include('partials/ticket-thread', { ticket: ticket, team: false }) %>
+
+    <form method="post" action="<%= action %>">
+      <input type="hidden" name="action" value="reply" />
+      <div class="field">
+        <label for="body"><%= t(closed ? 'ticket.replyClosed' : 'ticket.reply') %></label>
+        <% if (error) { %><p class="alert ticket__note ticket__error" role="alert" id="ticket-error"><%= error %></p><% } %>
+        <textarea id="body" name="body" rows="4" maxlength="<%= maxBody %>" required<% if (error) { %> aria-invalid="true" aria-describedby="ticket-error"<% } %>><%= body %></textarea>
+      </div>
+      <button class="btn btn--ink" type="submit"><%= t('ticket.replySubmit') %></button>
+    </form>
+
+    <div class="btn-row">
+      <% if (!closed) { %>
+        <form method="post" action="<%= action %>">
+          <input type="hidden" name="action" value="close" />
+          <button class="btn-secondary" type="submit"><%= t('ticket.close') %></button>
+        </form>
+      <% } %>
+      <% if (student && ticket.studentId) { %><a class="btn-secondary" href="/zgloszenia"><%= t('ticket.mine') %></a><% } %>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/foot') %>

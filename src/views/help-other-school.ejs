@@ -1,9 +1,8 @@
 <%#
   /pomoc/inny-szkolny: a school address that does not fit, usually an old
-  one. The ticket form submits to Górka Guesser's contact page with
-  kategoria=konto and the address, which is why the route widens
-  form-action for this page alone. It starts empty on purpose: the address
-  the wizard knows is the one that did not work.
+  one. The form opens a new ticket (/zgloszenia/nowe) with the address already
+  in it. It starts empty on purpose: the address the wizard knows is the one
+  that did not work.
 %>
 <%- include('partials/head', { title: t('help.school.title') }) %>
 <%- include('partials/help-open', { tone: 'yellow' }) %>
@@ -11,7 +10,7 @@
 <h1><%= t('help.school.title') %></h1>
 <p><%= t('help.school.body') %></p>
 
-<form method="get" action="<%= ticketAction %>" target="_blank">
+<form method="get" action="/zgloszenia/nowe">
   <input type="hidden" name="kategoria" value="konto" />
   <div class="field">
     <label for="ticket-email"><%= t('help.school.label') %></label>
@@ -28,7 +27,7 @@
       aria-describedby="ticket-where"
     />
   </div>
-  <button class="btn btn--ink" type="submit"><%= t('help.school.submit') %><span class="vh"> <%= t('help.newTab') %></span></button>
+  <button class="btn btn--ink" type="submit"><%= t('help.school.submit') %></button>
 </form>
 <p class="hint" id="ticket-where"><%= t('help.school.where') %></p>
 

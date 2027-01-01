@@ -1,0 +1,24 @@
+<%#
+  The bar on every /panel page, built like the developer pages' one
+  (partials/devbar). Locals, all from render() in src/routes/panel.ts: current,
+  admin, counts, requests. A number beside a link is what waits behind it.
+%>
+<% const links = [
+  ['tickets', '/panel', counts.OPEN],
+  ['apps', '/panel/apki', 0],
+  ...(admin ? [['teachers', '/panel/nauczyciele', requests]] : []),
+]; %>
+<header class="docsbar">
+  <a class="docsbar__logo" href="/">
+    <img src="/img/gorka_logo_01.svg" alt="GorkaAPI" width="340" height="125" />
+  </a>
+  <span class="docsbar__badge"><%= t('panel.badge') %></span>
+  <nav class="docsbar__nav" aria-label="<%= t('panel.nav') %>">
+    <% links.forEach(([name, href, waiting]) => { %>
+      <a class="navlink" href="<%= href %>"<% if (current === name) { %> aria-current="page"<% } %>><%= t('panel.nav.' + name) %><% if (waiting) { %> <span class="navlink__count"><span aria-hidden="true"><%= waiting %></span><span class="vh">(<%= t('panel.waiting', { n: waiting }) %>)</span></span><% } %></a>
+    <% }); %>
+    <a class="navlink" href="<%= switchLangUrl %>" hreflang="<%= otherLang %>"><%= t('lang.switchTo') %></a>
+    <a class="navlink navlink--ink" href="/account"><%= t('account.headKicker') %></a>
+  </nav>
+</header>
+<% if (done) { %><p class="alert <%= done.bad ? 'alert--warn' : 'alert--ok' %> panel__done" role="status"><%= t(done.key) %></p><% } %>

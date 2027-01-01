@@ -1,8 +1,8 @@
 import { Router, type Request, type Response } from 'express';
 import { env } from '../config.js';
-import { allowFormActionTo } from '../lib/csp.js';
 import { soleDomain } from '../lib/email.js';
 import { loginHref } from '../lib/return-to.js';
+import { newTicketHref } from '../lib/tickets.js';
 import { localPart } from '../lib/email.js';
 import {
   fieldValue,
@@ -14,7 +14,6 @@ import {
   sendStepLocals,
   suggestLocalPart,
   suggestionDomain,
-  ticketUrl,
   wizardDisplayName,
   wizardHref,
   type WizardContext,
@@ -58,15 +57,6 @@ type PasswordFrom = keyof typeof PASSWORD_FROM;
 const isPasswordFrom = (value: unknown): value is PasswordFrom =>
   typeof value === 'string' && Object.hasOwn(PASSWORD_FROM, value);
 
-/** The origin of Górka Guesser, for the one form that submits there. */
-const ticketOrigin = (): string | null => {
-  try {
-    return new URL(env().GORKAGUESSER_URL).origin;
-  } catch {
-    return null;
-  }
-};
-
 export const helpRouter = (): Router => {
   const router = Router();
 
@@ -96,7 +86,9 @@ export const helpRouter = (): Router => {
     // The private-address ticket, from someone who may not read the school
     // mailbox at all: the school address the wizard guessed is not where a
     // reply should go, so the form starts without one.
-    ticket: ticketUrl(env().GORKAGUESSER_URL, null),
+    ticket: newTicketHref('konto'),
+    // From the first page, for whatever this wizard does not cover.
+    anyTicket: newTicketHref(),
     signIn: loginHref(ctx.returnTo),
   });
 
@@ -219,14 +211,9 @@ export const helpRouter = (): Router => {
 
   router.get('/pomoc/inny-szkolny', (req, res) => {
     const ctx = context(req);
-    // The ticket form submits to Górka Guesser, so this page, and only this
-    // one, lets a form leave the site (see src/lib/csp.ts).
-    const origin = ticketOrigin();
-    if (origin) allowFormActionTo(res, [origin]);
     render(res, 'help-other-school', ctx, {
       progress: progress(3),
       backHref: wizardHref('/pomoc/inny-adres', ctx),
-      ticketAction: `${env().GORKAGUESSER_URL}/contact`,
     });
   });
 

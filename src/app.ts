@@ -23,8 +23,10 @@ import { healthRouter } from './routes/health.js';
 import { helpRouter } from './routes/help.js';
 import { interactionRouter } from './routes/interaction.js';
 import { legalRouter } from './routes/legal.js';
+import { panelRouter } from './routes/panel.js';
 import { proposalsRouter } from './routes/proposals.js';
 import { registerRouter } from './routes/register.js';
+import { ticketsRouter } from './routes/tickets.js';
 
 const here = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
 
@@ -43,11 +45,12 @@ const assetVersion = ((): string => {
 
 /**
  * Pages that hold something only the signed-in student should reach: the
- * account page and the developer panel, where a fresh client secret is shown
- * once. No sign-in ever passes through them, so they keep the full isolation.
+ * account page, the developer panel, where a fresh client secret is shown
+ * once, and the teachers' panel. No sign-in ever passes through them, so they
+ * keep the full isolation.
  */
 const isIsolatedPath = (path: string): boolean =>
-  path === '/' || path === '/account' || path === '/dev' || path.startsWith('/dev/');
+  path === '/' || /^\/(account|dev|panel)(\/|$)/.test(path);
 
 /**
  * Cross-Origin-Opener-Policy for one path.
@@ -62,8 +65,8 @@ const isIsolatedPath = (path: string): boolean =>
  *
  * Every page a student can reach in the middle of a sign-in therefore sends
  * `unsafe-none`: /authorize and its redirects, the login and consent screens,
- * sign-up, the help wizard, password reset and the legal pages linked from the
- * footer. That costs nothing those pages rely on: they run no script, cannot
+ * sign-up, the help wizard and the tickets it links to, password reset and the
+ * legal pages linked from the footer. That costs nothing those pages rely on: they run no script, cannot
  * be framed (`frame-ancestors 'none'`) and show nothing a cross-origin opener
  * could read through a window reference anyway.
  */
@@ -176,6 +179,8 @@ export const createApp = async (): Promise<Express> => {
   app.use(authRouter());
   app.use(accountRouter());
   app.use(devRouter());
+  app.use(ticketsRouter());
+  app.use(panelRouter());
   app.use(interactionRouter());
   app.use(legalRouter());
   app.use(docsRouter());

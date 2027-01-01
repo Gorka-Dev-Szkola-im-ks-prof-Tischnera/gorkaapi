@@ -1,0 +1,36 @@
+<%# /zgloszenia: a signed-in student's own tickets, the newest talk on top. %>
+<%- include('partials/head', { title: t('ticket.mine'), wide: true }) %>
+
+<div class="card">
+  <div class="card__head card__head--cyan">
+    <span class="dots"><span></span><span></span><span></span></span>
+    <span class="kicker"><%= t('ticket.headKicker') %></span>
+  </div>
+  <div class="card__body">
+    <h1><%= t('ticket.mine') %></h1>
+
+    <% if (tickets.length === 0) { %>
+      <div class="console__empty">
+        <h2><%= t('ticket.mineNone') %></h2>
+        <p><%= t('ticket.mineNoneBody') %></p>
+      </div>
+    <% } else { %>
+      <ul class="ticketlist">
+        <% tickets.forEach((ticket) => { %>
+          <li>
+            <a class="ticketrow" href="/zgloszenia/<%= ticket.id %>">
+              <span class="ticketrow__title"><%= ticket.subject %></span>
+              <span class="ticketrow__meta"><%= t('ticket.number', { n: ticket.number }) %> &middot; <%- include('partials/when', { at: ticket.lastMessageAt }) %></span>
+              <%- include('partials/ticket-status', { status: ticket.status, side: 'ticket' }) %>
+            </a>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+
+    <a class="btn" href="/zgloszenia/nowe"><%= t('ticket.new') %></a>
+    <a class="btn-secondary" href="/account"><%= t('teacher.back') %></a>
+  </div>
+</div>
+
+<%- include('partials/foot') %>

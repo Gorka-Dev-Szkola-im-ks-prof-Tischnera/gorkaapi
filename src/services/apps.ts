@@ -4,6 +4,7 @@ import type { OAuthClient, Student } from '@prisma/client';
 import { prisma } from '../db.js';
 import { HttpError, badRequest, forbidden, notFound } from '../lib/http.js';
 import { invalidateOriginCache } from '../lib/origins.js';
+import { assertStaff } from '../lib/roles.js';
 
 /*
  * The developer panel's model: apps (OAuth clients) that students register
@@ -11,8 +12,8 @@ import { invalidateOriginCache } from '../lib/origins.js';
  * src/routes/dev.ts call these functions.
  *
  * Who may touch an app (ownedApp below): its owner, or any ADMIN. Everyone
- * else gets 403, and an unknown id 404. Roles are set by hand in the
- * database; there is no UI for them.
+ * else gets 403, and an unknown id 404. A TEACHER may look at every app in
+ * /panel/apki (listAllApps) but not change one.
  *
  * First-party apps (isFirstParty, set by hand or by scripts/seed-test-client.ts)
  * skip the consent screen, so only an ADMIN may delete one.
@@ -193,6 +194,21 @@ export const listApps = async (owner: Student): Promise<AppView[]> => {
     orderBy: { createdAt: 'desc' },
   });
   return clients.map(toAppView);
+};
+
+export type AppOverview = AppView & {
+  /** Null when the owner's account is gone, or for a seeded first-party app. */
+  owner: Pick<Student, 'displayName' | 'username' | 'class'> | null;
+};
+
+/** Every app and who made it, to look at. For teachers and admins. */
+export const listAllApps = async (staff: Student): Promise<AppOverview[]> => {
+  assertStaff(staff);
+  const clients = await prisma.oAuthClient.findMany({
+    orderBy: { createdAt: 'desc' },
+    include: { owner: { select: { displayName: true, username: true, class: true } } },
+  });
+  return clients.map((client) => ({ ...toAppView(client), owner: client.owner }));
 };
 
 /** Loads an app the caller is allowed to touch, or throws 404/403. */
