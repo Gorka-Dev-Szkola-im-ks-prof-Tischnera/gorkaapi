@@ -7,7 +7,7 @@ import { HOUR, REGISTRATION_SEND_IP_RULES } from '../src/lib/ratelimit.js';
 import { resetDatabase } from './helpers/db.js';
 import { createClient, pkce } from './helpers/fixtures.js';
 import { captureMail, codeFrom, restoreMail, type Outbox } from './helpers/mail.js';
-import { CookieJar, form, startTestServer, type TestServer } from './helpers/server.js';
+import { CookieJar, form, nextHop, startTestServer, type TestServer } from './helpers/server.js';
 
 /*
  * The /pomoc sign-up wizard (src/routes/help.ts) and what it changed around
@@ -675,9 +675,9 @@ describe('screen=register on the authorization request', () => {
     expect(await page.text()).toContain(`<form method="post" action="${abort}">`);
 
     // Through oidc-provider's resume step and back to the app's redirect URI.
-    let next = await jar.fetch(`${server.url}${abort}`, form({}));
-    if (next.headers.get('location')?.startsWith(server.url)) next = await jar.fetch(next.headers.get('location')!);
-    const back = new URL(next.headers.get('location')!);
+    let next = (await nextHop(await jar.fetch(`${server.url}${abort}`, form({}))))!;
+    if (next.startsWith(server.url)) next = (await nextHop(await jar.fetch(next)))!;
+    const back = new URL(next);
     expect(back.href.startsWith(REDIRECT_URI)).toBe(true);
     expect(back.searchParams.get('error')).toBe('access_denied');
   });
