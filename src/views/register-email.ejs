@@ -39,6 +39,7 @@
   <a class="win__link" href="<%= helpHref %>"><%= t('register.email.unknown') %></a>
   <button class="<%= locals.codeHref ? 'btn-secondary' : 'btn' %>" type="submit"><%= t('register.email.submit') %></button>
 </form>
+<%- include('partials/librus-button', { href: librusHref, text: t('librus.button.register') }) %>
 <%- include('partials/win-close') %>
 
 <%- include('partials/foot') %>

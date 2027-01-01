@@ -95,12 +95,17 @@ How they meet:
   "is this sign-in still good?" (`loadSession`, the `revoked_session` policy
   check, `findAccount`) compares the sign-in time against it with
   `signedInBeforeRevocation`.
+- An account that only Librus vouches for stops being signed in when its school
+  year is over. The same three places, plus `authenticate`, ask
+  `isLibrusRenewalDue` (`src/lib/school-proof.ts`).
 
 ## Where things are stored
 
 `prisma/schema.prisma` is the source of truth. In short:
 
 - `Student`: accounts. Passwords are argon2id hashes (`src/lib/password.ts`).
+  `email` is null for an account made through Librus, which has a `librusKey`
+  instead: an HMAC of the login, never the login.
 - `OAuthClient`: apps registered in the developer panel
   (`src/services/apps.ts`). The client secret is stored as `sha256:<hex>`;
   see `src/lib/client-secret.ts` for why not argon2.
@@ -126,6 +131,11 @@ is what `/register/complete` accepts together with the username, display name,
 class and password. If the student came from an app, a return path cookie
 sends them back to the waiting `/interaction/<uid>` afterwards
 (`src/lib/return-to.ts`).
+
+"Zaloguj się przez Librusa" (`src/routes/librus.ts`, `src/services/librus.ts`)
+is the other way to the last step: Librus confirms the student, and the ticket
+carries the class instead of an address. Only `src/lib/librus.ts` talks to
+Librus. More in [FEATURES.md](FEATURES.md#signing-in-through-librus).
 
 The help wizard at `/pomoc` (`src/routes/help.ts`, with the logic that needs
 no HTTP in `src/lib/wizard.ts`) is a row of GET pages in front of that same

@@ -3996,6 +3996,9 @@ body.a11y-flat .env-flap {
 .win--yellow {
   --tone: var(--yellow);
 }
+.win--orange {
+  --tone: var(--orange);
+}
 
 /* The spray is clipped here and not on .win, because the sticker has to hang
    over the window's edge. */
@@ -4354,6 +4357,45 @@ body.a11y-flat .env-flap {
 .win .btn-secondary:hover,
 .win .btn-secondary:focus-visible {
   background: var(--yellow);
+}
+
+/* Signing in through Librus: orange everywhere it appears, ink on it is 7:1. */
+.btn-librus,
+.win .btn-librus:hover,
+.win .btn-librus:focus-visible {
+  flex-wrap: wrap;
+  gap: 0 8px;
+  background: var(--orange);
+}
+
+.btn-librus small {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.btn-librus:hover span,
+.btn-librus:focus-visible span {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* "albo" between two ways of doing the same thing. */
+.win__or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.win__or::before,
+.win__or::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: #dcdcd4;
 }
 
 /* The button names what is missing until the form is complete. It is never

@@ -39,9 +39,11 @@ export const HOUR = 60 * MINUTE;
  *   POST /register/verify                    VERIFY_RULES (email) + VERIFY_IP_RULES (IP)
  *   POST /login, /interaction/:uid/login     LOGIN_RULES (account+IP) + LOGIN_IP_RULES (IP),
  *                                            LOGIN_ACCOUNT_FAIL_RULES (failures only)
+ *   POST /librus                             LIBRUS_RULES (hashed Librus login) +
+ *                                            REGISTRATION_SEND_IP_RULES (IP)
  *   POST /token, /token/*                    TOKEN_RULES (IP), in src/app.ts
- * The callers are src/services/registration.ts, src/services/auth.ts and
- * src/app.ts.
+ * The callers are src/services/registration.ts, src/services/auth.ts,
+ * src/services/librus.ts and src/app.ts.
  */
 
 /** Sending a code or a reset link, per email address. */
@@ -86,6 +88,15 @@ export const LOGIN_IP_RULES: readonly Rule[] = [
 export const LOGIN_ACCOUNT_FAIL_RULES: readonly Rule[] = [
   { name: 'per minute', limit: 30, windowMs: MINUTE },
   { name: 'per hour', limit: 100, windowMs: HOUR },
+];
+
+/**
+ * Asking Librus about one login. Strict, because Librus locks an account after
+ * a few wrong passwords, and once a year is all anyone needs.
+ */
+export const LIBRUS_RULES: readonly Rule[] = [
+  { name: 'per minute', limit: 3, windowMs: MINUTE },
+  { name: 'per hour', limit: 10, windowMs: HOUR },
 ];
 
 /** /token, /token/introspection and /token/revocation, per caller IP. */

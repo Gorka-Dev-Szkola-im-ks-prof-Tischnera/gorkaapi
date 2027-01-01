@@ -34,7 +34,8 @@ export type CookieOptions = { maxAgeMs?: number; path?: string };
  * cookies with its own options (cookieOptions in src/oidc/provider.ts).
  *
  * Our cookie names: gorka_sid (login session, src/lib/session.ts), gorka_reg,
- * gorka_reg_return and gorka_reg_name (registration ticket, where to go
+ * gorka_reg_return and gorka_reg_name (registration ticket, from a mailed code
+ * or from Librus, where to go
  * afterwards, and the /pomoc wizard's name for the display name field,
  * src/routes/register.ts), gorka_lang (language) and gorka_a11y
  * (accessibility settings). A new one also needs a row in the cookie policy

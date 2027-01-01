@@ -8,7 +8,7 @@ import { clearCookie, readCookie, setCookie } from '../lib/cookies.js';
 import { HttpError, asyncHandler, badRequest, clientIp } from '../lib/http.js';
 import { wantsHtml } from '../lib/negotiate.js';
 import { MIN_PASSWORD_LENGTH } from '../lib/password.js';
-import { DEFAULT_RETURN_TO, loginHref, registerHref, returnPath } from '../lib/return-to.js';
+import { DEFAULT_RETURN_TO, librusHref, loginHref, registerHref, returnPath } from '../lib/return-to.js';
 import { startSession } from '../lib/session.js';
 import { cleanName, helpHref, prefillEmail, progress, sendStepLocals, wizardHref } from '../lib/wizard.js';
 import { INTERACTION_TTL_SECONDS } from '../oidc/provider.js';
@@ -16,10 +16,15 @@ import {
   REGISTRATION_TICKET_TTL_MS,
   checkVerificationCode,
   completeRegistration,
+  librusProfile,
   sendVerificationCode,
 } from '../services/registration.js';
 
 const REGISTRATION_COOKIE = 'gorka_reg';
+
+/** Keeps the ticket that lets this browser on to the profile step. */
+export const setRegistrationTicket = (res: Response, token: string): void =>
+  setCookie(res, REGISTRATION_COOKIE, token, { maxAgeMs: REGISTRATION_TICKET_TTL_MS });
 
 /**
  * Where the student goes the moment the account exists.
@@ -43,9 +48,9 @@ const RETURN_TTL_MS = INTERACTION_TTL_SECONDS * 1000;
 
 /**
  * Parks where the finished account should go, or forgets the last one. The
- * first step of registration does this on GET /register, and the /pomoc
- * wizard's send step does the same, because its form posts straight to
- * /register/email and never passes through GET /register.
+ * first step of registration does this on GET /register. The /pomoc wizard's
+ * send step and the Librus page do the same, because neither passes through
+ * GET /register.
  */
 export const parkRegistrationReturn = (res: Response, returnTo: string | null): void => {
   if (returnTo) {
@@ -178,6 +183,7 @@ export const registerRouter = (): Router => {
       // "Already have an account?" goes back into whatever sent the student
       // here, rather than dropping them on a /login that has forgotten it.
       signInHref: loginHref(returnTo),
+      librusHref: librusHref(returnTo),
       // The wizard carries the same destination, and the address if there is
       // a valid one, so switching to it loses nothing.
       helpHref: helpHref({
@@ -311,9 +317,7 @@ export const registerRouter = (): Router => {
         });
         req.log.info({ step: 'verify_code' }, 'email verified');
         if (html) {
-          setCookie(res, REGISTRATION_COOKIE, result.registrationToken, {
-            maxAgeMs: REGISTRATION_TICKET_TTL_MS,
-          });
+          setRegistrationTicket(res, result.registrationToken);
           res.redirect(303, body.pomoc ? '/register/profile?pomoc=1' : '/register/profile');
           return;
         }
@@ -327,9 +331,12 @@ export const registerRouter = (): Router => {
 
   /**
    * The profile step's locals. `invalid` names the fields a failed submit
-   * complained about, so the page can mark them.
+   * complained about, so the page can mark them. `librus` is what Librus
+   * confirmed, for a student who came from there: the class is then shown
+   * instead of asked for.
    */
   const profileStep = (
+    req: Request,
     values: Record<string, string>,
     pomoc: boolean,
     invalid: readonly ProfileField[] = [],
@@ -338,17 +345,21 @@ export const registerRouter = (): Router => {
     pomoc,
     invalid: Object.fromEntries(invalid.map((field) => [field, true])),
     progress: progress(7),
+    librus: librusProfile(readCookie(req, REGISTRATION_COOKIE) ?? ''),
+    confirmHref: loginHref(librusHref(null, 'class')),
   });
 
   router.get('/register/profile', (req, res) => {
-    if (!readCookie(req, REGISTRATION_COOKIE)) {
+    const ticket = readCookie(req, REGISTRATION_COOKIE);
+    if (!ticket) {
       res.redirect(303, '/register');
       return;
     }
     const pomoc = req.query.pomoc === '1';
     // The wizard asked for the name on step 2; here is where it is wanted.
-    const displayName = pomoc ? parkedName(req) : '';
-    res.render('register-profile', { error: null, ...profileStep(displayName ? { displayName } : {}, pomoc) });
+    // Librus already said it.
+    const displayName = librusProfile(ticket)?.name || (pomoc ? parkedName(req) : '');
+    res.render('register-profile', { error: null, ...profileStep(req, displayName ? { displayName } : {}, pomoc) });
   });
 
   router.post(
@@ -374,6 +385,7 @@ export const registerRouter = (): Router => {
         res.status(400).render('register-profile', {
           error: message,
           ...profileStep(
+            req,
             {
               username: text(raw.username, 60),
               displayName: text(raw.displayName, 120),
@@ -439,6 +451,7 @@ export const registerRouter = (): Router => {
           res,
           'register-profile',
           profileStep(
+            req,
             { username: body.username, displayName: body.displayName, class: body.class ?? '' },
             body.pomoc,
           ),

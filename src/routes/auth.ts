@@ -6,7 +6,7 @@ import { errorText } from '../lib/error-text.js';
 import { HttpError, asyncHandler, clientIp } from '../lib/http.js';
 import { wantsHtml } from '../lib/negotiate.js';
 import { MIN_PASSWORD_LENGTH } from '../lib/password.js';
-import { DEFAULT_RETURN_TO, registerHref, safeReturnTo } from '../lib/return-to.js';
+import { DEFAULT_RETURN_TO, librusHref, registerHref, safeReturnTo } from '../lib/return-to.js';
 import { startSession } from '../lib/session.js';
 import { helpHref } from '../lib/wizard.js';
 import { authenticate, completePasswordReset, requestPasswordReset } from '../services/auth.js';
@@ -61,6 +61,7 @@ export const authRouter = (): Router => {
       action: '/login',
       appName: null,
       registerHref: registerHref(returnTo),
+      librusHref: librusHref(returnTo),
       helpHref: loginHelpHref(returnTo),
     });
   });
@@ -95,6 +96,7 @@ export const authRouter = (): Router => {
           returnTo,
           action: '/login',
           registerHref: registerHref(returnTo),
+          librusHref: librusHref(returnTo),
           helpHref: loginHelpHref(returnTo),
         });
       }
@@ -105,6 +107,7 @@ export const authRouter = (): Router => {
   const forgotStep = (sent: boolean): Record<string, unknown> => ({
     sent,
     emailDomain: soleDomain(env().ALLOWED_EMAIL_DOMAINS),
+    librusHref: librusHref(null, 'password'),
   });
 
   router.get('/forgot-password', (_req, res) => {

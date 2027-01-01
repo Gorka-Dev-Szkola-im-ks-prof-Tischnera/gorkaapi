@@ -102,6 +102,53 @@ Completion never widens what is accepted:
 - with two or more domains nothing is completed at all, and the forms ask for
   the whole address, because `nowak.jan` would be a different person on each.
 
+## Signing in through Librus
+
+"Zaloguj się przez Librusa" on `/login`, `/register` and `/forgot-password`
+opens `/librus`. The student types their Librus login and password there, the
+server signs in to Librus Synergia with them, and Librus answers with their
+name, class and school. It is the strongest proof of class there is here: a
+class typed into the sign-up form is only what the student says.
+
+**What is kept.** The class, the day it was confirmed, the day it runs out, and
+`librusKey`: an HMAC-SHA256 of the login under `LIBRUS_KEY_SECRET`. The login
+and the password are local variables of one call in `src/lib/librus.ts`. They
+are not in the database, the logs, the error messages or the names of the
+rate-limit buckets, and `tests/librus.test.ts` reads every table to check. The
+code asks Librus for three records (`Me`, `Classes`, `Schools`) and signs out.
+
+**Once a school year.** A confirmation counts until 1 September. After that:
+
+- An account made through Librus has to go through it again before it can sign
+  in, on our pages and in every app, refresh tokens included. The account, its
+  username and its `sub` stay the same.
+- An account with a verified school address keeps working. Its `class_verified`
+  claim turns `false` until the student presses "Potwierdź klasę przez Librusa"
+  on `/account`.
+- If Librus still shows last year's class in September, the confirmation counts
+  for two weeks and is then asked for again.
+
+**Who gets in.** A student account of the school in `LIBRUS_SCHOOL_NAME`, with
+a class. Parent accounts show the child's data, so they are recognised (by
+account group and by name) and refused. An existing account can be tied to a
+Librus account only if the surname is in its school address and neither is tied
+to another one, because on a shared computer the account on screen may be the
+previous student's.
+
+**What apps see.** `class_verified` in the `class` scope. An account made
+through Librus has no `email` and no `email_verified`, so an app that insists on
+them turns those students away.
+
+### Before turning it on
+
+- There is no official Librus API for this. The steps are the ones myLibri and
+  [librus-api](https://github.com/Mati365/librus-api) use, and they break when
+  Librus changes its pages. The school address keeps working either way.
+- The Librus terms may not allow it, and students under 18 type a school
+  password into a page that is not Librus. Ask the school first.
+- Librus can ask for a captcha when many sign-ins come from one server. The
+  student is then told to sign in once on Librus's own page.
+
 ## The sign-up help wizard
 
 `/pomoc` walks a student through creating an account one small page at a time,

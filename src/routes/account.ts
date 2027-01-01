@@ -1,6 +1,9 @@
+import type { Student } from '@prisma/client';
 import { Router } from 'express';
 import { env } from '../config.js';
 import { asyncHandler } from '../lib/http.js';
+import { librusHref } from '../lib/return-to.js';
+import { isClassVerified } from '../lib/school-proof.js';
 import { endSession, requireStudentPage } from '../lib/session.js';
 import { endOidcSession } from '../oidc/provider.js';
 
@@ -29,7 +32,19 @@ export const accountRouter = (): Router => {
     '/account',
     requireStudentPage(),
     asyncHandler((req, res) => {
-      res.render('account', { student: req.student });
+      const student = req.student as Student;
+      const until = isClassVerified(student) ? student.classVerifiedUntil : null;
+      res.render('account', {
+        student,
+        // The last day it counts: the stored moment is the midnight after it.
+        classVerifiedUntil:
+          until &&
+          new Date(until.getTime() - 1).toLocaleDateString(req.lang === 'pl' ? 'pl-PL' : 'en-GB', {
+            dateStyle: 'long',
+            timeZone: 'Europe/Warsaw',
+          }),
+        librusHref: until || student.graduatedAt ? null : librusHref(null, 'class'),
+      });
     }),
   );
 

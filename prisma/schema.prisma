@@ -18,12 +18,22 @@ enum Role {
 /// A student (or teacher) account. `id` is the OIDC `sub` apps receive.
 model Student {
   id              String    @id @default(uuid())
-  email           String    @unique
+  /// Null for an account made through Librus (src/services/librus.ts). Every
+  /// account has a verified email, a librusKey, or both.
+  email           String?   @unique
   emailVerifiedAt DateTime?
   username        String    @unique
   passwordHash    String
   displayName     String
   class           String?
+  /// HMAC of the Librus login under LIBRUS_KEY_SECRET: recognises the same
+  /// Librus account next year, and cannot be turned back into the login. The
+  /// login itself and the password are never stored.
+  librusKey          String?   @unique
+  /// When Librus last confirmed `class`, and until when that counts (the end
+  /// of the school year). Both null while the class is only self-declared.
+  classVerifiedAt    DateTime?
+  classVerifiedUntil DateTime?
   /// STUDENT for everyone who registers. TEACHER and ADMIN are set by hand in
   /// the database; there is no UI for it. ADMIN may edit or delete any app in
   /// the developer panel, first-party ones included (src/services/apps.ts).

@@ -42,7 +42,7 @@
 
 <ul class="facts wiz-facts">
   <li><span class="k"><%= t('help.done.login') %></span><span class="v"><%= student.username %></span></li>
-  <li><span class="k"><%= t('help.done.email') %></span><span class="v"><%- include('partials/address', { address: student.email }) %></span></li>
+  <% if (student.email) { %><li><span class="k"><%= t('help.done.email') %></span><span class="v"><%- include('partials/address', { address: student.email }) %></span></li><% } %>
 </ul>
 
 <p class="alert alert--info"><%= t('help.done.next') %></p>

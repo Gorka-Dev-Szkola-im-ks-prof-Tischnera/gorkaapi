@@ -3,6 +3,7 @@ import { Provider, type ClientInstance, type Configuration, type NodeContext } f
 import { env, loadJwksFromEnv } from '../config.js';
 import { hashClientSecret, verifyClientSecret } from '../lib/client-secret.js';
 import { prisma } from '../db.js';
+import { isClassVerified, isLibrusRenewalDue } from '../lib/school-proof.js';
 import { SESSION_COOKIE, endOfSecond, signedInBeforeRevocation } from '../lib/session.js';
 import { logger } from '../logger.js';
 import { prismaAdapter } from './adapter.js';
@@ -231,6 +232,10 @@ const buildProvider = (): Provider => {
       if (typeof authTime === 'number' && signedInBeforeRevocation(student, endOfSecond(authTime))) {
         return undefined;
       }
+      // Nor does a refresh token carry an account past the school year its
+      // Librus confirmation was for. Without a token this is a browser on its
+      // way through /authorize, where the login prompt asks for a new one.
+      if (token && isLibrusRenewalDue(student)) return undefined;
 
       return {
         accountId: student.id,
@@ -241,12 +246,14 @@ const buildProvider = (): Provider => {
             ...(granted.has('profile')
               ? { username: student.username, displayName: student.displayName }
               : {}),
-            ...(granted.has('email')
+            // An account made through Librus has no address to give.
+            ...(granted.has('email') && student.email
               ? { email: student.email, email_verified: student.emailVerifiedAt !== null }
               : {}),
             ...(granted.has('class')
               ? {
                   class: student.class,
+                  class_verified: isClassVerified(student),
                   role: student.role,
                   graduated: student.graduatedAt !== null,
                 }

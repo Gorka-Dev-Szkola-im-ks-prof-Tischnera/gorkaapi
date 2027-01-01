@@ -22,6 +22,7 @@ import {
   rateLimitMessage,
 } from '../lib/ratelimit.js';
 import { signToken, verifyToken } from '../lib/tokens.js';
+import type { LibrusProof } from './librus.js';
 
 /*
  * Registration in three steps, each its own HTTP call (src/routes/register.ts
@@ -38,6 +39,10 @@ import { signToken, verifyToken } from '../lib/tokens.js';
  * REGISTRATION_TICKET_TTL_MS. `purpose` stops any other signed payload, such
  * as the login cookie, being replayed as a ticket.
  *
+ * Someone who signs in through Librus for the first time skips to step 3 with
+ * a ticket of the other kind (librusTicket, made in src/services/librus.ts),
+ * which carries what Librus confirmed in place of an address.
+ *
  * Codes are stored only as argon2id hashes (src/lib/codes.ts) with an
  * attempts counter. Five wrong guesses burn the code, and asking for a new
  * code marks every older one consumed, so at most one code per address is
@@ -47,7 +52,17 @@ import { signToken, verifyToken } from '../lib/tokens.js';
 
 export const REGISTRATION_TICKET_TTL_MS = 30 * 60 * 1000;
 
-type Ticket = { email: string; purpose: 'register'; exp: number };
+type EmailTicket = { email: string; purpose: 'register'; exp: number };
+
+/** What Librus confirmed, as it travels in the ticket. `validUntil` is epoch ms. */
+type LibrusTicket = {
+  key: string;
+  name: string;
+  class: string;
+  validUntil: number;
+  purpose: 'register-librus';
+  exp: number;
+};
 
 const emailTakenError = (): HttpError =>
   new HttpError(409, 'email_taken', 'That address already has an account. Sign in instead.');
@@ -185,16 +200,38 @@ export const checkVerificationCode = async (
     throw badRequest('code_burned', 'Too many wrong attempts. Ask for a new code.');
   }
 
-  const ticket: Ticket = { email, purpose: 'register', exp: now + REGISTRATION_TICKET_TTL_MS };
+  const ticket: EmailTicket = { email, purpose: 'register', exp: now + REGISTRATION_TICKET_TTL_MS };
   return { email, registrationToken: signToken(ticket) };
 };
 
-const readRegistrationTicket = (token: string, now: number = Date.now()): string => {
-  const payload = verifyToken<Ticket>(token, undefined, now);
-  if (!payload || payload.purpose !== 'register' || typeof payload.email !== 'string') {
+/** The ticket for a Librus account nobody has registered with yet. */
+export const librusTicket = (proof: LibrusProof, now: number): string => {
+  const ticket: LibrusTicket = {
+    key: proof.key,
+    name: `${proof.firstName} ${proof.lastName}`.trim(),
+    class: proof.class,
+    validUntil: proof.validUntil.getTime(),
+    purpose: 'register-librus',
+    exp: now + REGISTRATION_TICKET_TTL_MS,
+  };
+  return signToken(ticket);
+};
+
+const readRegistrationTicket = (token: string, now: number): EmailTicket | LibrusTicket => {
+  const payload = verifyToken<EmailTicket | LibrusTicket>(token, undefined, now);
+  if (payload?.purpose !== 'register' && payload?.purpose !== 'register-librus') {
     throw badRequest('invalid_ticket', 'That registration session expired. Start again.');
   }
-  return payload.email;
+  return payload;
+};
+
+/** What the profile step can already fill in, when the ticket came from Librus. */
+export const librusProfile = (
+  token: string,
+  now: number = Date.now(),
+): { name: string; class: string } | null => {
+  const payload = verifyToken<EmailTicket | LibrusTicket>(token, undefined, now);
+  return payload?.purpose === 'register-librus' ? { name: payload.name, class: payload.class } : null;
 };
 
 export type CompleteInput = {
@@ -210,26 +247,40 @@ export const completeRegistration = async (
   input: CompleteInput,
   now: number = Date.now(),
 ): Promise<Student> => {
-  const email = readRegistrationTicket(input.registrationToken, now);
+  const ticket = readRegistrationTicket(input.registrationToken, now);
 
   const strength = checkPasswordStrength(input.password);
   if (!strength.ok) throw badRequest(strength.code, strength.reason);
 
   const username = input.username.trim().toLowerCase();
 
-  if (await prisma.student.findUnique({ where: { email } })) throw emailTakenError();
+  if (ticket.purpose === 'register') {
+    if (await prisma.student.findUnique({ where: { email: ticket.email } })) throw emailTakenError();
+  } else if (await prisma.student.findUnique({ where: { librusKey: ticket.key } })) {
+    throw new HttpError(409, 'librus_taken', 'That Librus account already has a GorkaAPI account.');
+  }
   if (await prisma.student.findUnique({ where: { username } })) {
     throw new HttpError(409, 'username_taken', 'That username is taken.');
   }
 
   return prisma.student.create({
     data: {
-      email,
-      emailVerifiedAt: new Date(now),
+      // The class typed in the form only counts when Librus has not said.
+      ...(ticket.purpose === 'register'
+        ? {
+            email: ticket.email,
+            emailVerifiedAt: new Date(now),
+            class: input.studentClass?.trim().toLowerCase() || null,
+          }
+        : {
+            librusKey: ticket.key,
+            class: ticket.class,
+            classVerifiedAt: new Date(now),
+            classVerifiedUntil: new Date(ticket.validUntil),
+          }),
       username,
       passwordHash: await hashPassword(input.password),
       displayName: input.displayName.trim(),
-      class: input.studentClass?.trim().toLowerCase() || null,
     },
   });
 };

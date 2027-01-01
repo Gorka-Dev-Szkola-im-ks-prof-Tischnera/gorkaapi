@@ -3,6 +3,7 @@ import { prisma } from '../db.js';
 import type { Student } from '@prisma/client';
 import { clearCookie, readCookie, setCookie } from './cookies.js';
 import { unauthorized } from './http.js';
+import { isLibrusRenewalDue } from './school-proof.js';
 import { signToken, verifyToken } from './tokens.js';
 
 export const SESSION_COOKIE = 'gorka_sid';
@@ -67,14 +68,15 @@ const readSession = (req: Request): SessionPayload | null => {
  * logged out mid-flow, while an idle cookie still expires.
  *
  * The cookie is stateless, so a reset cannot delete it; it is refused here
- * instead, when the sign-in it carries is older than the reset.
+ * instead, when the sign-in it carries is older than the reset. The same goes
+ * for one that outlived the school year its Librus confirmation was for.
  */
 export const loadSession = (): RequestHandler => async (req, res, next) => {
   const session = readSession(req);
   if (!session) return next();
 
   const student = await prisma.student.findUnique({ where: { id: session.sub } });
-  if (!student || signedInBeforeRevocation(student, session.auth)) {
+  if (!student || signedInBeforeRevocation(student, session.auth) || isLibrusRenewalDue(student)) {
     endSession(res);
     return next();
   }

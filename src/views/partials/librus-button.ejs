@@ -1,0 +1,12 @@
+<%#
+  The orange way in through Librus. Locals: href (from librusHref() in
+  src/lib/return-to.ts, null while that is turned off, and then nothing is
+  drawn), text, and or: false to leave out the "albo" line above it.
+%>
+<% if (locals.href) { %>
+  <% if (locals.or !== false) { %><p class="win__or"><span><%= t('librus.or') %></span></p><% } %>
+  <a class="btn-secondary btn-librus" href="<%= href %>">
+    <span><%= text %></span>
+    <small><%= t('librus.poweredBy') %></small>
+  </a>
+<% } %>

@@ -27,10 +27,10 @@
 
 ## What it is
 
-A student verifies once with a code sent to their school address. After that,
-any app another student builds can show a "Zaloguj przez GorkaAPI" button and
-get back who they are: name, class and a verified school email, never the
-password.
+A student verifies once, with a code sent to their school address or by signing
+in to Librus. After that, any app another student builds can show a "Zaloguj
+przez GorkaAPI" button and get back who they are: name, class and a verified
+school email, never the password.
 
 1. The student presses the sign-in button in an app such as **Plan lekcji**.
 2. GorkaAPI shows its own login page, or **Załóż konto** for a first visit
@@ -69,10 +69,13 @@ Screenshots were taken on a local instance with a made-up student
 - Authorization code flow with PKCE (`S256`) required for every client, run by
   [node-oidc-provider](https://github.com/panva/node-oidc-provider).
 - Scopes `openid`, `profile`, `email`, `class` and `offline_access`; the `class`
-  scope adds `class`, `role` and `graduated` claims.
+  scope adds `class`, `class_verified`, `role` and `graduated` claims.
 - Access and id tokens last 1 hour, refresh tokens 30 days and rotate on use.
 - Sign-up only for addresses on `ALLOWED_EMAIL_DOMAINS`. With one domain the
   form asks for `nazwisko.imie` and adds the domain itself.
+- Optional sign-in through Librus: it confirms the class once a school year, and
+  the Librus login and password are never stored
+  ([how it works](docs/FEATURES.md#signing-in-through-librus)).
 - A step-by-step sign-up help wizard at `/pomoc` that suggests the school
   address from a name, and `screen=register` on `/authorize` for apps whose
   own button says "Create account".
@@ -232,6 +235,8 @@ committed.
 | `SCHOOL_WEBMAIL_URL`    | no                  | `https://outlook.office.com/` | Where students read their school mail. Shown on the "enter your code" page so they look in the right inbox. |
 | `EXTRA_CORS_ORIGINS`    | no                  | empty                | Extra allowed CORS origins on top of registered client redirect URI origins. |
 | `GORKAGUESSER_URL`      | no                  | `https://gorkaguesser.pl` | Górka Guesser's base URL (a trailing slash is dropped). The `/pomoc` sign-up wizard sends account tickets to `<this>/contact?kategoria=konto&email=<address>`, and its finish page links back to `<this>/login`. |
+| `LIBRUS_SCHOOL_NAME`    | no                  | empty                | Turns on "Zaloguj się przez Librusa": the school's name as Librus spells it (case, accents and punctuation are ignored). Students of any other school are refused. Set together with `LIBRUS_KEY_SECRET`. |
+| `LIBRUS_KEY_SECRET`     | with the one above  | empty                | 32+ characters. Key of the hash an account keeps instead of the Librus login. Never change it: accounts made through Librus would no longer be recognised. |
 
 
 ## Project structure

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { prisma } from '../db.js';
 import { errorText } from '../lib/error-text.js';
 import { asyncHandler, clientIp } from '../lib/http.js';
-import { registerHref } from '../lib/return-to.js';
+import { librusHref, registerHref } from '../lib/return-to.js';
 import { helpHref } from '../lib/wizard.js';
 import { endSession } from '../lib/session.js';
 import { CONFIRM_RESULT } from '../oidc/policy.js';
@@ -26,6 +26,8 @@ const loginBody = z.object({
  *   - login_prompt (prompt=login): only if the password was typed after the
  *     app asked, which is what happens when a student registers or signs in
  *     on our own pages in the middle of the request.
+ *   - librus_expired: yes. The cookie would not have been loaded if the
+ *     account still had to go back to Librus (loadSession()).
  *
  * Anything else (an id_token_hint naming someone, a session older than a
  * password reset) goes to the password page. A cookie from before `auth` was
@@ -35,6 +37,7 @@ const cookieAnswersLogin = (details: InteractionDetails, authAt: number | undefi
   details.prompt.reasons.every((reason) => {
     switch (reason) {
       case 'no_session':
+      case 'librus_expired':
         return true;
       case 'max_age': {
         const maxAge = Number(details.params.max_age);
@@ -131,6 +134,7 @@ export const interactionRouter = (): Router => {
           // app gets its student. Without it registering ends on /account and
           // the app is left waiting for an answer that never comes.
           registerHref: registerHref(`/interaction/${details.uid}`),
+          librusHref: librusHref(`/interaction/${details.uid}`),
           // The wizard is the same detour, step by step.
           helpHref: helpHref({ returnTo: `/interaction/${details.uid}` }),
           // An app that knows this person has no account yet (its own sign-up
@@ -210,6 +214,7 @@ export const interactionRouter = (): Router => {
           returnTo: '',
           action: `/interaction/${details.uid}/login`,
           registerHref: registerHref(`/interaction/${details.uid}`),
+          librusHref: librusHref(`/interaction/${details.uid}`),
           helpHref: helpHref({ returnTo: `/interaction/${details.uid}` }),
           // A failed password means they chose to sign in: show that form.
           screen: 'login',

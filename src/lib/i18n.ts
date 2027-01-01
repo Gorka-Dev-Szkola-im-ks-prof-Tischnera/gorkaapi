@@ -113,7 +113,7 @@ const pl: Dict = {
   'login.register.title': 'Załóż konto',
   'login.register.heading': 'Załóż *konto*',
   'login.register.body':
-    'Konto GorkaAPI zakładasz raz, szkolnym mailem. Potem wchodzisz nim do {app} i do innych szkolnych apek.',
+    'Konto GorkaAPI zakładasz raz. Potem wchodzisz nim do {app} i do innych szkolnych apek.',
   'login.register.start': 'Załóż konto szkolnym mailem',
   'login.register.guide': 'Pokaż mi krok po kroku',
   'login.register.have': 'Mam już konto, zaloguj mnie',
@@ -163,6 +163,43 @@ const pl: Dict = {
   'register.profile.passwordHint': 'Co najmniej 10 znaków. Wymyśl nowe, nie wpisuj hasła do poczty.',
   'register.profile.submit': 'Załóż konto',
   'register.profile.wait': 'Uzupełnij pola',
+
+  // The Librus page (src/routes/librus.ts) and the orange button that leads
+  // there. Every promise here is a fact about src/lib/librus.ts: change both.
+  'librus.button.login': 'Zaloguj się przez Librusa',
+  'librus.button.register': 'Załóż konto przez Librusa',
+  'librus.button.password': 'Ustaw nowe hasło przez Librusa',
+  'librus.button.class': 'Potwierdź klasę przez Librusa',
+  'librus.poweredBy': '(powered by myLibri)',
+  'librus.or': 'albo',
+  'librus.title.signin': 'Zaloguj się przez Librusa',
+  'librus.title.class': 'Potwierdź klasę przez Librusa',
+  'librus.title.password': 'Nowe hasło przez Librusa',
+  'librus.heading.signin': 'Zaloguj się przez *Librusa*',
+  'librus.heading.class': 'Potwierdź *klasę*',
+  'librus.heading.password': 'Ustaw nowe *hasło*',
+  'librus.lede.signin':
+    'Librus potwierdzi, że jesteś z tej szkoły i w której klasie. Jeśli nie masz jeszcze konta, założysz je w następnym kroku.',
+  'librus.lede.class': 'Librus potwierdzi, w której jesteś klasie.',
+  'librus.lede.password': 'Librus potwierdzi, że to Ty, a potem wymyślisz nowe hasło do GorkaAPI.',
+  'librus.promise.forget': 'Login i hasło do Librusa od razu usuwamy',
+  'librus.promise.forgetMore':
+    'Wysyłamy je do Librusa jeden raz i zapominamy. Nie trafiają do naszej bazy ani do logów.',
+  'librus.promise.read': 'Sprawdzamy tylko, kim jesteś, klasę i szkołę',
+  'librus.promise.readMore': 'Ocen, frekwencji i wiadomości nie otwieramy.',
+  'librus.promise.yearly': 'Raz na rok szkolny',
+  'librus.promise.yearlyMore': 'We wrześniu zmienia się klasa, więc wtedy potwierdzisz ją jeszcze raz.',
+  'librus.login': 'Login do Librusa',
+  'librus.loginHint': 'Ten z Synergii, np. 1234567u. Konto ucznia, nie rodzica.',
+  'librus.password': 'Hasło do Librusa',
+  'librus.submit': 'Sprawdź w Librusie',
+  'librus.independent': 'GorkaAPI to projekt uczniów. Nie jest związane z firmą Librus.',
+  'librus.useEmail': 'Wolę szkolny e-mail',
+  'librus.profile.body':
+    'Librus potwierdził klasę {class}. Ostatni krok: wybierz login i nowe hasło do GorkaAPI.',
+  'librus.profile.forgotten': 'Twój login i hasło do Librusa są już usunięte.',
+  'librus.profile.haveAccount': 'Mam już konto GorkaAPI, tylko potwierdzę w nim klasę',
+  'librus.profile.passwordHint': 'Co najmniej 10 znaków. Wymyśl nowe, nie wpisuj hasła do Librusa.',
 
   // /pomoc: the sign-up help wizard. Short, warm, for 14 to 19 year olds.
   'help.title': 'Pomoc przy zakładaniu konta',
@@ -326,7 +363,7 @@ const pl: Dict = {
   'scope.openid': 'Rozpoznać, że to Ty, po anonimowym numerze konta',
   'scope.profile': 'Zobaczyć Twoją nazwę użytkownika i wyświetlaną nazwę',
   'scope.email': 'Zobaczyć Twój szkolny e-mail i to, czy jest zweryfikowany',
-  'scope.class': 'Zobaczyć Twoją klasę, rolę w szkole i czy jesteś absolwentem',
+  'scope.class': 'Zobaczyć Twoją klasę, czy potwierdził ją Librus, rolę w szkole i czy jesteś absolwentem',
   'scope.offline_access': 'Pozostać zalogowaną apką bez pytania Cię za każdym razem',
 
   // account
@@ -339,6 +376,8 @@ const pl: Dict = {
   'account.notSet': 'nie ustawiono',
   'account.verified': 'e-mail zweryfikowany',
   'account.unverified': 'e-mail niezweryfikowany',
+  'account.classVerified': 'klasa potwierdzona',
+  'account.classUntil': 'klasa potwierdzona do',
   'account.apps': 'Twoje apki',
   'account.signout': 'Wyloguj się',
 
@@ -471,6 +510,18 @@ const pl: Dict = {
   'error.unauthorized': 'Najpierw się zaloguj.',
   'error.unauthorized.bad_credentials': 'Zła nazwa użytkownika lub hasło.',
   'error.email_not_verified': 'Najpierw potwierdź swój szkolny e-mail.',
+  'error.librus_credentials': 'Librus nie przyjął tego loginu lub hasła.',
+  'error.librus_captcha':
+    'Librus chce sprawdzić, że nie jesteś robotem. Zaloguj się raz na synergia.librus.pl i wróć tutaj.',
+  'error.librus_busy': 'Librus prosi o chwilę przerwy. Spróbuj za kilka minut.',
+  'error.librus_unavailable': 'Librus teraz nie odpowiada. Spróbuj później.',
+  'error.librus_wrong_school': 'To konto w Librusie jest z innej szkoły.',
+  'error.librus_not_student': 'Zaloguj się kontem ucznia. Konto rodzica ani nauczyciela tu nie zadziała.',
+  'error.librus_taken': 'To konto w Librusie jest już połączone z kontem GorkaAPI. Zaloguj się przez Librusa.',
+  'error.librus_other_person':
+    'To konto w Librusie należy do kogoś innego niż zalogowane konto GorkaAPI. Wyloguj się i wejdź na swoje.',
+  'error.librus_no_account': 'Z tym kontem w Librusie nie jest połączone żadne konto GorkaAPI.',
+  'error.librus_expired': 'Zaczął się nowy rok szkolny. Potwierdź klasę przyciskiem „Zaloguj się przez Librusa”.',
   'error.first_party':
     'To apka wewnętrzna. Usunąć ją może tylko administrator, żeby nikt nie wyłączył logowania całej szkole jednym kliknięciem.',
   // One code, refused for several reasons; the panel picks the reason's own line.
@@ -611,7 +662,7 @@ const en: Dict = {
   'login.register.title': 'Create an account',
   'login.register.heading': 'Create an *account*',
   'login.register.body':
-    'You create a GorkaAPI account once, with your school email. Then you use it to get into {app} and every other school app.',
+    'You create a GorkaAPI account once. Then you use it to get into {app} and every other school app.',
   'login.register.start': 'Create an account with school email',
   'login.register.guide': 'Show me step by step',
   'login.register.have': 'I already have an account, sign me in',
@@ -658,6 +709,41 @@ const en: Dict = {
   'register.profile.passwordHint': 'At least 10 characters. Make up a new one, not your mailbox password.',
   'register.profile.submit': 'Create account',
   'register.profile.wait': 'Fill in the fields',
+
+  'librus.button.login': 'Sign in with Librus',
+  'librus.button.register': 'Create an account with Librus',
+  'librus.button.password': 'Set a new password with Librus',
+  'librus.button.class': 'Confirm your class with Librus',
+  'librus.poweredBy': '(powered by myLibri)',
+  'librus.or': 'or',
+  'librus.title.signin': 'Sign in with Librus',
+  'librus.title.class': 'Confirm your class with Librus',
+  'librus.title.password': 'New password with Librus',
+  'librus.heading.signin': 'Sign in with *Librus*',
+  'librus.heading.class': 'Confirm your *class*',
+  'librus.heading.password': 'Set a new *password*',
+  'librus.lede.signin':
+    'Librus confirms that you go to this school, and which class you are in. If you have no account yet, you make one in the next step.',
+  'librus.lede.class': 'Librus confirms which class you are in.',
+  'librus.lede.password': 'Librus confirms that it is you, and then you make up a new GorkaAPI password.',
+  'librus.promise.forget': 'We delete your Librus login and password right away',
+  'librus.promise.forgetMore':
+    'We send them to Librus once and forget them. They never reach our database or our logs.',
+  'librus.promise.read': 'We only check who you are, your class and your school',
+  'librus.promise.readMore': 'We do not open your grades, attendance or messages.',
+  'librus.promise.yearly': 'Once a school year',
+  'librus.promise.yearlyMore': 'Your class changes in September, so that is when you confirm it again.',
+  'librus.login': 'Librus login',
+  'librus.loginHint': 'The Synergia one, for example 1234567u. A student account, not a parent one.',
+  'librus.password': 'Librus password',
+  'librus.submit': 'Check with Librus',
+  'librus.independent': 'GorkaAPI is made by students. It is not connected with the company Librus.',
+  'librus.useEmail': 'I would rather use my school email',
+  'librus.profile.body':
+    'Librus confirmed class {class}. Last step: pick a username and a new password for GorkaAPI.',
+  'librus.profile.forgotten': 'Your Librus login and password are already deleted.',
+  'librus.profile.haveAccount': 'I already have a GorkaAPI account and only want to confirm my class',
+  'librus.profile.passwordHint': 'At least 10 characters. Make up a new one, not your Librus password.',
 
   'help.title': 'Help with creating an account',
   'help.headKicker': 'help, step by step',
@@ -817,7 +903,7 @@ const en: Dict = {
   'scope.openid': 'Know that this is you, using an anonymous account number',
   'scope.profile': 'See your username and display name',
   'scope.email': 'See your school email address and whether it is verified',
-  'scope.class': 'See your class, your role at school and whether you have graduated',
+  'scope.class': 'See your class, whether Librus confirmed it, your role at school and whether you have graduated',
   'scope.offline_access': 'Stay signed in without asking you every time',
 
   'account.headKicker': 'your account',
@@ -829,6 +915,8 @@ const en: Dict = {
   'account.notSet': 'not set',
   'account.verified': 'email verified',
   'account.unverified': 'email not verified',
+  'account.classVerified': 'class confirmed',
+  'account.classUntil': 'class confirmed until',
   'account.apps': 'Your apps',
   'account.signout': 'Sign out',
 
@@ -953,6 +1041,18 @@ const en: Dict = {
   'error.unauthorized': 'Sign in first.',
   'error.unauthorized.bad_credentials': 'Wrong username or password.',
   'error.email_not_verified': 'Verify your school email address first.',
+  'error.librus_credentials': 'Librus did not accept that login or password.',
+  'error.librus_captcha':
+    'Librus wants to check that you are not a robot. Sign in once at synergia.librus.pl and come back here.',
+  'error.librus_busy': 'Librus is asking for a short break. Try again in a few minutes.',
+  'error.librus_unavailable': 'Librus is not answering right now. Try again later.',
+  'error.librus_wrong_school': 'That Librus account is from another school.',
+  'error.librus_not_student': 'Sign in with a student account. A parent or teacher account does not work here.',
+  'error.librus_taken': 'That Librus account already belongs to a GorkaAPI account. Sign in with Librus.',
+  'error.librus_other_person':
+    'That Librus account belongs to someone other than the GorkaAPI account signed in here. Sign out and use your own.',
+  'error.librus_no_account': 'No GorkaAPI account is connected to that Librus account.',
+  'error.librus_expired': 'A new school year has started. Confirm your class with the "Sign in with Librus" button.',
   'error.first_party':
     'This is a first-party app. Only an admin can delete it, so that nobody switches off the whole school’s login with one click.',
   // One code, refused for several reasons; the panel picks the reason's own line.

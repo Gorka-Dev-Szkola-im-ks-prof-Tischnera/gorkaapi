@@ -23,6 +23,7 @@ import { healthRouter } from './routes/health.js';
 import { helpRouter } from './routes/help.js';
 import { interactionRouter } from './routes/interaction.js';
 import { legalRouter } from './routes/legal.js';
+import { librusRouter } from './routes/librus.js';
 import { proposalsRouter } from './routes/proposals.js';
 import { registerRouter } from './routes/register.js';
 
@@ -174,6 +175,7 @@ export const createApp = async (): Promise<Express> => {
   app.use(registerRouter());
   app.use(helpRouter());
   app.use(authRouter());
+  app.use(librusRouter());
   app.use(accountRouter());
   app.use(devRouter());
   app.use(interactionRouter());

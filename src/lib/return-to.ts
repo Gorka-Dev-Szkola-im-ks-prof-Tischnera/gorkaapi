@@ -1,3 +1,5 @@
+import { env } from '../config.js';
+
 /**
  * Where a page sends the student once it is done with them.
  *
@@ -46,3 +48,16 @@ export const registerHref = (returnTo: unknown): string => withReturnTo('/regist
 
 /** The sign-in link on the first registration step, the same idea in reverse. */
 export const loginHref = (returnTo: unknown): string => withReturnTo('/login', returnTo);
+
+/** Why someone is on the Librus page: to get in, to confirm a class, or to reset a password. */
+export const LIBRUS_PURPOSES = ['signin', 'class', 'password'] as const;
+
+export type LibrusPurpose = (typeof LIBRUS_PURPOSES)[number];
+
+/** The Librus page for one of those, or null while that way in is turned off. */
+export const librusHref = (returnTo: unknown, purpose: LibrusPurpose = 'signin'): string | null => {
+  if (!env().librus) return null;
+  const href = withReturnTo('/librus', returnTo);
+  if (purpose === 'signin') return href;
+  return `${href}${href.includes('?') ? '&' : '?'}for=${purpose}`;
+};

@@ -1,5 +1,6 @@
 import { interactionPolicy, type Prompt } from 'oidc-provider';
 import { prisma } from '../db.js';
+import { isLibrusRenewalDue } from '../lib/school-proof.js';
 import { endOfSecond, signedInBeforeRevocation } from '../lib/session.js';
 
 const { base, Check, Prompt: PromptClass } = interactionPolicy;
@@ -51,6 +52,23 @@ export const buildPolicy = (): Prompt[] => {
         return student && !signedInBeforeRevocation(student, loginMs)
           ? Check.NO_NEED_TO_PROMPT
           : Check.REQUEST_PROMPT;
+      },
+    ),
+  );
+
+  // An app's session outlives a school year. For an account only Librus vouches
+  // for, that is when the login prompt fires again, and signing in through
+  // Librus is what answers it (src/services/librus.ts).
+  policy.get('login')?.checks.add(
+    new Check(
+      'librus_expired',
+      'the class has to be confirmed through Librus again',
+      async ({ oidc }) => {
+        const accountId = oidc.session?.accountId;
+        if (!accountId || oidc.result?.login) return Check.NO_NEED_TO_PROMPT;
+
+        const student = await prisma.student.findUnique({ where: { id: accountId } });
+        return student && isLibrusRenewalDue(student) ? Check.REQUEST_PROMPT : Check.NO_NEED_TO_PROMPT;
       },
     ),
   );
