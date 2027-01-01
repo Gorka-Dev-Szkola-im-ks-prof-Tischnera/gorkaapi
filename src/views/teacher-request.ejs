@@ -1,0 +1,36 @@
+<%# /account/nauczyciel: asks for the teacher role. An ADMIN decides in the panel. %>
+<%- include('partials/head', { title: t('teacher.title'), wide: true }) %>
+<% const pending = request && request.status === 'PENDING'; %>
+
+<div class="card">
+  <div class="card__head card__head--yellow">
+    <span class="dots"><span></span><span></span><span></span></span>
+    <span class="kicker"><%= t('account.headKicker') %></span>
+  </div>
+  <div class="card__body">
+    <h1><%= t('teacher.title') %></h1>
+    <p><%= t('teacher.body') %></p>
+
+    <% if (pending) { %>
+      <p class="alert alert--info ticket__note" role="status"><%= t('teacher.pending') %></p>
+    <% } else { %>
+      <% if (error) { %>
+        <p class="alert ticket__note" role="alert"><%= error %></p>
+      <% } else if (request) { %>
+        <p class="alert alert--warn ticket__note"><%= t('teacher.rejected') %></p>
+      <% } %>
+      <form method="post" action="/account/nauczyciel">
+        <div class="field">
+          <label for="note"><%= t('teacher.note') %></label>
+          <input id="note" name="note" type="text" autocomplete="off" maxlength="<%= maxNote %>" aria-describedby="note-hint" value="<%= note %>" />
+          <p class="field__hint" id="note-hint"><%= t('teacher.noteHint') %></p>
+        </div>
+        <button class="btn" type="submit"><%= t('teacher.submit') %></button>
+      </form>
+    <% } %>
+
+    <a class="btn-secondary" href="/account"><%= t('teacher.back') %></a>
+  </div>
+</div>
+
+<%- include('partials/foot') %>

@@ -1,0 +1,46 @@
+<%# /panel/apki: every registered app and who made it. Nothing here changes one. %>
+<%- include('partials/head', { title: t('panel.apps.title'), shell: 'console' }) %>
+<%- include('partials/panelbar') %>
+
+<div class="panel">
+  <div class="console__listhead">
+    <h1><%= t('panel.apps.title') %></h1>
+    <span class="chip"><%= apps.length %></span>
+  </div>
+  <p><%= t('panel.apps.body') %></p>
+
+  <% if (apps.length === 0) { %>
+    <div class="console__empty"><p><%= t('panel.apps.none') %></p></div>
+  <% } else { %>
+    <ul class="appgrid">
+      <% apps.forEach((app) => { %>
+        <li class="appcard">
+          <div class="appcard__top">
+            <%- include('partials/app-avatar', { app: app }) %>
+            <div class="appcard__title">
+              <h2 class="appcard__name"><%= app.name %></h2>
+              <p class="appcard__meta"><%= t('dev.added') %> <%- include('partials/when', { at: new Date(app.createdAt) }) %></p>
+              <% if (app.isFirstParty) { %><span class="chip chip--cyan appcard__badge"><%= t('dev.firstParty') %></span><% } %>
+            </div>
+          </div>
+          <dl class="appcard__facts">
+            <div>
+              <dt><%= t('panel.apps.owner') %></dt>
+              <dd><% if (app.owner) { %><strong><%= app.owner.displayName %></strong> (<%= app.owner.username %><%= app.owner.class ? ', ' + app.owner.class : '' %>)<% } else { %><%= t('panel.apps.noOwner') %><% } %></dd>
+            </div>
+            <div>
+              <dt><%= t('panel.apps.where') %></dt>
+              <dd>
+                <ul class="appcard__uris">
+                  <% app.redirectUris.forEach((uri) => { %><li><%- include('partials/uri', { uri: uri }) %></li><% }); %>
+                </ul>
+              </dd>
+            </div>
+          </dl>
+        </li>
+      <% }); %>
+    </ul>
+  <% } %>
+</div>
+
+<%- include('partials/foot') %>

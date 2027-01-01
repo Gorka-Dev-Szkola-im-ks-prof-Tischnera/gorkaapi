@@ -30,7 +30,7 @@ rebuilt its two pages (same fonts, sizes and positions) and added page 2,
 
 The cover photo is `design/karta-ucznia/cover.jpg`, shared with proposals 003
 and 004; the login screen on page 6 uses it too. The Górka API logo is
-`src/public/img/gorka_logo_01.png`. The sign-in button on page 6 is drawn as
+`src/public/img/gorka_logo_01.svg`. The sign-in button on page 6 is drawn as
 `src/brand/gorka-button.css` draws it, with `src/brand/gorka-mark.png` and the
 Archivo font from `src/public/fonts`.
 

@@ -91,8 +91,9 @@ Screenshots were taken on a local instance with a made-up student
   endpoints.
 
 How each of these works, and why, is in [docs/FEATURES.md](docs/FEATURES.md).
-Known limitations: there is no admin UI (first-party apps are seeded from the
-command line), and a student cannot yet see or revoke the apps they approved
+Known limitations: the panel at `/panel` covers tickets and teachers only
+(first-party apps are seeded from the command line, and the first `ADMIN` is set
+by hand in the database, see [docs/FEATURES.md](docs/FEATURES.md#tickets-and-the-panel)), and a student cannot yet see or revoke the apps they approved
 from `/account`.
 
 ## Run it locally
@@ -234,7 +235,7 @@ committed.
 | `COOKIE_SECURE`         | no                  | true in production   | Forces `Secure` on cookies. Set `false` only to run production mode over plain HTTP locally. |
 | `SCHOOL_WEBMAIL_URL`    | no                  | `https://outlook.office.com/` | Where students read their school mail. Shown on the "enter your code" page so they look in the right inbox. |
 | `EXTRA_CORS_ORIGINS`    | no                  | empty                | Extra allowed CORS origins on top of registered client redirect URI origins. |
-| `GORKAGUESSER_URL`      | no                  | `https://gorkaguesser.pl` | Górka Guesser's base URL (a trailing slash is dropped). The `/pomoc` sign-up wizard sends account tickets to `<this>/contact?kategoria=konto&email=<address>`, and its finish page links back to `<this>/login`. |
+| `GORKAGUESSER_URL`      | no                  | `https://gorkaguesser.pl` | Górka Guesser's base URL (a trailing slash is dropped). The finish page of the `/pomoc` sign-up wizard links back to `<this>/login`. |
 | `LIBRUS_SCHOOL_NAME`    | no                  | empty                | Turns on "Zaloguj się przez Librusa": the school's name as Librus spells it (case, accents and punctuation are ignored). Students of any other school are refused. Set together with `LIBRUS_KEY_SECRET`. |
 | `LIBRUS_KEY_SECRET`     | with the one above  | empty                | 32+ characters. Key of the hash an account keeps instead of the Librus login. Never change it: accounts made through Librus would no longer be recognised. |
 

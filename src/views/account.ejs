@@ -12,9 +12,12 @@
     <div class="chip-row">
       <span class="chip chip--cyan"><%= student.username %></span>
       <% if (student.class) { %><span class="chip"><%= student.class %></span><% } %>
-      <span class="chip"><%= student.role %></span>
+      <span class="chip"><%= t('role.' + student.role) %></span>
       <% if (classVerifiedUntil) { %>
         <span class="chip chip--lime"><%= t('account.classVerified') %></span>
+      <% } %>
+      <% if (!staff && teacherRequest && teacherRequest.status === 'PENDING') { %>
+        <span class="chip chip--yellow"><%= t('account.teacherPending') %></span>
       <% } %>
       <% if (student.emailVerifiedAt) { %>
         <span class="chip chip--lime"><%= t('account.verified') %></span>
@@ -30,12 +33,15 @@
       <% if (classVerifiedUntil) { %>
         <li><span class="k"><%= t('account.classUntil') %></span><span class="v"><%= classVerifiedUntil %></span></li>
       <% } %>
-      <li><span class="k"><%= t('account.role') %></span><span class="v"><%= student.role %></span></li>
+      <li><span class="k"><%= t('account.role') %></span><span class="v"><%= t('role.' + student.role) %></span></li>
     </ul>
 
+    <% if (staff) { %><a class="btn" href="/panel"><%= t('account.panel') %></a><% } %>
     <%- include('partials/librus-button', { href: librusHref, text: t('librus.button.class'), or: false }) %>
     <div class="btn-row">
       <a class="btn-secondary" href="/dev/apps"><%= t('account.apps') %></a>
+      <a class="btn-secondary" href="/zgloszenia"><%= t('account.tickets') %></a>
+      <% if (mayAskTeacher) { %><a class="btn-secondary" href="/account/nauczyciel"><%= t('teacher.title') %></a><% } %>
       <form method="post" action="/logout">
         <button class="btn-secondary btn-secondary--danger" type="submit"><%= t('account.signout') %></button>
       </form>

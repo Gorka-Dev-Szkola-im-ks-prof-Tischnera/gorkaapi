@@ -24,6 +24,7 @@ export type RateLimitResult =
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
 /*
  * Every limit comes in two flavours. Identity keys (an email, a username) are
@@ -42,8 +43,14 @@ export const HOUR = 60 * MINUTE;
  *   POST /librus                             LIBRUS_RULES (hashed Librus login) +
  *                                            REGISTRATION_SEND_IP_RULES (IP)
  *   POST /token, /token/*                    TOKEN_RULES (IP), in src/app.ts
+ *   POST /zgloszenia/nowe                    TICKET_RULES (student or guest address)
+ *                                            + TICKET_IP_RULES (IP, guests only)
+ *   POST /zgloszenia/:id                     TICKET_REPLY_RULES (ticket)
+ *   POST /account/nauczyciel                 TEACHER_REQUEST_RULES (student)
+ *   mail to the admins about any of these    STAFF_NOTICE_RULES (kind of notice)
  * The callers are src/services/registration.ts, src/services/auth.ts,
- * src/services/librus.ts and src/app.ts.
+ * src/services/librus.ts, src/services/tickets.ts, src/services/teachers.ts,
+ * src/services/notify.ts and src/app.ts.
  */
 
 /** Sending a code or a reset link, per email address. */
@@ -115,6 +122,36 @@ export const VERIFY_RULES: readonly Rule[] = [
 export const VERIFY_IP_RULES: readonly Rule[] = [
   { name: 'per minute', limit: 100, windowMs: MINUTE },
   { name: 'per hour', limit: 300, windowMs: HOUR },
+];
+
+/** New tickets, per student, or per address for someone without an account. */
+export const TICKET_RULES: readonly Rule[] = [
+  { name: 'per minute', limit: 4, windowMs: MINUTE },
+  { name: 'per hour', limit: 10, windowMs: HOUR },
+];
+
+/**
+ * New tickets from people without an account, per caller IP. There is no
+ * captcha (the CSP allows no script), so this is what stops a flood. The whole
+ * school shares it, and a class that cannot sign up still fits.
+ */
+export const TICKET_IP_RULES: readonly Rule[] = [
+  { name: 'per minute', limit: 15, windowMs: MINUTE },
+  { name: 'per hour', limit: 60, windowMs: HOUR },
+];
+
+/** An author's messages in one ticket. */
+export const TICKET_REPLY_RULES: readonly Rule[] = [
+  { name: 'per minute', limit: 6, windowMs: MINUTE },
+  { name: 'per hour', limit: 40, windowMs: HOUR },
+];
+
+export const TEACHER_REQUEST_RULES: readonly Rule[] = [{ name: 'per day', limit: 5, windowMs: DAY }];
+
+/** Mails to the admins, per kind of notice. See src/services/notify.ts. */
+export const STAFF_NOTICE_RULES: readonly Rule[] = [
+  { name: 'per hour', limit: 4, windowMs: HOUR },
+  { name: 'per day', limit: 20, windowMs: DAY },
 ];
 
 const windowEndFor = (now: number, windowMs: number): Date =>

@@ -1,0 +1,80 @@
+<%#
+  /zgloszenia/nowe. A student is known, so the form asks only what is wrong;
+  someone without an account also says who they are and where to answer.
+  `invalid` names the fields a refused submit complained about.
+%>
+<%- include('partials/head', { title: t('ticket.form.title'), wide: true }) %>
+<%
+  const bad = (field) => (invalid[field] ? ' aria-invalid="true"' : '');
+  const describedBy = (field, hint) => {
+    const ids = [hint ? field + '-hint' : '', invalid[field] ? 'ticket-error' : ''].filter(Boolean).join(' ');
+    return ids ? ' aria-describedby="' + ids + '"' : '';
+  };
+%>
+
+<div class="card">
+  <div class="card__head card__head--cyan">
+    <span class="dots"><span></span><span></span><span></span></span>
+    <span class="kicker"><%= t('ticket.headKicker') %></span>
+  </div>
+  <div class="card__body">
+    <h1><%= t('ticket.form.title') %></h1>
+    <p><%= t('ticket.form.body') %></p>
+    <p class="hint">
+      <%= t('ticket.form.faster') %>
+      <a href="/forgot-password"><%= t('ticket.form.reset') %></a><% if (!student) { %>,
+      <a href="/pomoc"><%= t('ticket.form.register') %></a><% } %>.
+    </p>
+
+    <% if (error) { %><p class="alert ticket__note" role="alert" id="ticket-error"><%= error %></p><% } %>
+
+    <form class="ticketform" method="post" action="/zgloszenia/nowe">
+      <fieldset class="picks"<%- describedBy('category') %>>
+        <legend><%= t('ticket.form.category') %></legend>
+        <div class="picks__row">
+          <% categories.forEach((slug) => { %>
+            <span class="pick">
+              <input type="radio" id="category-<%= slug %>" name="category" value="<%= slug %>" required<%- draft.category === slug ? ' checked' : '' %> />
+              <label for="category-<%= slug %>"><%= t('ticket.category.' + slug) %></label>
+            </span>
+          <% }); %>
+        </div>
+      </fieldset>
+
+      <% if (!student) { %>
+        <div class="ticketform__pair">
+          <div class="field">
+            <label for="name"><%= t('ticket.form.name') %></label>
+            <input id="name" name="name" type="text" autocomplete="given-name" maxlength="<%= max.name %>" required<%- bad('name') %><%- describedBy('name') %> value="<%= draft.name %>" />
+          </div>
+          <div class="field">
+            <label for="email"><%= t('ticket.form.email') %></label>
+            <input id="email" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required<%- bad('email') %><%- describedBy('email', true) %> value="<%= draft.email %>" />
+            <p class="field__hint" id="email-hint"><%= t('ticket.form.emailHint') %></p>
+          </div>
+        </div>
+      <% } %>
+
+      <div class="field">
+        <label for="subject"><%= t('ticket.form.subject') %></label>
+        <input id="subject" name="subject" type="text" autocomplete="off" maxlength="<%= max.subject %>" required<%- bad('subject') %><%- describedBy('subject') %> value="<%= draft.subject %>" />
+      </div>
+
+      <div class="field">
+        <label for="body"><%= t('ticket.form.message') %></label>
+        <textarea id="body" name="body" rows="7" maxlength="<%= max.body %>" required<%- bad('body') %><%- describedBy('body', true) %>><%= draft.body %></textarea>
+        <p class="field__hint" id="body-hint"><%= t('ticket.form.messageHint') %></p>
+      </div>
+
+      <button class="btn" type="submit"><%= t('ticket.form.submit') %></button>
+    </form>
+
+    <% if (student) { %>
+      <p class="hint"><%= t(student.email ? 'ticket.form.as' : 'ticket.form.asNoAddress', { name: student.displayName, email: student.email || '' }) %> <a href="/zgloszenia"><%= t('ticket.mine') %></a></p>
+    <% } else { %>
+      <p class="hint"><%= t('ticket.form.signIn') %> <a href="/login?returnTo=%2Fzgloszenia%2Fnowe"><%= t('ticket.form.signInLink') %></a><%= t('ticket.form.signInWhy') %></p>
+    <% } %>
+  </div>
+</div>
+
+<%- include('partials/foot') %>

@@ -59,6 +59,16 @@ meta refresh opens the next URL. That is a new navigation with no form behind
 it, it needs no script, and `form-action` stays at `'self'` on the password
 page. See `finishFromForm` in `src/routes/interaction.ts`.
 
+The page has nothing to press on it. The address it opens works once, and a
+second click that landed while the browser was already on its way there (the
+old button sat under the one just pressed) cancelled that trip, opened the
+spent address again and turned a good sign-in into an error. A plain link for a
+browser that ignores the refresh appears after ten seconds.
+
+"To nie Ty? Zmień konto" on the consent screen is the same way out as "Inne
+konto" on the confirmation screen (`POST /interaction/:uid/switch`): this
+browser forgets both sessions and the request starts over at the password page.
+
 ## Signing up in the middle of an authorization request
 
 Plenty of students meet GorkaAPI for the first time on an app's sign-in prompt,
@@ -139,6 +149,10 @@ previous student's.
 through Librus has no `email` and no `email_verified`, so an app that insists on
 them turns those students away.
 
+**Elsewhere here.** Without an address, answers to tickets are read on
+`/zgloszenia` only. An account tied to Librus cannot ask for the teacher role,
+because only student accounts get in.
+
 ### Before turning it on
 
 - There is no official Librus API for this. The steps are the ones
@@ -167,10 +181,11 @@ pamiętasz hasło?"), then:
    back to Polish spelling (`łęcka.żaneta`) is answered with what is wrong
    and the folded address in the field, ready to confirm.
 2. "Masz innego?" branches to: not knowing the address (ask the IT teacher or
-   the wychowawca), a school address of another shape (a ticket on Górka
-   Guesser), and wanting a private address (why the school one is needed, and
-   a ticket for a real reason, which carries no address: the reply goes where
-   the student says in the form, not to a school mailbox they may not read).
+   the wychowawca), a school address of another shape (a ticket with
+   that address in it), and wanting a private address (why the school one is
+   needed, and a ticket for a real reason, which carries no address: the reply
+   goes where the student says in the form, not to a school mailbox they may
+   not read).
    A forgotten mailbox password points at the IT teacher too: the school sets
    it, not us.
 3. `/pomoc/poczta` opens `SCHOOL_WEBMAIL_URL` in a new tab, with a generic
@@ -198,10 +213,9 @@ An `?email=` only ever gets through if the form would have accepted it anyway
 full stop is stripped, then the usual allowlist check). `/register?email=`
 uses the same rule.
 
-Tickets go to `GORKAGUESSER_URL/contact?kategoria=konto`, with `&email=` only
-where the address is the subject of the ticket: the one page with a ticket
-form, `/pomoc/inny-szkolny`, sends the address the student types there, and
-widens `form-action` to that origin for itself only. Names never go along.
+The wizard's tickets are our own (see [Tickets and the panel](#tickets-and-the-panel)):
+its links open `/zgloszenia/nowe?kategoria=konto`, with `&email=` only where the
+address is the subject of the ticket. Names never go along.
 
 The animations (a note sliding onto a desk, cards sliding in, the envelope
 opening) are CSS keyframes declared only under
@@ -231,6 +245,50 @@ it has an account) and "half the school is signing up right now, wait a
 moment" are different messages. The per-address one links straight to the
 code page ("Mam już kod, wpiszę go"), since that code is probably in the
 inbox already.
+
+## Tickets and the panel
+
+`/zgloszenia/nowe` is open to everyone, because half of the people who need it
+cannot sign in, which is what they are writing about. A signed-in student picks
+a topic and writes; someone without an account also gives a first name and an
+address for the answer. Each ticket is a thread (`Ticket`, `TicketMessage`), and
+its status says whose turn it is: `OPEN` is the team's, `ANSWERED` the author's,
+`CLOSED` nobody's. Every message moves it, so an author who writes in a closed
+ticket opens it again.
+
+| Who | Sees | May |
+| --- | --- | --- |
+| author with an account | their own tickets, at `/zgloszenia` | answer, close |
+| author without one | one ticket, through the key in its link | answer, close |
+| `TEACHER` | every ticket and every app, at `/panel` | answer, close, open again |
+| `ADMIN` | the same, and `/panel/nauczyciele` | the same, delete tickets, give and take the teacher role |
+
+- A guest's link carries `?klucz=`, an HMAC over the ticket id that works for a
+  year (`src/lib/tickets.ts`). It is shown once the ticket is sent, and comes
+  again in every mail with an answer. A wrong key, another student's ticket and
+  a ticket that does not exist are the same 404.
+- Answers go out by mail, signed by the team and never by a name. If the mail
+  fails, the answer is still saved and the panel says it was not sent; sending
+  the same answer again within two minutes retries the mail.
+- Admins get a mail when something waits, at most 4 an hour and 20 a day for
+  each kind, because the mail quota is the one the sign-up codes live on. It
+  says how many wait, not who wrote or what.
+- A form sent twice by a double click is one ticket: there is no script to
+  disable the button, so the same text from the same person within two minutes
+  is taken as a repeat, under a Postgres advisory lock.
+
+"Jestem nauczycielem", on the account page and on the last step of registration,
+only asks. Students and teachers share one mail domain, so an address proves
+nothing, and the role also reaches every app in the `role` claim. An `ADMIN`
+approves the request in the panel, and the role works from the next click.
+Nobody becomes an `ADMIN` from a page; the first one is set in the database:
+
+```sql
+UPDATE students SET role = 'ADMIN' WHERE email = 'imie.nazwisko@example.com';
+```
+
+Without one, tickets still arrive and teachers still answer them, but nobody is
+told by mail and nobody can approve a teacher.
 
 ## Developer docs
 

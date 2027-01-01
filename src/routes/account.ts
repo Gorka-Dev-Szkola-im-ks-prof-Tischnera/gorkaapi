@@ -1,17 +1,21 @@
-import type { Student } from '@prisma/client';
-import { Router } from 'express';
+import { Router, type Request, type RequestHandler, type Response } from 'express';
 import { env } from '../config.js';
-import { asyncHandler } from '../lib/http.js';
+import { errorText } from '../lib/error-text.js';
+import { asyncHandler, formErrorStatus } from '../lib/http.js';
 import { librusHref } from '../lib/return-to.js';
+import { isStaff } from '../lib/roles.js';
 import { isClassVerified } from '../lib/school-proof.js';
 import { endSession, requireStudentPage } from '../lib/session.js';
+import { cleanLine } from '../lib/tickets.js';
 import { endOidcSession } from '../oidc/provider.js';
+import { TEACHER_NOTE_MAX, mayAskForTeacher, requestTeacher, teacherRequestOf } from '../services/teachers.js';
 
 /**
  * The front page, the signed-in account page and sign-out. The account page
  * shows who you are signed in as and links to the developer panel; signing
  * out ends both our own login cookie and the oidc-provider session (see
- * endOidcSession in src/oidc/provider.ts for why both have to go).
+ * endOidcSession in src/oidc/provider.ts for why both have to go). Also
+ * /account/nauczyciel, where a teacher asks for the teacher role.
  */
 export const accountRouter = (): Router => {
   const router = Router();
@@ -31,11 +35,15 @@ export const accountRouter = (): Router => {
   router.get(
     '/account',
     requireStudentPage(),
-    asyncHandler((req, res) => {
-      const student = req.student as Student;
+    asyncHandler(async (req, res) => {
+      const student = req.student!;
+      const staff = isStaff(student);
       const until = isClassVerified(student) ? student.classVerifiedUntil : null;
       res.render('account', {
         student,
+        staff,
+        mayAskTeacher: mayAskForTeacher(student),
+        teacherRequest: await teacherRequestOf(student),
         // The last day it counts: the stored moment is the midnight after it.
         classVerifiedUntil:
           until &&
@@ -43,8 +51,49 @@ export const accountRouter = (): Router => {
             dateStyle: 'long',
             timeZone: 'Europe/Warsaw',
           }),
-        librusHref: until || student.graduatedAt ? null : librusHref(null, 'class'),
+        // Teachers have no class to confirm.
+        librusHref: until || staff || student.graduatedAt ? null : librusHref(null, 'class'),
       });
+    }),
+  );
+
+  const renderTeacher = async (
+    req: Request,
+    res: Response,
+    failed: { error: string; note: string; status: number } | null = null,
+  ): Promise<void> => {
+    res.status(failed?.status ?? 200).render('teacher-request', {
+      request: await teacherRequestOf(req.student!),
+      maxNote: TEACHER_NOTE_MAX,
+      error: failed?.error ?? null,
+      note: failed?.note ?? '',
+    });
+  };
+
+  const studentsOnly: RequestHandler = (req, res, next) => {
+    if (!mayAskForTeacher(req.student!)) {
+      res.redirect(303, '/account');
+      return;
+    }
+    next();
+  };
+
+  router.get('/account/nauczyciel', requireStudentPage(), studentsOnly, asyncHandler((req, res) => renderTeacher(req, res)));
+
+  router.post(
+    '/account/nauczyciel',
+    requireStudentPage(),
+    studentsOnly,
+    asyncHandler(async (req, res) => {
+      const note = cleanLine((req.body as Record<string, unknown> | undefined)?.note).slice(0, TEACHER_NOTE_MAX);
+      try {
+        await requestTeacher(req.student!, note, req.lang);
+      } catch (err) {
+        const status = formErrorStatus(req, err);
+        await renderTeacher(req, res, { error: errorText(req.t, err), note, status });
+        return;
+      }
+      res.redirect(303, '/account/nauczyciel');
     }),
   );
 

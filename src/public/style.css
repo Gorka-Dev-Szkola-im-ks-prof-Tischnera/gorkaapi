@@ -2955,8 +2955,15 @@ h3:hover .docs__anchor,
 .avatar__img {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  /* Sized by min and max, not width and height: an image with an empty alt and
+     no size of its own takes no room when it fails to load. With a size,
+     Chrome draws its broken-image icon over the letter. */
+  width: auto;
+  height: auto;
+  min-width: 100%;
+  max-width: 100%;
+  min-height: 100%;
+  max-height: 100%;
   object-fit: cover;
 }
 
@@ -4072,8 +4079,13 @@ body.a11y-flat .env-flap {
 .win__tile--app img {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  /* Sized like .avatar__img, for the same reason. */
+  width: auto;
+  height: auto;
+  min-width: 100%;
+  max-width: 100%;
+  min-height: 100%;
+  max-height: 100%;
   object-fit: cover;
 }
 
@@ -4086,14 +4098,14 @@ body.a11y-flat .env-flap {
 .win__who span {
   display: block;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .win__who strong {
   display: block;
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 900;
   overflow-wrap: anywhere;
 }
@@ -4104,7 +4116,7 @@ body.a11y-flat .env-flap {
   gap: 8px;
   min-height: 44px;
   padding: 0 12px;
-  font: 800 15px/1.2 var(--sans);
+  font: 800 16px/1.2 var(--sans);
   color: var(--ink);
   background: transparent;
   border: 0;
@@ -4265,7 +4277,7 @@ body.a11y-flat .env-flap {
 /* Fields: a sentence-case label is quicker to read than spaced capitals. */
 .win label {
   font-family: var(--sans);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   text-transform: none;
   letter-spacing: 0;
@@ -4273,7 +4285,7 @@ body.a11y-flat .env-flap {
 
 .win .hint,
 .win .field__hint {
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.4;
   color: var(--ink-2);
 }
@@ -4301,7 +4313,7 @@ body.a11y-flat .env-flap {
   display: flex;
   gap: 8px;
   margin: 8px 0 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   line-height: 1.4;
   color: var(--red-text);
@@ -4333,7 +4345,7 @@ body.a11y-flat .env-flap {
   align-self: flex-start;
   min-height: 44px;
   padding: 0;
-  font: 700 15px/1.2 var(--sans);
+  font: 700 16px/1.2 var(--sans);
   color: var(--link);
   background: none;
   border: 0;
@@ -4641,8 +4653,8 @@ body .code .code__input:focus-visible {
 }
 
 .win__data li {
-  padding: 9px 14px;
-  line-height: 1.4;
+  padding: 8px 14px;
+  line-height: 1.3;
 }
 
 .win__data li + li {
@@ -4651,19 +4663,19 @@ body .code .code__input:focus-visible {
 
 .win__data li > span {
   display: block;
-  font-size: 14px;
 }
 
 .win__data strong {
+  font-size: 17px;
   font-weight: 900;
   overflow-wrap: anywhere;
 }
 
 .win__note {
   padding: 8px 14px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.35;
   background: var(--yellow);
   border: var(--border) solid var(--ink);
   border-radius: 14px;
@@ -4693,6 +4705,35 @@ body .code .code__input:focus-visible {
   border-radius: 50%;
 }
 
+/* One line of who is signed in, with the way to be someone else beside it. */
+.win__as {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 0 10px;
+}
+
+.win__as .win__initials {
+  width: 36px;
+  height: 36px;
+  font-size: 16px;
+}
+
+.win__as p {
+  flex: 1 1 150px;
+  min-width: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.win__as strong {
+  display: block;
+  font-weight: 900;
+}
+
+.win__as .win__link {
+  align-self: center;
+}
+
 .win__me p {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -4703,6 +4744,27 @@ body .code .code__input:focus-visible {
   font-size: 20px;
   font-weight: 900;
   line-height: 1.2;
+}
+
+/* The way-through page's spare link (views/continue.ejs). Ten seconds of
+   nothing to press, then it appears. It is a timer and not motion, so it is
+   outside the reduced-motion block, and the delay outranks the "less motion"
+   setting, which would otherwise show the link at once. */
+.win__late {
+  max-width: calc(100% - 84px);
+  padding-bottom: 14px;
+  visibility: hidden;
+  animation: late-show 1ms linear 10s forwards;
+}
+
+body .win .win__late {
+  animation-delay: 10s !important;
+}
+
+@keyframes late-show {
+  to {
+    visibility: visible;
+  }
 }
 
 /* --- nothing left to do here: an error, a request that ran out ------------ */
@@ -4743,6 +4805,13 @@ body .code .code__input:focus-visible {
 
 /* A narrow phone, or 200% zoom: the text needs the sticker's room. */
 @media (max-width: 380px) {
+  .win__who strong {
+    font-size: 16px;
+  }
+  .win__who span {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
   .win__sticker {
     display: none;
   }
@@ -4752,6 +4821,32 @@ body .code .code__input:focus-visible {
   }
   .win__head {
     flex-wrap: wrap;
+  }
+}
+
+/* A popup is as tall as the app made it, often 680px. Less air, same text, so
+   that the decision and the button for it are on screen together. */
+@media (max-height: 760px) {
+  body:has(> .shell--window) {
+    padding-top: 12px;
+  }
+  .win__head {
+    padding-block: 5px;
+  }
+  .win__body {
+    gap: 10px;
+    padding-top: 12px;
+    padding-bottom: 4px;
+  }
+  .win__data li {
+    padding-block: 6px;
+  }
+  .win__note {
+    padding-block: 6px;
+  }
+  .win .btn {
+    min-height: 54px;
+    margin-bottom: 10px;
   }
 }
 
@@ -4791,4 +4886,418 @@ body .code .code__input:focus-visible {
   80% {
     transform: translateX(7px);
   }
+}
+
+/* The lines under the window are read in the same small popup. */
+.shell--window ~ .footer,
+.shell--window .footer {
+  font-size: 12px;
+}
+
+/* ==========================================================================
+   Tickets: the form, the thread, the lists, and the panel where the team
+   answers them. Views: ticket-new, ticket, tickets, panel-*, teacher-request.
+   ========================================================================== */
+
+/* --- picking a topic: radios that look like chips ------------------------- */
+
+.picks {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.picks legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.picks__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pick {
+  position: relative;
+}
+
+/* The radio lies over its label, see-through, so the browser's own "pick one
+   of these" bubble points at something that is there. */
+.pick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pick label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 14px;
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: none;
+  letter-spacing: 0;
+  background: var(--white);
+  border: var(--border) solid var(--ink);
+  border-radius: 12px;
+}
+
+.pick input:hover + label {
+  background: var(--yellow);
+}
+
+.pick input:checked + label {
+  color: var(--paper);
+  background: var(--ink);
+  box-shadow: 3px 3px 0 var(--magenta);
+}
+
+.pick input:focus-visible + label {
+  outline: 3px solid var(--purple);
+  outline-offset: 3px;
+}
+
+.ticketform {
+  gap: 20px;
+}
+
+.ticketform__pair {
+  display: grid;
+  gap: 20px 14px;
+}
+
+@media (min-width: 620px) {
+  .ticketform__pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+textarea[aria-invalid='true'] {
+  box-shadow: 4px 4px 0 var(--red);
+}
+
+/* One tick with its explanation. 26px, as in the accessibility settings. */
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.check input[type='checkbox'] {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  accent-color: var(--magenta);
+}
+
+.check label {
+  margin: 2px 0 0;
+}
+
+.check .field__hint {
+  margin-top: 2px;
+}
+
+/* --- a list of tickets ---------------------------------------------------- */
+
+.ticketlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* The title and the details on the left, the chip on the right; on a phone
+   the chip goes under them. */
+.ticketrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 6px 16px;
+  padding: 12px 16px;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--paper);
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius);
+  transition: background 120ms ease;
+}
+
+.ticketrow:hover,
+.ticketrow:focus-visible {
+  color: var(--ink);
+  background: var(--yellow);
+}
+
+.ticketrow__title {
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.ticketrow__meta {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 620px) {
+  .ticketrow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ticketrow .chip {
+    grid-area: 1 / 2 / span 2;
+    align-self: center;
+  }
+}
+
+/* --- one ticket ----------------------------------------------------------- */
+
+/* Somebody's own words, so they keep their case and their ś and ż. */
+.ticket__title {
+  font-family: var(--sans);
+  font-size: clamp(24px, 5vw, 30px);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 0;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+
+.ticket__error {
+  margin-bottom: 10px;
+}
+
+.keep {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 16px;
+  background: var(--yellow);
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius);
+}
+
+.keep h2 {
+  font-size: 17px;
+}
+
+.thread {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.thread__msg {
+  align-self: flex-start;
+  max-width: min(100%, 62ch);
+  padding: 10px 14px 12px;
+  background: var(--paper);
+  border: var(--border) solid var(--ink);
+  border-radius: 4px 16px 16px;
+}
+
+/* Your own side of the talk. */
+.thread__msg--mine {
+  align-self: flex-end;
+  background: #dff8ff;
+  border-radius: 16px 4px 16px 16px;
+}
+
+.thread__who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  margin-bottom: 4px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.thread__who time {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* The line breaks are the writer's. */
+.thread__body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ticket__note,
+.panel__done {
+  max-width: none;
+}
+
+/* --- the panel ------------------------------------------------------------ */
+
+.panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: clamp(18px, 4vw, 36px);
+  background: var(--white);
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: 7px 7px 0 var(--ink);
+}
+
+.panel > .wiz-back {
+  align-self: flex-start;
+}
+
+.panel__send {
+  align-items: center;
+  gap: 18px;
+  margin: 6px;
+}
+
+.panel__part {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 2px dashed var(--ink);
+}
+
+.navlink__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  margin-left: 8px;
+  padding: 0 5px;
+  letter-spacing: 0;
+  background: var(--yellow);
+  border: 2px solid var(--ink);
+  border-radius: 11px;
+}
+
+.paneltabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.paneltab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-weight: 800;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--white);
+  border: var(--border) solid var(--ink);
+  border-radius: 12px;
+}
+
+.paneltab:hover,
+.paneltab:focus-visible {
+  color: var(--ink);
+  background: var(--yellow);
+}
+
+.paneltab[aria-current='page'] {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.paneltab__n {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Folded, so that deleting takes two clicks without a script asking. */
+.danger summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.danger form {
+  padding-top: 6px;
+}
+
+.people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.people__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 12px 16px;
+  background: var(--paper);
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius);
+}
+
+.people__who {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.people__who strong {
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.people__meta {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.people__note {
+  margin-top: 6px;
+  padding-left: 10px;
+  border-left: 4px solid var(--magenta);
+}
+
+.people__actions {
+  flex-flow: row wrap;
+  gap: 8px;
+}
+
+.btn-secondary--go {
+  background: var(--lime);
 }

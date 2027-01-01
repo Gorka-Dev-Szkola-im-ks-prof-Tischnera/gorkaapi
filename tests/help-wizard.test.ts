@@ -184,8 +184,8 @@ describe('every wizard page', () => {
     // Whoever wants a private address may not read the school one, so the
     // reply must go where they say in the form, not to our guess.
     const html = await (await get(`/pomoc/prywatny?email=${ENCODED}`)).text();
-    expect(html).toContain('href="https://gorkaguesser.pl/contact?kategoria=konto"');
-    expect(html).not.toContain('contact?kategoria=konto&amp;email=');
+    expect(html).toContain('href="/zgloszenia/nowe?kategoria=konto"');
+    expect(html).not.toContain('kategoria=konto&amp;email=');
     expect(html).toContain(translate('pl', 'help.private.replyTo'));
   });
 
@@ -252,11 +252,21 @@ describe('every wizard page', () => {
     expect(html).toMatch(/<a[^>]*href="https:\/\/outlook\.office\.com\/"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/s);
   });
 
-  it('lets only the ticket page submit a form off the site', async () => {
-    expect(formAction(await get('/pomoc/inny-szkolny'))).toBe("form-action 'self' https://gorkaguesser.pl");
-    for (const path of ['/pomoc', '/pomoc/prywatny', `/pomoc/wyslij?email=${ENCODED}`]) {
+  it('submits no form off the site', async () => {
+    for (const path of ['/pomoc', '/pomoc/inny-szkolny', '/pomoc/prywatny', `/pomoc/wyslij?email=${ENCODED}`]) {
       expect(formAction(await get(path)), path).toBe("form-action 'self'");
     }
+  });
+
+  it('opens a ticket about an unusual school address with the address in it', async () => {
+    const html = await (await get('/pomoc/inny-szkolny')).text();
+    expect(html).toContain('<form method="get" action="/zgloszenia/nowe">');
+    expect(inputValue(html, 'kategoria')).toBe('konto');
+
+    const ticket = await (await get('/zgloszenia/nowe?kategoria=konto&email=jan%40stara-szkola.pl')).text();
+    expect(inputValue(ticket, 'email')).toBe('jan@stara-szkola.pl');
+    expect(ticket).toMatch(/value="konto"[^>]* checked/);
+    expect(ticket).toMatch(/<textarea[^>]*>[^<]*jan@stara-szkola\.pl/);
   });
 });
 
@@ -554,16 +564,17 @@ describe('GORKAGUESSER_URL', () => {
     resetEnvCache();
   });
 
-  it('points the tickets at the configured site, with its trailing slash dropped', async () => {
+  it('points the finish page at the configured site, with its trailing slash dropped', async () => {
     process.env.GORKAGUESSER_URL = 'https://x.test/';
     resetEnvCache();
 
-    const privateHtml = await (await get('/pomoc/prywatny')).text();
-    expect(privateHtml).toContain('href="https://x.test/contact?kategoria=konto"');
-
-    const school = await get('/pomoc/inny-szkolny');
-    expect(formAction(school)).toBe("form-action 'self' https://x.test");
-    expect(await school.text()).toContain('action="https://x.test/contact"');
+    const jar = await walkToProfile();
+    const done = await jar.follow(
+      `${server.url}/register/complete`,
+      form({ username: 'jank', displayName: 'Jan Kowalski', class: '3b', password: PASSWORD, pomoc: '1' }),
+    );
+    expect(new URL(done.url).pathname).toBe('/pomoc/gotowe');
+    expect(await done.text()).toContain('href="https://x.test/login"');
   });
 });
 
@@ -674,10 +685,10 @@ describe('screen=register on the authorization request', () => {
     const abort = `${new URL(page.url).pathname}/abort`;
     expect(await page.text()).toContain(`<form method="post" action="${abort}">`);
 
-    // Through oidc-provider's resume step and back to the app's redirect URI.
-    let next = (await nextHop(await jar.fetch(`${server.url}${abort}`, form({}))))!;
-    if (next.startsWith(server.url)) next = (await nextHop(await jar.fetch(next)))!;
-    const back = new URL(next);
+    // The form answers with a page that moves on, and oidc-provider's resume
+    // step sends the browser back to the app's redirect URI.
+    const resume = await nextHop(await jar.fetch(`${server.url}${abort}`, form({})));
+    const back = new URL((await nextHop(await jar.fetch(resume!)))!);
     expect(back.href.startsWith(REDIRECT_URI)).toBe(true);
     expect(back.searchParams.get('error')).toBe('access_denied');
   });

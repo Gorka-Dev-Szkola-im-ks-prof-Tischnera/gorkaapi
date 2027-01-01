@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '../src/db.js';
 import { resetDatabase } from './helpers/db.js';
@@ -222,7 +223,7 @@ describe('the full authorization code flow', () => {
     // The UI is Polish by default, so the consent screen is asserted in Polish.
     const consentPage = await afterLogin.text();
     expect(consentPage).toContain('Co zobaczy <em>apka</em>');
-    expect(consentPage).toContain('Zobaczyć Twoją nazwę użytkownika');
+    expect(consentPage).toContain('Zobaczyć Twoją nazwę i nazwę użytkownika');
     expect(consentPage).toContain('Zobaczyć Twoją klasę');
     expect(consentPage).toContain('Zezwól');
     // Each permission comes with the student's own data, so it can be checked.
@@ -551,6 +552,28 @@ describe('leaving a form on an interaction page for the app', () => {
     await expectRefresh(await jar.fetch(`${await start()}/abort`, form({})));
   });
 
+  it('gives an impatient second click nothing to land on', async () => {
+    await createStudent();
+    await createClient();
+    const jar = new CookieJar();
+    const page = await jar.follow(authorizeUrl(baseParams(pkce().challenge)));
+    const login = await jar.fetch(
+      `${server.url}${new URL(page.url).pathname}/login`,
+      form({ identifier: 'jank', password: TEST_PASSWORD }),
+    );
+    const html = await login.text();
+    const body = html.slice(html.indexOf('<main'));
+    // One link, for a browser that ignores the refresh, and no button.
+    expect(body.match(/<a\b/g)).toHaveLength(1);
+    expect(body).toMatch(/<p class="win__late">[^<]*<a href="[^"]*\/authorize\//);
+    expect(body).not.toMatch(/<button|<form/);
+
+    // That link waits ten seconds, whatever the motion settings say.
+    const css = readFileSync(new URL('../src/public/style.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.win__late \{[^}]*visibility: hidden;[^}]*animation: late-show 1ms linear 10s forwards;/);
+    expect(css).toMatch(/body \.win \.win__late \{\s*animation-delay: 10s !important;/);
+  });
+
   it('survives a double click that arrives before the browser has moved on', async () => {
     await createStudent();
     await createClient();
@@ -579,6 +602,39 @@ describe('leaving a form on an interaction page for the app', () => {
     expect(formAction(failed)).toBe("form-action 'self'");
     // The app being signed in to must not vanish from the heading on a retry.
     expect(await failed.text()).toContain('Test Client');
+  });
+});
+
+describe('"To nie Ty?" on the consent screen', () => {
+  it('starts the same request over for someone else', async () => {
+    await createStudent();
+    await createStudent({ email: 'nowak.ola@school.pl', username: 'olan', displayName: 'Ola Nowak' });
+    await createClient();
+    const jar = new CookieJar();
+    const consentAs = async (loginUrl: string, identifier: string): Promise<Response> =>
+      jar.follow(`${server.url}${new URL(loginUrl).pathname}/login`, form({ identifier, password: TEST_PASSWORD }));
+
+    const first = await consentAs((await jar.follow(authorizeUrl(baseParams(pkce().challenge)))).url, 'jank');
+    const html = await first.text();
+    const action = `${new URL(first.url).pathname}/switch`;
+    expect(html).toContain(`action="${action}"`);
+    expect(html).toContain('To nie Ty?');
+
+    const again = await jar.follow(`${server.url}${action}`, form({}));
+    const login = await again.text();
+    expect(login).toContain('name="identifier"');
+    expect(login).toContain('Test Client');
+    expect(login).not.toContain('Jan Kowalski');
+
+    const second = await consentAs(again.url, 'olan');
+    expect(await second.text()).toContain('Ola Nowak, olan');
+    const resume = await nextHop(
+      await jar.fetch(`${server.url}${new URL(second.url).pathname}/confirm`, form({})),
+    );
+    const back = new URL((await nextHop(await jar.fetch(resume!)))!);
+    expect(back.origin + back.pathname).toBe(REDIRECT_URI);
+    expect(back.searchParams.get('code')).toBeTruthy();
+    expect(back.searchParams.get('state')).toBe('state-123');
   });
 });
 

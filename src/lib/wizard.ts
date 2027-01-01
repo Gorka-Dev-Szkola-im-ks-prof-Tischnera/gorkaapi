@@ -233,16 +233,6 @@ export const wizardHref = (
 export const helpHref = (ctx: Partial<WizardContext> = {}): string => wizardHref('/pomoc', ctx);
 
 /**
- * An account ticket on Górka Guesser's contact form. The address goes along
- * when there is one, so nobody has to type it twice.
- */
-export const ticketUrl = (baseUrl: string, email?: string | null): string => {
-  const params = new URLSearchParams({ kategoria: 'konto' });
-  if (email) params.set('email', email);
-  return `${baseUrl}/contact?${params.toString()}`;
-};
-
-/**
  * The domain a suggestion is completed with. With one allowed domain it is
  * that one, and the field asks for the local part only. With several the
  * first is the best guess, and the field shows the whole address so the

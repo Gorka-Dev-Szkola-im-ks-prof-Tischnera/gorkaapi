@@ -279,7 +279,8 @@ export const interactionRouter = (): Router => {
   );
 
   /**
-   * "Another account". Makes this browser forget both sessions and starts the
+   * "Another account" on the confirmation screen, "Not you?" on the consent
+   * one. Makes this browser forget both sessions and starts the
    * same authorization request over, so whoever is at the keyboard can sign in
    * as themselves. Without it a shared computer offered only the last
    * student's account or "Not now", for as long as that student's session

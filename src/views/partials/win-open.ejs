@@ -35,7 +35,7 @@
     <% if (app) { %>
       <span class="win__tile win__tile--app" aria-hidden="true">
         <%= Array.from(app.trim())[0] || '?' %>
-        <% if (logo) { %><img src="<%= logo %>" alt="" width="40" height="40" referrerpolicy="no-referrer" /><% } %>
+        <% if (logo) { %><img src="<%= logo %>" alt="" referrerpolicy="no-referrer" /><% } %>
       </span>
     <% } %>
     <p class="win__who">

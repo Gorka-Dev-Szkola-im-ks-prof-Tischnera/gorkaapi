@@ -64,6 +64,14 @@
            value="<%= values.class || '' %>" />
     <p class="field__hint" id="class-hint"><%= t('register.profile.classHint') %></p>
   </div>
+
+  <div class="check">
+    <input id="teacher" name="teacher" type="checkbox" value="1" aria-describedby="teacher-hint"<%- values.teacher ? ' checked' : '' %> />
+    <div>
+      <label for="teacher"><%= t('register.profile.teacher') %></label>
+      <p class="field__hint" id="teacher-hint"><%= t('register.profile.teacherHint') %></p>
+    </div>
+  </div>
   <% } %>
 
   <div class="field">

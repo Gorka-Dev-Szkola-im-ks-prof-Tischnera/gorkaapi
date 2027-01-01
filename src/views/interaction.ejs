@@ -34,6 +34,16 @@
 
 <p class="win__note"><%= t('consent.neverPassword') %></p>
 
+<% if (student) { %>
+  <%# The same way out as on the "is this you" screen: a shared computer may   %>
+  <%# still be signed in as whoever used it last.                             %>
+  <form class="win__as" method="post" action="/interaction/<%= uid %>/switch">
+    <span class="win__initials" aria-hidden="true"><%= student.displayName.trim().split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join('') %></span>
+    <p><%= t('consent.as') %> <strong><%= student.displayName %></strong></p>
+    <button class="win__link" type="submit"><%= t('consent.switch') %></button>
+  </form>
+<% } %>
+
 <form method="post" action="/interaction/<%= uid %>/confirm">
   <button class="btn" type="submit"><%= t('consent.allow') %></button>
 </form>

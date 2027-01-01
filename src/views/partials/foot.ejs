@@ -1,5 +1,8 @@
+<%# `bare` leaves the links out: see views/continue.ejs, the one page that asks. %>
     </main>
+    <% if (!locals.bare) { %>
     <nav class="footer footer__legal" aria-label="<%= t('legal.related') %>">
+      <a href="/zgloszenia"><%= t('ticket.link') %></a>
       <a href="/docs"><%= t('nav.docs') %></a>
       <a href="/terms"><%= t('legal.terms') %></a>
       <a href="/privacy"><%= t('legal.privacy') %></a>
@@ -13,5 +16,6 @@
         ><%= t('lang.switchTo') %></a
       >
     </p>
+    <% } %>
   </body>
 </html>

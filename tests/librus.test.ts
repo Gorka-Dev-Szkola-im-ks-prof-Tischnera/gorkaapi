@@ -8,6 +8,7 @@ import { classValidUntil } from '../src/services/librus.js';
 import { resetDatabase } from './helpers/db.js';
 import { TEST_PASSWORD, basicAuth, createClient, createStudent, pkce } from './helpers/fixtures.js';
 import { fakeLibrus, pupil } from './helpers/librus.js';
+import { captureMail, restoreMail } from './helpers/mail.js';
 import { CookieJar, form, nextHop, startTestServer, type TestServer } from './helpers/server.js';
 
 // Before the server boots: the whole feature hangs on these two.
@@ -410,6 +411,50 @@ describe('a forgotten GorkaAPI password', () => {
   it('has nothing to replace without an account', async () => {
     fakeLibrus(pupil());
     expect((await submit(new CookieJar(), { query: { for: 'password' } })).status).toBe(404);
+  });
+});
+
+describe('an account without an address elsewhere on the site', () => {
+  it('writes a ticket and reads the answer there, with no mail promised or sent', async () => {
+    fakeLibrus(pupil());
+    const jar = await registered();
+    const outbox = captureMail();
+    try {
+      const page = await (await jar.fetch(`${server.url}/zgloszenia/nowe`)).text();
+      expect(page).toContain('Odpowiedź znajdziesz w swoich zgłoszeniach.');
+      const sent = await jar.fetch(
+        `${server.url}/zgloszenia/nowe`,
+        form({ kategoria: '', category: 'apka', subject: 'Nie działa', body: 'Biała strona.' }),
+      );
+      expect(await (await jar.fetch(`${server.url}${sent.headers.get('location')}`)).text()).toContain(
+        'Odpowiedź pojawi się na tej stronie.',
+      );
+
+      await createStudent({ username: 'ewaz', email: 'zielinska.ewa@school.pl', role: 'TEACHER' });
+      const ewa = new CookieJar();
+      await ewa.fetch(`${server.url}/login`, form({ identifier: 'ewaz', password: TEST_PASSWORD }));
+      const ticket = await prisma.ticket.findFirstOrThrow();
+      const panel = `${server.url}/panel/zgloszenia/${ticket.id}`;
+      expect(await (await ewa.fetch(panel)).text()).toContain('To konto nie ma maila.');
+      const answered = await ewa.fetch(panel, form({ action: 'reply', body: 'Już działa.' }));
+      expect(answered.headers.get('location')).toMatch(/ok=bez-adresu$/);
+
+      expect(await (await jar.fetch(`${server.url}/zgloszenia/${ticket.id}`)).text()).toContain('Już działa.');
+      expect(outbox).toHaveLength(0);
+    } finally {
+      restoreMail();
+    }
+  });
+
+  it('cannot ask to be a teacher: Librus said it is a student', async () => {
+    fakeLibrus(pupil());
+    const jar = new CookieJar();
+    await submit(jar);
+    expect(await (await jar.fetch(`${server.url}/register/profile`)).text()).not.toContain('name="teacher"');
+    await complete(jar, { teacher: '1' });
+    expect(await (await jar.fetch(`${server.url}/account`)).text()).not.toContain('/account/nauczyciel');
+    expect((await jar.fetch(`${server.url}/account/nauczyciel`)).headers.get('location')).toBe('/account');
+    expect(await prisma.teacherRequest.count()).toBe(0);
   });
 });
 

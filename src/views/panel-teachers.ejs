@@ -1,0 +1,59 @@
+<%#
+  /panel/nauczyciele, for an ADMIN: who asked for the teacher role, and who has
+  it. Username and address stand next to the name, because the name is whatever
+  the person typed and the address is the part the school gave them.
+%>
+<%- include('partials/head', { title: t('panel.teachers.title'), shell: 'console' }) %>
+<%- include('partials/panelbar') %>
+
+<div class="panel">
+  <h1><%= t('panel.teachers.title') %></h1>
+  <p><%= t('panel.teachers.body') %></p>
+
+  <section class="panel__part" aria-labelledby="pending-title">
+    <h2 id="pending-title"><%= t('panel.teachers.pending') %></h2>
+    <% if (pending.length === 0) { %>
+      <p class="hint"><%= t('panel.teachers.pendingNone') %></p>
+    <% } else { %>
+      <ul class="people">
+        <% pending.forEach((request) => { %>
+          <li class="people__row">
+            <div class="people__who">
+              <strong><%= request.student.displayName %></strong>
+              <span><%- include('partials/address', { address: request.student.email || request.student.username }) %></span>
+              <span class="people__meta"><%= request.student.username %><%= request.student.class ? ' · ' + request.student.class : '' %> &middot; <%- include('partials/when', { at: request.updatedAt }) %></span>
+              <% if (request.note) { %><p class="people__note"><%= request.note %></p><% } %>
+            </div>
+            <form class="people__actions" method="post" action="/panel/nauczyciele/prosby/<%= request.id %>">
+              <button class="btn-secondary btn-secondary--go" type="submit" name="action" value="approve"><%= t('panel.teachers.approve') %><span class="vh">: <%= request.student.displayName %></span></button>
+              <button class="btn-secondary" type="submit" name="action" value="reject"><%= t('panel.teachers.reject') %><span class="vh">: <%= request.student.displayName %></span></button>
+            </form>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+  </section>
+
+  <section class="panel__part" aria-labelledby="teachers-title">
+    <h2 id="teachers-title"><%= t('panel.teachers.list') %></h2>
+    <% if (teachers.length === 0) { %>
+      <p class="hint"><%= t('panel.teachers.listNone') %></p>
+    <% } else { %>
+      <ul class="people">
+        <% teachers.forEach((teacher) => { %>
+          <li class="people__row">
+            <div class="people__who">
+              <strong><%= teacher.displayName %></strong>
+              <span><%- include('partials/address', { address: teacher.email || teacher.username }) %></span>
+            </div>
+            <form class="people__actions" method="post" action="/panel/nauczyciele/<%= teacher.id %>/odbierz">
+              <button class="btn-secondary btn-secondary--danger" type="submit"><%= t('panel.teachers.revoke') %><span class="vh">: <%= teacher.displayName %></span></button>
+            </form>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+  </section>
+</div>
+
+<%- include('partials/foot') %>

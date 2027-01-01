@@ -1,0 +1,4 @@
+<%#
+  A moment as people here read it: the server runs on UTC, the school does not.
+  Local: at, a Date.
+%><time datetime="<%= at.toISOString() %>"><%= new Intl.DateTimeFormat(lang === 'pl' ? 'pl-PL' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Warsaw' }).format(at) %></time>

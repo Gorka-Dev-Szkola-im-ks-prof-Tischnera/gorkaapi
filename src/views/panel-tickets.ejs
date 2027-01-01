@@ -1,0 +1,47 @@
+<%#
+  /panel: every ticket, by whose turn it is. The first tab is the work; inside
+  it the one who has waited longest is on top (listTickets).
+%>
+<%- include('partials/head', { title: t('panel.title'), shell: 'console' }) %>
+<%- include('partials/panelbar') %>
+<% const pageHref = (n) => '/panel?stan=' + tab + (n > 1 ? '&strona=' + n : ''); %>
+
+<div class="panel">
+  <h1><%= t('panel.title') %></h1>
+
+  <nav class="paneltabs" aria-label="<%= t('panel.tabs') %>">
+    <% Object.entries(tabs).forEach(([name, status]) => { %>
+      <a class="paneltab" href="/panel?stan=<%= name %>"<% if (name === tab) { %> aria-current="page"<% } %>><%= t('panel.tab.' + name) %> <span class="paneltab__n"><%= counts[status] %></span></a>
+    <% }); %>
+  </nav>
+
+  <% if (tickets.length === 0) { %>
+    <div class="console__empty"><p><%= t('panel.none.' + tab) %></p></div>
+  <% } else { %>
+    <ul class="ticketlist">
+      <% tickets.forEach((ticket) => { %>
+        <li>
+          <a class="ticketrow" href="/panel/zgloszenia/<%= ticket.id %>">
+            <span class="ticketrow__title"><%= ticket.subject %></span>
+            <span class="ticketrow__meta">
+              <%= t('ticket.number', { n: ticket.number }) %>
+              &middot; <%= ticket.student ? ticket.student.displayName + (ticket.student.class ? ', ' + ticket.student.class : '') : ticket.guestName + ' (' + t('panel.guest') + ')' %>
+              &middot; <%- include('partials/when', { at: ticket.lastMessageAt }) %>
+              &middot; <%= t('panel.messages', { n: ticket._count.messages }) %>
+            </span>
+            <span class="chip"><%= t('ticket.category.' + ticket.category) %></span>
+          </a>
+        </li>
+      <% }); %>
+    </ul>
+  <% } %>
+
+  <% if (page > 1 || counts[tabs[tab]] > page * perPage) { %>
+    <div class="btn-row">
+      <% if (page > 1) { %><a class="btn-secondary" href="<%= pageHref(page - 1) %>"><%= t('panel.prev') %></a><% } %>
+      <% if (counts[tabs[tab]] > page * perPage) { %><a class="btn-secondary" href="<%= pageHref(page + 1) %>"><%= t('panel.next') %></a><% } %>
+    </div>
+  <% } %>
+</div>
+
+<%- include('partials/foot') %>
