@@ -17,6 +17,7 @@ import {
   peekRateLimit,
   rateLimitMessage,
 } from '../lib/ratelimit.js';
+import { isLibrusRenewalDue } from '../lib/school-proof.js';
 import { revokeOidcForAccount } from '../oidc/adapter.js';
 // Registration owns the rule for what counts as a school address, and a reset
 // has to apply the same one: every account was created through that gate.
@@ -77,14 +78,56 @@ export const authenticate = async (
       name: 'bad_credentials',
     });
   }
-  if (!student.emailVerifiedAt) {
+  if (isLibrusRenewalDue(student, now)) {
+    throw new HttpError(403, 'librus_expired', 'A new school year: confirm your class through Librus first.');
+  }
+  if (!student.emailVerifiedAt && !student.librusKey) {
     throw new HttpError(403, 'email_not_verified', 'Verify your school email address first.');
   }
 
   return student;
 };
 
+/**
+ * The password again, from someone already signed in, before a change that
+ * decides who gets into the account. Counted together with sign-ins.
+ */
+export const confirmPassword = async (
+  student: Student,
+  password: string,
+  ip: string,
+  now: number = Date.now(),
+): Promise<void> => {
+  try {
+    await authenticate({ identifier: student.username, password, ip }, now);
+  } catch (err) {
+    if (!(err instanceof HttpError) || err.status !== 401) throw err;
+    throw new HttpError(401, 'wrong_password', 'Wrong password.');
+  }
+};
+
 const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
+
+/**
+ * Makes a one-time reset token. It goes into a link and is never stored: only
+ * its SHA-256 is.
+ */
+export const createResetToken = async (studentId: string, now: number = Date.now()): Promise<string> => {
+  // Only the newest link may be used; asking again retires the older ones, so
+  // five requests do not leave five working links sitting in an inbox.
+  await prisma.passwordReset.updateMany({
+    where: { studentId, consumedAt: null },
+    data: { consumedAt: new Date(now) },
+  });
+
+  const token = randomBytes(32).toString('base64url');
+  await prisma.passwordReset.create({
+    data: { studentId, tokenHash: hashToken(token), expiresAt: new Date(now + RESET_TTL_MS) },
+  });
+  return token;
+};
+
+export const resetPath = (token: string): string => `/reset-password?token=${encodeURIComponent(token)}`;
 
 /**
  * Mails a one-time reset link to the school address on the account.
@@ -113,27 +156,10 @@ export const requestPasswordReset = async (
   const student = await prisma.student.findUnique({ where: { email } });
   if (!student) return;
 
-  // Only the newest link may be used; asking again retires the older ones, so
-  // five requests do not leave five working links sitting in an inbox.
-  await prisma.passwordReset.updateMany({
-    where: { studentId: student.id, consumedAt: null },
-    data: { consumedAt: new Date(now) },
-  });
-
-  const token = randomBytes(32).toString('base64url');
-  await prisma.passwordReset.create({
-    data: {
-      studentId: student.id,
-      tokenHash: hashToken(token),
-      expiresAt: new Date(now + RESET_TTL_MS),
-    },
-  });
-
-  // The token travels in the link and is never stored: only its SHA-256 is.
-  const url = `${env().ISSUER_URL}/reset-password?token=${encodeURIComponent(token)}`;
+  const url = `${env().ISSUER_URL}${resetPath(await createResetToken(student.id, now))}`;
   await mailer().send({
-    to: student.email,
-    ...passwordResetEmail(url, { to: student.email, ttlMs: RESET_TTL_MS, lang: input.lang }),
+    to: email,
+    ...passwordResetEmail(url, { to: email, ttlMs: RESET_TTL_MS, lang: input.lang }),
   });
 };
 

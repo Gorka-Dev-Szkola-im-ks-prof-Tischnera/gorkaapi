@@ -10,7 +10,7 @@ export const SCOPE_CLAIMS: Record<string, string[]> = {
   openid: ['sub'],
   profile: ['username', 'displayName'],
   email: ['email', 'email_verified'],
-  class: ['class', 'role', 'graduated'],
+  class: ['class', 'class_verified', 'role', 'graduated'],
 };
 /**
  * Scope names in a stable order, for the consent screen. The wording lives in

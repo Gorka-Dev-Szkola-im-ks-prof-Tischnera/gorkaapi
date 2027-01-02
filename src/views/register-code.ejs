@@ -5,6 +5,10 @@
 <%# Reached from the /pomoc wizard (pomoc is true), the same page wears the    %>
 <%# wizard's progress bar and back link instead, and every form carries      %>
 <%# pomoc=1 so the next page does too.                                        %>
+<%#                                                                            %>
+<%# `adding` is the same page for an account that has no address yet          %>
+<%# (src/routes/school-email.ts): no steps, and the password next to the code. %>
+<% const adding = locals.adding === true; %>
 <%- include('partials/head', { title: t('register.code.title'), shell: 'window' }) %>
 
 <% if (pomoc) { %>
@@ -14,13 +18,13 @@
 
 <%- include('partials/win-open', {
   tone: 'cyan',
-  kicker: pomoc ? t('help.headKicker') : t('win.newAccount'),
+  kicker: pomoc ? t('help.headKicker') : t(adding ? 'win.account' : 'win.newAccount'),
   sticker: 'print',
   card: pomoc ? 'wiz-card' : '',
 }) %>
 <% if (pomoc) { %>
   <%- include('partials/help-progress', { progress: progress }) %>
-<% } else { %>
+<% } else if (!adding) { %>
   <%- include('partials/win-steps', { step: 2 }) %>
 <% } %>
 <%- include('partials/heading', { text: t('register.code.heading') }) %>
@@ -34,33 +38,15 @@
     <p class="hint"><%= t('register.code.mailbox') %></p>
   </li>
   <li>
-    <form method="post" action="/register/verify" id="verify">
+    <form method="post" action="<%= adding ? '/account/email/code' : '/register/verify' %>" id="verify">
       <input type="hidden" name="email" value="<%= email %>" />
       <% if (pomoc) { %><input type="hidden" name="pomoc" value="1" /><% } %>
-      <label for="code"><%= t('register.code.label') %></label>
-      <%# Six boxes drawn under one ordinary input, so pasting the code and the
-          phone's "from Messages" suggestion both keep working. %>
-      <div class="code">
-        <div class="code__boxes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-        <input
-          class="code__input"
-          id="code"
-          name="code"
-          type="text"
-          inputmode="numeric"
-          pattern="[0-9]{6}"
-          title="<%= t('register.code.wait') %>"
-          maxlength="6"
-          autocomplete="one-time-code"
-          autocapitalize="none"
-          spellcheck="false"
-          required
-          <%- error ? 'aria-invalid="true" aria-describedby="code-error"' : '' %>
-        />
-      </div>
-      <% if (error) { %><p class="win__error" id="code-error" role="alert"><%= error %></p><% } %>
+      <%- include('partials/code-field', { label: t('register.code.label'), error: error }) %>
+      <% if (adding) { %>
+        <%- include('partials/password-again', { error: passwordError, hint: t('addEmail.passwordHint') }) %>
+      <% } %>
     </form>
-    <form class="win__resend" method="post" action="/register/email">
+    <form class="win__resend" method="post" action="<%= adding ? '/account/email' : '/register/email' %>">
       <input type="hidden" name="email" value="<%= email %>" />
       <input type="hidden" name="step" value="code" />
       <% if (pomoc) { %><input type="hidden" name="pomoc" value="1" /><% } %>
@@ -74,8 +60,8 @@
     the code is complete it says what is missing (.btn__wait in style.css), and
     pressing it lets the browser put the cursor in the field. %>
 <button class="btn btn--waits" type="submit" form="verify">
-  <span class="btn__wait"><%= t('register.code.wait') %></span>
-  <span class="btn__go"><%= t('register.code.submit') %></span>
+  <span class="btn__wait"><%= t(adding ? 'addEmail.wait' : 'register.code.wait') %></span>
+  <span class="btn__go"><%= t(adding ? 'addEmail.title' : 'register.code.submit') %></span>
 </button>
 <%- include('partials/win-close', pomoc ? {} : { leftHref: changeHref, leftText: t('register.code.change') }) %>
 

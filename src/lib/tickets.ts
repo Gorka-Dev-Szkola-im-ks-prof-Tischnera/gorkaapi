@@ -56,6 +56,15 @@ export const keyOpensTicket = (key: unknown, ticketId: string, now: number = Dat
 };
 
 /**
+ * Where the answer is mailed. Null for an account made through Librus, which
+ * has no address: its owner reads the answer on /zgloszenia.
+ */
+export const authorEmail = (ticket: {
+  guestEmail: string | null;
+  student: { email: string | null } | null;
+}): string | null => (ticket.student ? ticket.student.email : ticket.guestEmail);
+
+/**
  * The author's way in. A student's ticket needs their sign-in and nothing
  * else. A guest has no account to sign in to, so their link carries a key.
  */

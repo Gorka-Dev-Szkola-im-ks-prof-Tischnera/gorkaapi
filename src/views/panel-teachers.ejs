@@ -20,7 +20,7 @@
           <li class="people__row">
             <div class="people__who">
               <strong><%= request.student.displayName %></strong>
-              <span><%- include('partials/address', { address: request.student.email }) %></span>
+              <span><%- include('partials/address', { address: request.student.email || request.student.username }) %></span>
               <span class="people__meta"><%= request.student.username %><%= request.student.class ? ' · ' + request.student.class : '' %> &middot; <%- include('partials/when', { at: request.updatedAt }) %></span>
               <% if (request.note) { %><p class="people__note"><%= request.note %></p><% } %>
             </div>
@@ -44,7 +44,7 @@
           <li class="people__row">
             <div class="people__who">
               <strong><%= teacher.displayName %></strong>
-              <span><%- include('partials/address', { address: teacher.email }) %></span>
+              <span><%- include('partials/address', { address: teacher.email || teacher.username }) %></span>
             </div>
             <form class="people__actions" method="post" action="/panel/nauczyciele/<%= teacher.id %>/odbierz">
               <button class="btn-secondary btn-secondary--danger" type="submit"><%= t('panel.teachers.revoke') %><span class="vh">: <%= teacher.displayName %></span></button>

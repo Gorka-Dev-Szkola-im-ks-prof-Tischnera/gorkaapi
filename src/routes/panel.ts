@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { asyncHandler, notFound, uuidParam } from '../lib/http.js';
 import { isAdmin, requireAdmin, requireStaff } from '../lib/roles.js';
 import { requireStudentPage } from '../lib/session.js';
-import { TICKET_MAX, cleanText } from '../lib/tickets.js';
+import { TICKET_MAX, authorEmail, cleanText } from '../lib/tickets.js';
 import { listAllApps } from '../services/apps.js';
 import {
   countTeacherRequests,
@@ -40,6 +40,7 @@ const TABS: Record<string, TicketStatus> = { nowe: 'OPEN', odpowiedziane: 'ANSWE
 const DONE: Record<string, { key: string; bad?: true }> = {
   wyslane: { key: 'panel.ok.sent' },
   'bez-maila': { key: 'panel.ok.notMailed', bad: true },
+  'bez-adresu': { key: 'panel.ok.noAddress' },
   zamkniete: { key: 'panel.ok.closed' },
   otwarte: { key: 'panel.ok.reopened' },
   usuniete: { key: 'panel.ok.deleted' },
@@ -146,7 +147,8 @@ export const panelRouter = (): Router => {
             return;
           }
           const { mailed } = await replyAsTeam(staff, ticket.id, body, { close: action === 'reply-close' });
-          res.redirect(303, `${here}?ok=${mailed ? 'wyslane' : 'bez-maila'}`);
+          const done = !authorEmail(ticket) ? 'bez-adresu' : mailed ? 'wyslane' : 'bez-maila';
+          res.redirect(303, `${here}?ok=${done}`);
           return;
         }
         case 'close':

@@ -3,14 +3,15 @@ import type { InteractionDetails, InteractionResult } from 'oidc-provider';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { errorText } from '../lib/error-text.js';
-import { asyncHandler, clientIp } from '../lib/http.js';
-import { registerHref } from '../lib/return-to.js';
+import { HttpError, asyncHandler, clientIp } from '../lib/http.js';
+import { librusHref, registerHref } from '../lib/return-to.js';
 import { helpHref } from '../lib/wizard.js';
 import { endSession } from '../lib/session.js';
 import { CONFIRM_RESULT } from '../oidc/policy.js';
 import { describeScopes } from '../oidc/scopes.js';
 import { forgetOidcSession, oidcProvider } from '../oidc/provider.js';
 import { authenticate } from '../services/auth.js';
+import { holdForSecondStep, owesSecondStep, renderSecondStep, takeSecondStep } from './second-step.js';
 
 const loginBody = z.object({
   identifier: z.string().trim().min(1, 'Username or email is required'),
@@ -26,6 +27,8 @@ const loginBody = z.object({
  *   - login_prompt (prompt=login): only if the password was typed after the
  *     app asked, which is what happens when a student registers or signs in
  *     on our own pages in the middle of the request.
+ *   - librus_expired: yes. The cookie would not have been loaded if the
+ *     account still had to go back to Librus (loadSession()).
  *
  * Anything else (an id_token_hint naming someone, a session older than a
  * password reset) goes to the password page. A cookie from before `auth` was
@@ -35,6 +38,7 @@ const cookieAnswersLogin = (details: InteractionDetails, authAt: number | undefi
   details.prompt.reasons.every((reason) => {
     switch (reason) {
       case 'no_session':
+      case 'librus_expired':
         return true;
       case 'max_age': {
         const maxAge = Number(details.params.max_age);
@@ -131,6 +135,7 @@ export const interactionRouter = (): Router => {
           // app gets its student. Without it registering ends on /account and
           // the app is left waiting for an answer that never comes.
           registerHref: registerHref(`/interaction/${details.uid}`),
+          librusHref: librusHref(`/interaction/${details.uid}`),
           // The wizard is the same detour, step by step.
           helpHref: helpHref({ returnTo: `/interaction/${details.uid}` }),
           // An app that knows this person has no account yet (its own sign-up
@@ -210,6 +215,7 @@ export const interactionRouter = (): Router => {
           returnTo: '',
           action: `/interaction/${details.uid}/login`,
           registerHref: registerHref(`/interaction/${details.uid}`),
+          librusHref: librusHref(`/interaction/${details.uid}`),
           helpHref: helpHref({ returnTo: `/interaction/${details.uid}` }),
           // A failed password means they chose to sign in: show that form.
           screen: 'login',
@@ -228,6 +234,10 @@ export const interactionRouter = (): Router => {
           ip: clientIp(req),
         });
         req.log.info({ studentId: student.id, uid: details.uid }, 'interaction login');
+        if (await holdForSecondStep(res, student)) {
+          res.redirect(303, `/interaction/${details.uid}/code`);
+          return;
+        }
         await finishFromForm(
           req,
           res,
@@ -239,6 +249,52 @@ export const interactionRouter = (): Router => {
       } catch (err) {
         await rerender(errorText(req.t, err));
       }
+    }),
+  );
+
+  /** The heading and the way out that the code page shares with the login page. */
+  const secondStepLocals = async (details: InteractionDetails): Promise<Record<string, unknown>> => {
+    const clientId = String(details.params.client_id ?? '');
+    const client = await prisma.oAuthClient.findUnique({ where: { clientId } });
+    return {
+      appName: client?.name ?? (clientId || null),
+      logoUrl: client?.logoUrl ?? null,
+      abortHref: `/interaction/${details.uid}/abort`,
+      backHref: `/interaction/${details.uid}`,
+    };
+  };
+
+  /** The second step of the form above, for a student who uses one. */
+  router.get(
+    '/interaction/:uid/code',
+    asyncHandler(async (req, res) => {
+      const details = await provider.interactionDetails(req, res);
+      const home = `/interaction/${details.uid}`;
+      if (details.prompt.name !== 'login' || !owesSecondStep(req)) return res.redirect(303, home);
+      renderSecondStep(req, res, `${home}/code`, await secondStepLocals(details));
+    }),
+  );
+
+  router.post(
+    '/interaction/:uid/code',
+    asyncHandler(async (req, res) => {
+      const details = await provider.interactionDetails(req, res);
+      const home = `/interaction/${details.uid}`;
+      let accountId: string;
+      try {
+        accountId = (await takeSecondStep(req, res)).id;
+      } catch (err) {
+        if (err instanceof HttpError && err.code === 'second_step_expired') return res.redirect(303, home);
+        renderSecondStep(req, res, `${home}/code`, await secondStepLocals(details), err);
+        return;
+      }
+      req.log.info({ studentId: accountId, uid: details.uid }, 'interaction login with a second step');
+      await finishFromForm(
+        req,
+        res,
+        { login: { accountId }, [CONFIRM_RESULT]: { by: 'password' } },
+        { mergeWithLastSubmission: false },
+      );
     }),
   );
 

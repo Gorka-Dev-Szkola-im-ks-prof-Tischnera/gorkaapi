@@ -2,11 +2,14 @@ import { Router, type Request, type RequestHandler, type Response } from 'expres
 import { env } from '../config.js';
 import { errorText } from '../lib/error-text.js';
 import { asyncHandler, formErrorStatus } from '../lib/http.js';
+import { librusHref } from '../lib/return-to.js';
 import { isStaff } from '../lib/roles.js';
+import { isClassVerified } from '../lib/school-proof.js';
 import { endSession, requireStudentPage } from '../lib/session.js';
 import { cleanLine } from '../lib/tickets.js';
 import { endOidcSession } from '../oidc/provider.js';
-import { TEACHER_NOTE_MAX, requestTeacher, teacherRequestOf } from '../services/teachers.js';
+import { secondStepOf } from '../services/second-step.js';
+import { TEACHER_NOTE_MAX, mayAskForTeacher, requestTeacher, teacherRequestOf } from '../services/teachers.js';
 
 /**
  * The front page, the signed-in account page and sign-out. The account page
@@ -34,10 +37,24 @@ export const accountRouter = (): Router => {
     '/account',
     requireStudentPage(),
     asyncHandler(async (req, res) => {
+      const student = req.student!;
+      const staff = isStaff(student);
+      const until = isClassVerified(student) ? student.classVerifiedUntil : null;
       res.render('account', {
-        student: req.student,
-        staff: isStaff(req.student),
-        teacherRequest: await teacherRequestOf(req.student!),
+        student,
+        staff,
+        mayAskTeacher: mayAskForTeacher(student),
+        secondStep: await secondStepOf(student.id),
+        teacherRequest: await teacherRequestOf(student),
+        // The last day it counts: the stored moment is the midnight after it.
+        classVerifiedUntil:
+          until &&
+          new Date(until.getTime() - 1).toLocaleDateString(req.lang === 'pl' ? 'pl-PL' : 'en-GB', {
+            dateStyle: 'long',
+            timeZone: 'Europe/Warsaw',
+          }),
+        // Teachers have no class to confirm.
+        librusHref: until || staff || student.graduatedAt ? null : librusHref(null, 'class'),
       });
     }),
   );
@@ -55,9 +72,8 @@ export const accountRouter = (): Router => {
     });
   };
 
-  // Nobody with a role already has anything to ask for here.
   const studentsOnly: RequestHandler = (req, res, next) => {
-    if (isStaff(req.student)) {
+    if (!mayAskForTeacher(req.student!)) {
       res.redirect(303, '/account');
       return;
     }

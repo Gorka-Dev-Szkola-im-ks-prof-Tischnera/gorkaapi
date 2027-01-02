@@ -1,0 +1,20 @@
+<%#
+  The way in through Librus, in Librus's blue with their logo, so a student
+  knows at once which login it asks for. Locals: href (from librusHref() in
+  src/lib/return-to.ts, null while that is turned off, and then nothing is
+  drawn), text, and or: false to leave out the "albo" line above it.
+
+  img/librus.svg is the mark from portal.librus.pl, not redrawn or recoloured.
+  It stays on this button: the page that asks for the password (librus.ejs)
+  is ours and must not pass for theirs.
+%>
+<% if (locals.href) { %>
+  <% if (locals.or !== false) { %><p class="win__or"><span><%= t('librus.or') %></span></p><% } %>
+  <a class="btn-librus" href="<%= href %>">
+    <span class="btn-librus__logo"><img src="/img/librus.svg" alt="" width="36" height="36" /></span>
+    <span class="btn-librus__text"><%= text %></span>
+    <svg class="btn-librus__arrow" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+      <path d="M4 12h15M13 5.5l6.5 6.5-6.5 6.5" />
+    </svg>
+  </a>
+<% } %>

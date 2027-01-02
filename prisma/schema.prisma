@@ -17,39 +17,68 @@ enum Role {
 
 /// A student (or teacher) account. `id` is the OIDC `sub` apps receive.
 model Student {
-  id                String    @id @default(uuid())
-  email             String    @unique
-  emailVerifiedAt   DateTime?
-  username          String    @unique
-  passwordHash      String
-  displayName       String
-  class             String?
+  id                 String    @id @default(uuid())
+  /// Null for an account made through Librus until its owner adds one on
+  /// /account/email. Every account has a verified email, a librusKey, or both.
+  email              String?   @unique
+  emailVerifiedAt    DateTime?
+  username           String    @unique
+  passwordHash       String
+  displayName        String
+  class              String?
+  /// HMAC of the Librus login under LIBRUS_KEY_SECRET: recognises the same
+  /// Librus account next year, and cannot be turned back into the login. The
+  /// login itself and the password are never stored.
+  librusKey          String?   @unique
+  /// When Librus last confirmed `class`, and until when that counts (the end
+  /// of the school year). Both null while the class is only self-declared.
+  classVerifiedAt    DateTime?
+  classVerifiedUntil DateTime?
   /// STUDENT for everyone who registers. TEACHER is given by an ADMIN who
   /// approves a TeacherRequest (src/services/teachers.ts); ADMIN is set by hand
   /// in the database. Both may open /panel: tickets, and a read-only list of
   /// every app. ADMIN may also edit or delete any app in the developer panel,
   /// first-party ones included (src/services/apps.ts).
-  role              Role      @default(STUDENT)
+  role               Role      @default(STUDENT)
   /// Set by hand when a student leaves; apps see it as `graduated: true`.
-  graduatedAt       DateTime?
+  graduatedAt        DateTime?
   /// Reserved for a future account recovery feature. Nothing reads or writes
   /// it yet.
-  recoveryEmail     String?
+  recoveryEmail      String?
   /// Every sign-in made before this moment is dead: our login cookie, the
   /// sessions oidc-provider keeps, and codes and refresh tokens. Set by a
   /// password reset. Checked when each of them is used, not only by deleting
   /// rows, so a request in flight during the reset cannot bring one back.
-  sessionsRevokedAt DateTime?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  sessionsRevokedAt  DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   ownedClients   OAuthClient[]
   resets         PasswordReset[]
   tickets        Ticket[]
   ticketMessages TicketMessage[]
   teacherRequest TeacherRequest?
+  secondStep     SecondStep?
 
   @@map("students")
+}
+
+/// The optional code from an authenticator app (src/services/second-step.ts).
+/// A row means the student turned it on. Its own table, so the secret is not
+/// loaded with the student on every request.
+model SecondStep {
+  studentId     String   @id
+  /// What the app counts the codes from, encrypted under SESSION_SECRET.
+  secret        String
+  /// The 30 second step of the last code that worked: no code works twice.
+  lastStep      Int
+  /// SHA-256 of every recovery code not used yet.
+  recoveryCodes String[]
+  createdAt     DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("second_steps")
 }
 
 /// Six digit sign-up codes, stored as argon2id hashes (src/services/registration.ts).

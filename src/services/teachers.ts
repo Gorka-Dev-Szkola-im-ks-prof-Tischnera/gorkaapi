@@ -24,9 +24,15 @@ export const TEACHER_NOTE_MAX = 200;
 export const teacherRequestOf = (student: Student): Promise<TeacherRequest | null> =>
   prisma.teacherRequest.findUnique({ where: { studentId: student.id } });
 
-/** Asks, or asks again. Somebody who already has a role has nothing to ask. */
+/**
+ * Somebody who already has a role has nothing to ask. Nor does an account tied
+ * to Librus, where only a student account gets in (src/services/librus.ts).
+ */
+export const mayAskForTeacher = (student: Student): boolean => student.role === 'STUDENT' && !student.librusKey;
+
+/** Asks, or asks again. */
 export const requestTeacher = async (student: Student, note: string, lang: Lang): Promise<void> => {
-  if (student.role !== 'STUDENT') return;
+  if (!mayAskForTeacher(student)) return;
 
   const limit = await consumeRateLimit('teacher:request', [student.id], TEACHER_REQUEST_RULES);
   if (!limit.allowed) {
@@ -98,7 +104,7 @@ export const decideTeacherRequest = async (admin: Student, id: string, approve: 
     }
     return true;
   });
-  if (!decided || !approve) return decided;
+  if (!decided || !approve || !request.student.email) return decided;
 
   try {
     const lang = isLang(request.lang) ? request.lang : DEFAULT_LANG;

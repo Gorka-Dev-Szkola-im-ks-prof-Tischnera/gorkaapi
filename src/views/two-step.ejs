@@ -1,0 +1,67 @@
+<%# /account/weryfikacja: turns the code from an authenticator app on and off. %>
+<%# Three states: `codes` are the recovery codes, shown this once; `on` has    %>
+<%# the settings; otherwise `setup` is a fresh secret to scan.                 %>
+<%- include('partials/head', { title: t('twoStep.title'), shell: 'window' }) %>
+
+<%- include('partials/win-open', { tone: 'purple', sticker: codes ? 'check' : 'key' }) %>
+<% if (codes) { %>
+  <%- include('partials/heading', { text: t('twoStep.codes.heading') }) %>
+  <p class="win__lede"><%= t('twoStep.codes.body') %></p>
+  <ul class="recovery">
+    <% codes.forEach((code) => { %><li><%= code %></li><% }) %>
+  </ul>
+  <p class="win__note"><%= t('twoStep.codes.once') %></p>
+  <a class="btn" href="/account"><%= t('twoStep.codes.done') %></a>
+  <%- include('partials/win-close') %>
+
+<% } else if (on) { %>
+  <%- include('partials/heading', { text: t('twoStep.heading.on') }) %>
+  <p class="win__lede"><%= t('twoStep.body.on') %></p>
+  <p><strong><%= t('twoStep.left', { count: on.recoveryCodesLeft }) %></strong></p>
+
+  <form method="post" action="/account/weryfikacja">
+    <div class="field">
+      <label for="code"><%= t('twoStep.anyCode') %></label>
+      <input id="code" name="code" type="text" autocomplete="one-time-code" autocapitalize="characters"
+             autocorrect="off" spellcheck="false" required maxlength="20"
+             <%- error ? 'aria-invalid="true" aria-describedby="code-error"' : '' %> />
+      <% if (error) { %><p class="win__error" id="code-error" role="alert"><%= error %></p><% } %>
+    </div>
+    <%- include('partials/password-again', { error: passwordError }) %>
+    <button class="btn-secondary" type="submit" name="action" value="codes"><%= t('twoStep.newCodes') %></button>
+    <button class="btn-secondary btn-secondary--danger" type="submit" name="action" value="off"><%= t('twoStep.off') %></button>
+  </form>
+  <%- include('partials/win-close', { leftHref: '/account', leftText: t('common.back') }) %>
+
+<% } else { %>
+  <%- include('partials/heading', { text: t('twoStep.heading.off') }) %>
+  <p class="win__lede"><%= t('twoStep.body.off') %></p>
+
+  <ol class="win__todo">
+    <li><%= t('twoStep.install') %></li>
+    <li>
+      <p><%= t('twoStep.scan') %></p>
+      <div class="qr" role="img" aria-label="<%= t('twoStep.qrAlt') %>"><%- setup.qr %></div>
+      <a class="win__link" href="<%= setup.uri %>"><%= t('twoStep.open') %></a>
+      <details class="disclosure">
+        <summary><%= t('twoStep.typeKey') %></summary>
+        <div class="disclosure__body">
+          <p class="hint"><%= t('twoStep.keyHint') %></p>
+          <code class="secret__value"><%= setup.secret.match(/.{1,4}/g).join(' ') %></code>
+        </div>
+      </details>
+    </li>
+    <li>
+      <form method="post" action="/account/weryfikacja" id="turn-on">
+        <input type="hidden" name="action" value="on" />
+        <input type="hidden" name="setup" value="<%= setup.token %>" />
+        <div><%- include('partials/code-field', { label: t('twoStep.code'), error: error }) %></div>
+        <%- include('partials/password-again', { error: passwordError }) %>
+      </form>
+    </li>
+  </ol>
+  <button class="btn" type="submit" form="turn-on"><%= t('twoStep.on') %></button>
+  <%- include('partials/win-close', { leftHref: '/account', leftText: t('common.back') }) %>
+<% } %>
+
+<%- include('partials/foot') %>

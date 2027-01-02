@@ -6,6 +6,7 @@ import { asyncHandler, clientIp, formErrorStatus, notFound, uuidParam } from '..
 import {
   TICKET_CATEGORIES,
   TICKET_MAX,
+  authorEmail,
   cleanLine,
   cleanText,
   isTicketCategory,
@@ -196,6 +197,7 @@ export const ticketsRouter = (): Router => {
       guestLink: ticket.studentId ? null : `${String(res.locals.origin)}${path}`,
       maxBody: TICKET_MAX.body,
       done: failed ? null : doneKey(req.query.ok),
+      email: authorEmail(ticket),
       error: failed?.error ?? null,
       body: failed?.body ?? '',
     });

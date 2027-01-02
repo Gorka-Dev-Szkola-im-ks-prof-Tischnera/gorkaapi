@@ -24,7 +24,7 @@
         <label for="body"><%= t('panel.reply') %></label>
         <% if (error) { %><p class="alert ticket__note ticket__error" role="alert" id="ticket-error"><%= error %></p><% } %>
         <textarea id="body" name="body" rows="6" maxlength="<%= maxBody %>" required aria-describedby="body-hint<%= error ? ' ticket-error' : '' %>"<% if (error) { %> aria-invalid="true"<% } %>><%= body %></textarea>
-        <p class="field__hint" id="body-hint"><%= t('panel.replyHint') %></p>
+        <p class="field__hint" id="body-hint"><%= t(ticket.student && !ticket.student.email ? 'panel.replyHintNoAddress' : 'panel.replyHint') %></p>
       </div>
       <div class="btn-row panel__send">
         <button class="btn" type="submit" name="action" value="reply"><%= t('panel.send') %></button>
@@ -42,7 +42,7 @@
           <li><span class="k"><%= t('account.username') %></span><span class="v"><%= ticket.student.username %></span></li>
           <li><span class="k"><%= t('account.class') %></span><span class="v"><%= ticket.student.class || t('account.notSet') %></span></li>
           <li><span class="k"><%= t('account.role') %></span><span class="v"><%= t('role.' + ticket.student.role) %></span></li>
-          <li><span class="k"><%= t('account.email') %></span><span class="v"><%= ticket.student.email %></span></li>
+          <li><span class="k"><%= t('account.email') %></span><span class="v"><%= ticket.student.email || t('account.notSet') %></span></li>
         <% } else { %>
           <li><span class="k"><%= t('panel.name') %></span><span class="v"><%= ticket.guestName %></span></li>
           <li><span class="k"><%= t('account.email') %></span><span class="v"><%= ticket.guestEmail %></span></li>

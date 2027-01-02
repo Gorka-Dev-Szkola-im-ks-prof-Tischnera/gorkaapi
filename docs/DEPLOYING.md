@@ -60,3 +60,6 @@ Losing both invalidates every id token ever issued.
    school's domains, `MAIL_TRANSPORT=resend` and `RESEND_API_KEY`, and
    `MAIL_FROM` to an address on a domain verified in Resend.
 6. Leave `PORT` alone: Railway injects it.
+7. Optional: set `LIBRUS_SCHOOL_NAME` and `LIBRUS_KEY_SECRET` to turn on
+   "Zaloguj się przez Librusa". Read
+   [Before turning it on](FEATURES.md#before-turning-it-on) first.

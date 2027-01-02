@@ -75,6 +75,14 @@ const schema = z.object({
     .url()
     .default('https://gorkaguesser.pl')
     .transform((value) => value.replace(/\/+$/, '')),
+  // "Zaloguj się przez Librusa" (src/services/librus.ts). Off until both are
+  // set: the school's name as Librus spells it, and the key its logins are
+  // hashed with. Changing the key orphans every account made through Librus.
+  LIBRUS_SCHOOL_NAME: z.string().trim().optional().default(''),
+  LIBRUS_KEY_SECRET: z
+    .union([z.literal(''), z.string().min(32, 'LIBRUS_KEY_SECRET must be at least 32 characters')])
+    .optional()
+    .default(''),
   // Origins allowed by CORS on top of those of registered redirect URIs.
   EXTRA_CORS_ORIGINS: z
     .string()
@@ -83,12 +91,17 @@ const schema = z.object({
     .transform((value) => csv(value)),
 });
 
-export type Env = Omit<z.infer<typeof schema>, 'COOKIE_SECURE' | 'MAIL_TRANSPORT'> & {
+export type Env = Omit<
+  z.infer<typeof schema>,
+  'COOKIE_SECURE' | 'MAIL_TRANSPORT' | 'LIBRUS_SCHOOL_NAME' | 'LIBRUS_KEY_SECRET'
+> & {
   isProduction: boolean;
   isTest: boolean;
   cookieSecure: boolean;
   mailTransport: 'console' | 'resend';
   trustProxy: boolean | number | string;
+  /** Null when signing in through Librus is turned off. */
+  librus: { schoolName: string; keySecret: string } | null;
 };
 
 /** `trust proxy` takes a boolean, a hop count, or an IP/subnet string. */
@@ -117,7 +130,13 @@ export const loadEnv = (source: NodeJS.ProcessEnv = process.env): Env => {
     throw new Error('Invalid environment configuration:\n  RESEND_API_KEY: required when MAIL_TRANSPORT=resend');
   }
 
-  const { COOKIE_SECURE, MAIL_TRANSPORT: _ignored, ...rest } = value;
+  const { COOKIE_SECURE, MAIL_TRANSPORT: _ignored, LIBRUS_SCHOOL_NAME, LIBRUS_KEY_SECRET, ...rest } = value;
+
+  if (Boolean(LIBRUS_SCHOOL_NAME) !== Boolean(LIBRUS_KEY_SECRET)) {
+    throw new Error(
+      'Invalid environment configuration:\n  LIBRUS_SCHOOL_NAME, LIBRUS_KEY_SECRET: set both, or neither',
+    );
+  }
 
   return {
     ...rest,
@@ -126,6 +145,7 @@ export const loadEnv = (source: NodeJS.ProcessEnv = process.env): Env => {
     cookieSecure: typeof COOKIE_SECURE === 'boolean' ? COOKIE_SECURE : isProduction,
     mailTransport,
     trustProxy: parseTrustProxy(value.TRUST_PROXY),
+    librus: LIBRUS_SCHOOL_NAME ? { schoolName: LIBRUS_SCHOOL_NAME, keySecret: LIBRUS_KEY_SECRET } : null,
   };
 };
 

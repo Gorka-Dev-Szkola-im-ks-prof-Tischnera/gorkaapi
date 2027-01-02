@@ -14,7 +14,7 @@ import {
   type Rule,
 } from '../lib/ratelimit.js';
 import { assertAdmin, assertStaff } from '../lib/roles.js';
-import { ticketPath, type TicketCategory } from '../lib/tickets.js';
+import { authorEmail, ticketPath, type TicketCategory } from '../lib/tickets.js';
 import { logger } from '../logger.js';
 import { notifyAdmins } from './notify.js';
 
@@ -220,7 +220,7 @@ export const replyAsTeam = async (
     if (retry.count === 0) return { mailed: true };
   }
 
-  const to = ticket.student?.email ?? ticket.guestEmail;
+  const to = authorEmail(ticket);
   if (!to) return { mailed: false };
   try {
     await mailer().send({

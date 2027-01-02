@@ -5,6 +5,7 @@
   "email": "przykladowy.jan@lo2rabka.nowotarski.edu.pl",
   "email_verified": true,
   "class": "2c",
+  "class_verified": true,
   "role": "STUDENT",
   "graduated": false
 }

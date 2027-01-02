@@ -21,6 +21,7 @@
   <p class="win__lede"><%= t('login.register.body', { app: appName || 'GorkaAPI' }) %></p>
 
   <a class="btn" href="<%= registerHref %>"><%= t('login.register.start') %></a>
+  <%- include('partials/librus-button', { href: librusHref, text: t('librus.button.register'), or: false }) %>
   <a class="btn-secondary" href="<%= helpHref %>"><%= t('login.register.guide') %></a>
 
   <details class="disclosure">
@@ -33,6 +34,7 @@
   <%- include('partials/win-tabs', { current: 'login', href: registerHref }) %>
   <%- include('partials/heading', { text: t('login.heading') }) %>
   <%- include('partials/login-form') %>
+  <%- include('partials/librus-button', { href: librusHref, text: t('librus.button.login') }) %>
 <% } %>
 <%- include('partials/win-close') %>
 

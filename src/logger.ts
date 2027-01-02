@@ -8,6 +8,8 @@ import { env } from './config.js';
 const REDACTED = [
   'code',
   'password',
+  'librusLogin',
+  'librusPassword',
   'passwordHash',
   'client_secret',
   'clientSecret',
@@ -20,6 +22,8 @@ const REDACTED = [
   'cookie',
   '*.code',
   '*.password',
+  '*.librusLogin',
+  '*.librusPassword',
   '*.client_secret',
   'req.headers.authorization',
   'req.headers.cookie',

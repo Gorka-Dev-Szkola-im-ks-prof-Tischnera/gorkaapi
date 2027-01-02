@@ -27,10 +27,10 @@
 
 ## What it is
 
-A student verifies once with a code sent to their school address. After that,
-any app another student builds can show a "Zaloguj przez GorkaAPI" button and
-get back who they are: name, class and a verified school email, never the
-password.
+A student verifies once, with a code sent to their school address or by signing
+in to Librus. After that, any app another student builds can show a "Zaloguj
+przez GorkaAPI" button and get back who they are: name, class and a verified
+school email, never the password.
 
 1. The student presses the sign-in button in an app such as **Plan lekcji**.
 2. GorkaAPI shows its own login page, or **Załóż konto** for a first visit
@@ -69,10 +69,16 @@ Screenshots were taken on a local instance with a made-up student
 - Authorization code flow with PKCE (`S256`) required for every client, run by
   [node-oidc-provider](https://github.com/panva/node-oidc-provider).
 - Scopes `openid`, `profile`, `email`, `class` and `offline_access`; the `class`
-  scope adds `class`, `role` and `graduated` claims.
+  scope adds `class`, `class_verified`, `role` and `graduated` claims.
 - Access and id tokens last 1 hour, refresh tokens 30 days and rotate on use.
 - Sign-up only for addresses on `ALLOWED_EMAIL_DOMAINS`. With one domain the
   form asks for `nazwisko.imie` and adds the domain itself.
+- Optional sign-in through Librus: it confirms the class once a school year, and
+  the Librus login and password are never stored
+  ([how it works](docs/FEATURES.md#signing-in-through-librus)). An account can
+  have both a school address and Librus.
+- Optional two-step verification with codes from an authenticator app, asked for
+  on every way in ([how it works](docs/FEATURES.md#two-step-verification)).
 - A step-by-step sign-up help wizard at `/pomoc` that suggests the school
   address from a name, and `screen=register` on `/authorize` for apps whose
   own button says "Create account".
@@ -220,7 +226,7 @@ committed.
 | `PORT`                  | no                  | `3000`               | HTTP listen port. Railway injects this. |
 | `DATABASE_URL`          | yes                 | -                    | Postgres connection string for Prisma. |
 | `ISSUER_URL`            | yes                 | -                    | Public base URL, no trailing slash. Becomes the OIDC `issuer` and the base of every discovery URL, so it must match the origin clients actually reach. |
-| `SESSION_SECRET`        | yes                 | -                    | 32+ characters. Signs the login session cookie and seeds the oidc-provider cookie keys. |
+| `SESSION_SECRET`        | yes                 | -                    | 32+ characters. Signs the login session cookie, seeds the oidc-provider cookie keys and encrypts the secrets of two-step verification. Changing it signs everyone out and stops codes from authenticator apps working. |
 | `ALLOWED_EMAIL_DOMAINS` | yes                 | -                    | Comma separated domains allowed to register, matched by exact equality on the part after `@`. One domain also switches the forms to asking for the local part only, see [docs/FEATURES.md](docs/FEATURES.md#one-domain-half-a-field). |
 | `JWKS`                  | in production       | empty                | RS256 signing keys as a one-line JSON array. Produced by `npm run jwks:generate -- --stdout`. |
 | `JWKS_PATH`             | no                  | `./jwks.json`        | File the keys are read from when `JWKS` is empty. Development only. |
@@ -233,6 +239,8 @@ committed.
 | `SCHOOL_WEBMAIL_URL`    | no                  | `https://outlook.office.com/` | Where students read their school mail. Shown on the "enter your code" page so they look in the right inbox. |
 | `EXTRA_CORS_ORIGINS`    | no                  | empty                | Extra allowed CORS origins on top of registered client redirect URI origins. |
 | `GORKAGUESSER_URL`      | no                  | `https://gorkaguesser.pl` | Górka Guesser's base URL (a trailing slash is dropped). The finish page of the `/pomoc` sign-up wizard links back to `<this>/login`. |
+| `LIBRUS_SCHOOL_NAME`    | no                  | empty                | Turns on "Zaloguj się przez Librusa": the school's name as Librus spells it (case, accents and punctuation are ignored). Students of any other school are refused. Set together with `LIBRUS_KEY_SECRET`. |
+| `LIBRUS_KEY_SECRET`     | with the one above  | empty                | 32+ characters. Key of the hash an account keeps instead of the Librus login. Never change it: accounts made through Librus would no longer be recognised. |
 
 
 ## Project structure

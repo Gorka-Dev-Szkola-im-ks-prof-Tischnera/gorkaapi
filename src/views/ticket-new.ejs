@@ -70,7 +70,7 @@
     </form>
 
     <% if (student) { %>
-      <p class="hint"><%= t('ticket.form.as', { name: student.displayName, email: student.email }) %> <a href="/zgloszenia"><%= t('ticket.mine') %></a></p>
+      <p class="hint"><%= t(student.email ? 'ticket.form.as' : 'ticket.form.asNoAddress', { name: student.displayName, email: student.email || '' }) %> <a href="/zgloszenia"><%= t('ticket.mine') %></a></p>
     <% } else { %>
       <p class="hint"><%= t('ticket.form.signIn') %> <a href="/login?returnTo=%2Fzgloszenia%2Fnowe"><%= t('ticket.form.signInLink') %></a><%= t('ticket.form.signInWhy') %></p>
     <% } %>

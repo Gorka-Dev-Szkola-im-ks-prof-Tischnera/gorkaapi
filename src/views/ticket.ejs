@@ -13,7 +13,7 @@
   </div>
   <div class="card__body">
     <% if (done) { %>
-      <p class="alert alert--ok ticket__note" role="status"><%= t(done, { email: ticket.student ? ticket.student.email : ticket.guestEmail }) %></p>
+      <p class="alert alert--ok ticket__note" role="status"><%= t(done === 'ticket.ok.new' && !email ? 'ticket.ok.newNoAddress' : done, { email: email || '' }) %></p>
     <% } %>
 
     <h1 class="ticket__title"><%= ticket.subject %></h1>

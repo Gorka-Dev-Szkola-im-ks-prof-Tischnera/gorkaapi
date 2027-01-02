@@ -40,7 +40,9 @@ const send = async (kind: 'tickets' | 'teachers'): Promise<void> => {
 
     const url = `${env().ISSUER_URL}${kind === 'tickets' ? '/panel' : '/panel/nauczyciele'}`;
     const mail = staffNoticeEmail(kind, { waiting, url });
-    const results = await Promise.allSettled(admins.map(({ email }) => mailer().send({ to: email, ...mail })));
+    const results = await Promise.allSettled(
+      admins.flatMap(({ email }) => (email ? [mailer().send({ to: email, ...mail })] : [])),
+    );
     const failed = results.filter((result) => result.status === 'rejected');
     if (failed.length) logger.error({ err: failed[0]?.reason, failed: failed.length }, 'could not mail an admin');
   } catch (err) {

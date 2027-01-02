@@ -1,0 +1,41 @@
+<%# The one page that takes a Librus login and password (src/routes/librus.ts). %>
+<%# What happens to them is said above the fields, before anyone types, and    %>
+<%# every line of it has to stay true: src/lib/librus.ts keeps nothing.        %>
+<%- include('partials/head', { title: t('librus.title.' + purpose), shell: 'window' }) %>
+
+<%- include('partials/win-open', { tone: 'librus', sticker: 'key' }) %>
+<%- include('partials/heading', { text: t('librus.heading.' + purpose) }) %>
+<p class="win__lede"><%= t('librus.lede.' + purpose) %></p>
+
+<ul class="win__data">
+  <li><strong><%= t('librus.promise.forget') %></strong><span><%= t('librus.promise.forgetMore') %></span></li>
+  <li><strong><%= t('librus.promise.read') %></strong><span><%= t('librus.promise.readMore') %></span></li>
+  <li><strong><%= t('librus.promise.yearly') %></strong><span><%= t('librus.promise.yearlyMore') %></span></li>
+</ul>
+
+<form method="post" action="<%= action %>" autocomplete="off">
+  <div class="field">
+    <label for="librusLogin"><%= t('librus.login') %></label>
+    <input id="librusLogin" name="librusLogin" type="text" autocomplete="off" autocapitalize="none"
+           autocorrect="off" spellcheck="false" required maxlength="60" aria-describedby="librusLogin-hint"
+           value="<%= login %>" />
+    <p class="field__hint" id="librusLogin-hint"><%= t('librus.loginHint') %></p>
+  </div>
+
+  <div class="field">
+    <label for="librusPassword"><%= t('librus.password') %></label>
+    <input id="librusPassword" name="librusPassword" type="password" autocomplete="off" required maxlength="200"
+           <%- error ? 'aria-invalid="true" aria-describedby="librus-error"' : '' %> />
+    <% if (error) { %><p class="win__error" id="librus-error" role="alert"><%= error %></p><% } %>
+  </div>
+
+  <button class="btn" type="submit"><%= t('librus.submit') %></button>
+</form>
+
+<p class="hint"><%= t('librus.independent') %></p>
+<% if (purpose === 'signin') { %>
+  <a class="win__link" href="<%= emailHref %>"><%= t('librus.useEmail') %></a>
+<% } %>
+<%- include('partials/win-close', { leftHref: backHref, leftText: t('common.back') }) %>
+
+<%- include('partials/foot') %>

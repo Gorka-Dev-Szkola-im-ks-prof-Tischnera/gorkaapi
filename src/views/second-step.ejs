@@ -1,0 +1,29 @@
+<%# The code from an authenticator app, asked for after the password, after    %>
+<%# Librus and after a reset (src/routes/second-step.ts). With `recovery` the  %>
+<%# same page takes one of the recovery codes, for someone without the phone.  %>
+<%- include('partials/head', { title: t('step.title'), shell: 'window' }) %>
+
+<%- include('partials/win-open', { tone: 'magenta', sticker: 'key' }) %>
+<%- include('partials/heading', { text: t(recovery ? 'step.recovery.heading' : 'step.heading') }) %>
+<p class="win__lede"><%= t(recovery ? 'step.recovery.body' : 'step.body') %></p>
+
+<form method="post" action="<%= action %>">
+  <% if (recovery) { %>
+    <div class="field">
+      <label for="code"><%= t('step.recovery.label') %></label>
+      <input id="code" name="code" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off"
+             spellcheck="false" required maxlength="20" placeholder="ABCDE-FGHJK"
+             <%- error ? 'aria-invalid="true" aria-describedby="code-error"' : '' %> />
+      <% if (error) { %><p class="win__error" id="code-error" role="alert"><%= error %></p><% } %>
+    </div>
+  <% } else { %>
+    <div><%- include('partials/code-field', { label: t('step.label'), error: error }) %></div>
+  <% } %>
+  <button class="btn" type="submit"><%= t('login.submit') %></button>
+</form>
+
+<% if (recovery) { %><p class="hint"><%= t('step.recovery.lost') %></p><% } %>
+<a class="win__link" href="<%= switchHref %>"><%= t(recovery ? 'step.useApp' : 'step.useRecovery') %></a>
+<%- include('partials/win-close', { leftHref: backHref, leftText: t('common.back') }) %>
+
+<%- include('partials/foot') %>

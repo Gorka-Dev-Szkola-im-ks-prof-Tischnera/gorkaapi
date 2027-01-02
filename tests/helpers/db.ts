@@ -10,6 +10,7 @@ export const resetDatabase = async (): Promise<void> => {
     prisma.oAuthClient.deleteMany(),
     prisma.ticket.deleteMany(),
     prisma.teacherRequest.deleteMany(),
+    prisma.secondStep.deleteMany(),
     prisma.student.deleteMany(),
   ]);
 };

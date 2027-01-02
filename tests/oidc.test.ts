@@ -291,6 +291,7 @@ describe('the full authorization code flow', () => {
       email: 'jan.kowalski@school.pl',
       email_verified: true,
       class: '3b',
+      class_verified: false,
       role: 'STUDENT',
       graduated: false,
     });
@@ -479,6 +480,7 @@ describe('first-party clients', () => {
       email: 'jan.kowalski@school.pl',
       email_verified: true,
       class: '3b',
+      class_verified: false,
       role: 'STUDENT',
       graduated: false,
     });

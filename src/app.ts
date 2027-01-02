@@ -23,9 +23,12 @@ import { healthRouter } from './routes/health.js';
 import { helpRouter } from './routes/help.js';
 import { interactionRouter } from './routes/interaction.js';
 import { legalRouter } from './routes/legal.js';
+import { librusRouter } from './routes/librus.js';
 import { panelRouter } from './routes/panel.js';
 import { proposalsRouter } from './routes/proposals.js';
 import { registerRouter } from './routes/register.js';
+import { schoolEmailRouter } from './routes/school-email.js';
+import { secondStepRouter } from './routes/second-step.js';
 import { ticketsRouter } from './routes/tickets.js';
 
 const here = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
@@ -177,7 +180,10 @@ export const createApp = async (): Promise<Express> => {
   app.use(registerRouter());
   app.use(helpRouter());
   app.use(authRouter());
+  app.use(secondStepRouter());
+  app.use(librusRouter());
   app.use(accountRouter());
+  app.use(schoolEmailRouter());
   app.use(devRouter());
   app.use(ticketsRouter());
   app.use(panelRouter());

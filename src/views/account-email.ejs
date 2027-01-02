@@ -1,0 +1,21 @@
+<%# /account/email: a school address for an account made through Librus. %>
+<%- include('partials/head', { title: t('addEmail.title'), shell: 'window' }) %>
+
+<%- include('partials/win-open', { tone: 'cyan', kicker: t('win.account'), sticker: 'star' }) %>
+<%- include('partials/heading', { text: t('addEmail.heading') }) %>
+<p class="win__lede"><%= t('addEmail.body') %></p>
+
+<form method="post" action="/account/email">
+  <%- include('partials/email-field', {
+    id: 'email',
+    name: 'email',
+    label: t('register.email.label'),
+    value: email,
+    domain: emailDomain,
+  }) %>
+  <% if (error) { %><p class="win__error" role="alert"><%= error %></p><% } %>
+  <button class="btn" type="submit"><%= t('register.email.submit') %></button>
+</form>
+<%- include('partials/win-close', { leftHref: '/account', leftText: t('common.back') }) %>
+
+<%- include('partials/foot') %>

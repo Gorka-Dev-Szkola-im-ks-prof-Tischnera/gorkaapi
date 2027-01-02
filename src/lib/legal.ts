@@ -76,7 +76,7 @@ const pl: Record<LegalSlug, LegalDoc> = {
     slug: 'terms',
     title: 'Regulamin',
     kicker: 'zasady korzystania',
-    updated: 'wrzesień 2026',
+    updated: 'styczeń 2027',
     intro: 'Po co jest GorkaAPI, kto może mieć konto i czego nie wolno.',
     sections: [
       {
@@ -96,10 +96,11 @@ const pl: Record<LegalSlug, LegalDoc> = {
         title: 'Kto może założyć konto',
         blocks: [
           ul(
-            'Konto może założyć osoba posiadająca aktywny szkolny adres e-mail w dozwolonej domenie.',
+            'Konto może założyć osoba posiadająca aktywny szkolny adres e-mail w dozwolonej domenie albo konto ucznia tej szkoły w Librusie.',
             'Rejestracja z adresu prywatnego jest niemożliwa i nie ma od tego wyjątków.',
             'Absolwenci zachowują konto po ukończeniu szkoły, z oznaczeniem roli.',
             'Jedna osoba może mieć jedno konto.',
+            'Konto założone przez Librusa działa do końca sierpnia danego roku szkolnego. Potem trzeba potwierdzić klasę jeszcze raz, tym samym sposobem. Nie dotyczy to konta, do którego dodasz szkolny adres e-mail.',
           ),
         ],
       },
@@ -126,8 +127,8 @@ const pl: Record<LegalSlug, LegalDoc> = {
           ul(
             'openid: anonimowy numer Twojego konta, po którym aplikacja rozpoznaje, że to znowu Ty.',
             'profile: nazwa użytkownika i wyświetlana nazwa.',
-            'email: szkolny adres e-mail i informacja, czy jest zweryfikowany.',
-            'class: klasa, rola w szkole i informacja, czy jesteś absolwentem.',
+            'email: szkolny adres e-mail i informacja, czy jest zweryfikowany (konto założone przez Librusa nie ma go, dopóki go nie dodasz).',
+            'class: klasa, informacja, czy potwierdził ją Librus, rola w szkole i to, czy jesteś absolwentem.',
             'offline_access: możliwość pozostania zalogowanym bez pytania Cię za każdym razem.',
           ),
           p(
@@ -230,7 +231,10 @@ const pl: Record<LegalSlug, LegalDoc> = {
             'Klasa, rola w szkole i data ukończenia szkoły, jeśli została podana.',
             'Hasło, wyłącznie w postaci skrótu argon2id. Nie przechowujemy go w postaci jawnej i nie da się go odczytać.',
             'Opcjonalny zapasowy adres e-mail do odzyskiwania konta.',
+            'Jeśli korzystasz z Librusa: klasę, datę jej potwierdzenia, datę, do której jest ważne, i nieodwracalny kod (HMAC) Twojego loginu, po którym rozpoznajemy to samo konto za rok. Z Librusa odczytujemy tylko imię i nazwisko, login, klasę i nazwę szkoły. Nie otwieramy ocen, frekwencji ani wiadomości.',
+            'Loginu i hasła do Librusa nie zbieramy. Przechodzą przez nasz serwer jeden raz, prosto do Librusa, i znikają, gdy tylko odpowie. Nie trafiają do bazy ani do logów.',
             'Kody weryfikacyjne i tokeny resetu hasła, także wyłącznie w postaci skrótów, wraz z liczbą prób.',
+            'Jeśli włączysz weryfikację dwuetapową: zaszyfrowany klucz, z którego aplikacja w telefonie liczy kody, i skróty niewykorzystanych kodów zapasowych. Usuwamy je, gdy ją wyłączysz. Numeru telefonu nie zbieramy.',
             'Sesje logowania oraz zgody wydane aplikacjom (który uczeń, jakiej aplikacji, na jakie zakresy).',
             'Aplikacje zarejestrowane przez Ciebie jako autora: nazwa, logo, adresy powrotu i skrót sekretu.',
             'Zgłoszenia, które do nas wysyłasz: temat, treść i cała rozmowa. Jeśli piszesz bez konta, także imię i adres e-mail do odpowiedzi.',
@@ -279,6 +283,9 @@ const pl: Record<LegalSlug, LegalDoc> = {
             'Poza tym dane trafiają wyłącznie do dostawców niezbędnych do działania serwisu: hostingu aplikacji i bazy danych oraz usługi wysyłki poczty, która dostarcza kody weryfikacyjne, linki resetu hasła i odpowiedzi na zgłoszenia. Nie korzystamy z narzędzi analitycznych, sieci reklamowych ani skryptów śledzących.',
           ),
           p(
+            'Gdy sam wybierzesz logowanie przez Librusa, Twój login i hasło do Librusa wysyłamy do Librus Synergia, żeby sprawdzić, kim jesteś. Librus widzi wtedy zwykłe logowanie na Twoje konto. GorkaAPI nie jest związane z firmą Librus.',
+          ),
+          p(
             'Zgłoszenia (/zgloszenia) czytają administratorzy GorkaAPI i nauczyciele z tej szkoły, których rolę potwierdził administrator. Widzą treść rozmowy oraz Twoją nazwę, klasę, rolę i adres e-mail, a gdy piszesz bez konta: podane imię i adres. Nauczyciele widzą też listę aplikacji podłączonych do GorkaAPI i ich autorów.',
           ),
         ],
@@ -289,6 +296,8 @@ const pl: Record<LegalSlug, LegalDoc> = {
         blocks: [
           ul(
             'Dane konta: przez cały czas istnienia konta.',
+            'Login i hasło do Librusa: kilka sekund, tylko w pamięci serwera, do chwili gdy Librus odpowie.',
+            'Potwierdzenie klasy z Librusa: ważne do końca sierpnia danego roku szkolnego.',
             'Sesja logowania: 12 godzin, odnawiana w trakcie korzystania.',
             'Kody weryfikacyjne: 10 minut. Linki resetu hasła: 30 minut.',
             'Tokeny odświeżania i zgody dla aplikacji: do 30 dni od ostatniego użycia albo do cofnięcia zgody.',
@@ -319,6 +328,7 @@ const pl: Record<LegalSlug, LegalDoc> = {
         blocks: [
           ul(
             'Hasła są hashowane algorytmem argon2id. Nigdy nie są zapisywane w postaci jawnej.',
+            'Loginu i hasła do Librusa nie zapisujemy nigdzie, nawet w postaci skrótu hasła. Z kodu, który zostaje, nie da się odczytać loginu bez klucza trzymanego poza bazą.',
             'Cała komunikacja idzie po HTTPS.',
             'Ciasteczka sesji są httpOnly i SameSite=Lax, a w produkcji dodatkowo Secure.',
             'Strony serwisu nie wykonują żadnego JavaScriptu: polityka bezpieczeństwa treści blokuje skrypty w całości.',
@@ -334,7 +344,7 @@ const pl: Record<LegalSlug, LegalDoc> = {
     slug: 'cookies',
     title: 'Polityka cookies',
     kicker: 'ciasteczka',
-    updated: 'grudzień 2026',
+    updated: 'styczeń 2027',
     intro: 'Krótka lista, bo używamy tylko tego, co jest niezbędne.',
     sections: [
       {
@@ -373,9 +383,15 @@ const pl: Record<LegalSlug, LegalDoc> = {
               life: 'do 30 minut, kasowane po zakończeniu logowania',
             },
             {
+              name: 'gorka_step',
+              purpose:
+                'Tylko przy weryfikacji dwuetapowej: pamięta, że hasło się zgadzało, i czeka na kod z aplikacji. Samo nikogo nie loguje.',
+              life: 'do 10 minut, kasowane po wpisaniu kodu',
+            },
+            {
               name: 'gorka_reg, gorka_reg_return, gorka_reg_name',
               purpose:
-                'Prowadzą przez zakładanie konta: pierwsze pamięta, że kod z maila się zgadzał, drugie: do której aplikacji wrócić, gdy konto już istnieje, a trzecie: imię i nazwisko wpisane w pomocy krok po kroku, żeby wypełnić nimi pole „Wyświetlana nazwa”.',
+                'Prowadzą przez zakładanie konta: pierwsze pamięta, że kod z maila się zgadzał albo co potwierdził Librus (imię i nazwisko, klasa i nieodwracalny kod, nigdy login ani hasło), drugie: do której aplikacji wrócić, gdy konto już istnieje, a trzecie: imię i nazwisko wpisane w pomocy krok po kroku, żeby wypełnić nimi pole „Wyświetlana nazwa”.',
               life: 'do 30 minut, kasowane w chwili założenia konta',
             },
           ),
@@ -507,7 +523,7 @@ const en: Record<LegalSlug, LegalDoc> = {
     slug: 'terms',
     title: 'Terms of service',
     kicker: 'the rules',
-    updated: 'September 2026',
+    updated: 'January 2027',
     intro: 'What GorkaAPI is for, who may hold an account, and what is not allowed.',
     sections: [
       {
@@ -525,10 +541,11 @@ const en: Record<LegalSlug, LegalDoc> = {
         title: 'Who may create an account',
         blocks: [
           ul(
-            'Anyone with an active school email address in an allowed domain.',
+            'Anyone with an active school email address in an allowed domain, or a student account of this school in Librus.',
             'Registering with a private address is impossible, and there are no exceptions.',
             'Graduates keep their account, marked with their role.',
             'One person, one account.',
+            'An account made through Librus works until the end of August of that school year. After that the class has to be confirmed again, the same way. This does not apply once you add your school email address to it.',
           ),
         ],
       },
@@ -555,8 +572,8 @@ const en: Record<LegalSlug, LegalDoc> = {
           ul(
             'openid: an anonymous account number, so the app can tell it is you again.',
             'profile: your username and display name.',
-            'email: your school email address and whether it is verified.',
-            'class: your class, your role at the school, and whether you have graduated.',
+            'email: your school email address and whether it is verified (an account made through Librus has none until you add one).',
+            'class: your class, whether Librus confirmed it, your role at the school, and whether you have graduated.',
             'offline_access: staying signed in without asking you every time.',
           ),
           p(
@@ -655,7 +672,10 @@ const en: Record<LegalSlug, LegalDoc> = {
             'Your class, your role at the school, and your graduation date if it was set.',
             'Your password, only as an argon2id hash. We never store it in the clear and it cannot be read back.',
             'An optional recovery email address for getting back into your account.',
+            'If you use Librus: your class, when it was confirmed, until when that counts, and an irreversible code (HMAC) of your login, which is how we recognise the same account a year later. From Librus we read only your name, login, class and the name of your school. We do not open grades, attendance or messages.',
+            'We do not collect your Librus login or password. They pass through our server once, straight to Librus, and are gone as soon as it answers. They never reach the database or the logs.',
             'Verification codes and password reset tokens, also only as hashes, with the number of attempts.',
+            'If you turn on two-step verification: the encrypted key the app on your phone counts the codes from, and hashes of the recovery codes you have not used. We delete them when you turn it off. We do not collect your phone number.',
             'Sign-in sessions and the consents you granted to apps: which student, which app, which scopes.',
             'Apps you registered as an author: name, logo, redirect URIs, and a hash of the secret.',
             'Tickets you send us: the subject, the message and the whole conversation. If you write without an account, also a first name and an email address for the answer.',
@@ -704,6 +724,9 @@ const en: Record<LegalSlug, LegalDoc> = {
             'Beyond that, data reaches only the providers the service needs to run: application and database hosting, and the mail service that delivers verification codes, password reset links and answers to tickets. We use no analytics, no ad networks and no tracking scripts.',
           ),
           p(
+            'When you choose to sign in through Librus, we send your Librus login and password to Librus Synergia to check who you are. Librus then sees an ordinary sign-in to your account. GorkaAPI is not connected with the company Librus.',
+          ),
+          p(
             'Tickets (/zgloszenia) are read by the GorkaAPI admins and by teachers at this school whose role an admin has confirmed. They see the conversation and your name, class, role and email address, or the first name and address you gave if you write without an account. Teachers also see the list of apps connected to GorkaAPI and their authors.',
           ),
         ],
@@ -714,6 +737,8 @@ const en: Record<LegalSlug, LegalDoc> = {
         blocks: [
           ul(
             'Account data: for as long as the account exists.',
+            'Librus login and password: a few seconds, only in the memory of the server, until Librus answers.',
+            'Class confirmation from Librus: valid until the end of August of that school year.',
             'Sign-in session: 12 hours, renewed while you keep using the service.',
             'Verification codes: 10 minutes. Password reset links: 30 minutes.',
             'Refresh tokens and app consents: up to 30 days from last use, or until you withdraw consent.',
@@ -744,6 +769,7 @@ const en: Record<LegalSlug, LegalDoc> = {
         blocks: [
           ul(
             'Passwords are hashed with argon2id. They are never stored in the clear.',
+            'Your Librus login and password are not saved anywhere, not even as a password hash. The code that stays cannot be turned back into the login without a key kept outside the database.',
             'All traffic goes over HTTPS.',
             'Session cookies are httpOnly and SameSite=Lax, and Secure in production.',
             'The pages run no JavaScript at all: the content security policy blocks scripts outright.',
@@ -759,7 +785,7 @@ const en: Record<LegalSlug, LegalDoc> = {
     slug: 'cookies',
     title: 'Cookie policy',
     kicker: 'cookies',
-    updated: 'December 2026',
+    updated: 'January 2027',
     intro: 'A short list, because we only set what is necessary.',
     sections: [
       {
@@ -795,9 +821,15 @@ const en: Record<LegalSlug, LegalDoc> = {
               life: 'up to 30 minutes, cleared when the sign-in finishes',
             },
             {
+              name: 'gorka_step',
+              purpose:
+                'Only with two-step verification: remembers that the password was right and waits for the code from the app. It signs nobody in by itself.',
+              life: 'up to 10 minutes, deleted once the code is typed',
+            },
+            {
               name: 'gorka_reg, gorka_reg_return, gorka_reg_name',
               purpose:
-                'Carry you through creating an account: the first remembers that the code from your mail checked out, the second which app to return to once the account exists, and the third the name typed into the step-by-step help, to fill in the "Display name" field.',
+                'Carry you through creating an account: the first remembers that the code from your mail checked out, or what Librus confirmed (your name, your class and an irreversible code, never the login or password), the second which app to return to once the account exists, and the third the name typed into the step-by-step help, to fill in the "Display name" field.',
               life: 'up to 30 minutes, cleared the moment the account exists',
             },
           ),

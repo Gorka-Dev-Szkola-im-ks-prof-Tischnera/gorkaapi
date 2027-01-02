@@ -1,0 +1,26 @@
+<%#
+  A six digit code, from the mailbox or from an authenticator app. Locals:
+  label, error (the message, or null), and value to put back what was typed.
+  Six boxes drawn under one ordinary input, so pasting the code and the
+  phone's "from Messages" suggestion both keep working.
+%>
+<label for="code"><%= label %></label>
+<div class="code">
+  <div class="code__boxes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <input
+    class="code__input"
+    id="code"
+    name="code"
+    type="text"
+    inputmode="numeric"
+    pattern="[0-9]{6}"
+    title="<%= t('register.code.wait') %>"
+    maxlength="6"
+    autocomplete="one-time-code"
+    autocapitalize="none"
+    spellcheck="false"
+    required
+    <%- error ? 'aria-invalid="true" aria-describedby="code-error"' : '' %>
+  />
+</div>
+<% if (error) { %><p class="win__error" id="code-error" role="alert"><%= error %></p><% } %>
