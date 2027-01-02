@@ -75,7 +75,10 @@ Screenshots were taken on a local instance with a made-up student
   form asks for `nazwisko.imie` and adds the domain itself.
 - Optional sign-in through Librus: it confirms the class once a school year, and
   the Librus login and password are never stored
-  ([how it works](docs/FEATURES.md#signing-in-through-librus)).
+  ([how it works](docs/FEATURES.md#signing-in-through-librus)). An account can
+  have both a school address and Librus.
+- Optional two-step verification with codes from an authenticator app, asked for
+  on every way in ([how it works](docs/FEATURES.md#two-step-verification)).
 - A step-by-step sign-up help wizard at `/pomoc` that suggests the school
   address from a name, and `screen=register` on `/authorize` for apps whose
   own button says "Create account".
@@ -223,7 +226,7 @@ committed.
 | `PORT`                  | no                  | `3000`               | HTTP listen port. Railway injects this. |
 | `DATABASE_URL`          | yes                 | -                    | Postgres connection string for Prisma. |
 | `ISSUER_URL`            | yes                 | -                    | Public base URL, no trailing slash. Becomes the OIDC `issuer` and the base of every discovery URL, so it must match the origin clients actually reach. |
-| `SESSION_SECRET`        | yes                 | -                    | 32+ characters. Signs the login session cookie and seeds the oidc-provider cookie keys. |
+| `SESSION_SECRET`        | yes                 | -                    | 32+ characters. Signs the login session cookie, seeds the oidc-provider cookie keys and encrypts the secrets of two-step verification. Changing it signs everyone out and stops codes from authenticator apps working. |
 | `ALLOWED_EMAIL_DOMAINS` | yes                 | -                    | Comma separated domains allowed to register, matched by exact equality on the part after `@`. One domain also switches the forms to asking for the local part only, see [docs/FEATURES.md](docs/FEATURES.md#one-domain-half-a-field). |
 | `JWKS`                  | in production       | empty                | RS256 signing keys as a one-line JSON array. Produced by `npm run jwks:generate -- --stdout`. |
 | `JWKS_PATH`             | no                  | `./jwks.json`        | File the keys are read from when `JWKS` is empty. Development only. |

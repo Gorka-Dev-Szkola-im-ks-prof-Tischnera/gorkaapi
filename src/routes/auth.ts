@@ -7,9 +7,9 @@ import { HttpError, asyncHandler, clientIp } from '../lib/http.js';
 import { wantsHtml } from '../lib/negotiate.js';
 import { MIN_PASSWORD_LENGTH } from '../lib/password.js';
 import { DEFAULT_RETURN_TO, librusHref, registerHref, safeReturnTo } from '../lib/return-to.js';
-import { startSession } from '../lib/session.js';
 import { helpHref } from '../lib/wizard.js';
 import { authenticate, completePasswordReset, requestPasswordReset } from '../services/auth.js';
+import { finishSignIn } from './second-step.js';
 
 const loginBody = z.object({
   identifier: z.string().trim().min(1, 'Username or email is required'),
@@ -41,9 +41,11 @@ const resetBody = z.object({
  * attacker-controlled. safeReturnTo() (src/lib/return-to.ts) only lets
  * same-origin paths through and falls back to /account.
  *
- * A completed password reset signs the student in (startSession): they just
- * proved they own the mailbox and typed a new password. The reset itself ends
- * every older session; see completePasswordReset in src/services/auth.ts.
+ * A completed password reset signs the student in: they just proved they own
+ * the mailbox and typed a new password. The reset itself ends every older
+ * session; see completePasswordReset in src/services/auth.ts. Both ways in
+ * stop for the code from an authenticator app when the student uses one
+ * (finishSignIn in second-step.ts).
  */
 export const authRouter = (): Router => {
   const router = Router();
@@ -79,12 +81,15 @@ export const authRouter = (): Router => {
           password: body.password,
           ip: clientIp(req),
         });
-        req.log.info({ studentId: student.id }, 'student signed in');
-        startSession(res, student.id);
+        const { signedIn, next } = await finishSignIn(res, student, returnTo);
+        req.log.info({ studentId: student.id, signedIn }, 'password accepted');
 
         if (html) {
-          res.redirect(303, returnTo);
+          res.redirect(303, next);
           return;
+        }
+        if (!signedIn) {
+          throw new HttpError(401, 'second_step_required', 'Send the code from the authenticator app to /login/code.');
         }
         res.status(200).json({ id: student.id, username: student.username });
       } catch (err) {
@@ -168,10 +173,10 @@ export const authRouter = (): Router => {
       try {
         const student = await completePasswordReset(parsed.data);
         req.log.info({ studentId: student.id }, 'password reset completed');
-        startSession(res, student.id);
+        const { next } = await finishSignIn(res, student, DEFAULT_RETURN_TO);
 
         if (html) {
-          res.redirect(303, '/account');
+          res.redirect(303, next);
           return;
         }
         res.status(200).json({ status: 'reset' });

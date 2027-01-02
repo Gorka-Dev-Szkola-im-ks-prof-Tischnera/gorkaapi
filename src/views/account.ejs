@@ -13,31 +13,43 @@
       <span class="chip chip--cyan"><%= student.username %></span>
       <% if (student.class) { %><span class="chip"><%= student.class %></span><% } %>
       <span class="chip"><%= t('role.' + student.role) %></span>
-      <% if (classVerifiedUntil) { %>
-        <span class="chip chip--lime"><%= t('account.classVerified') %></span>
-      <% } %>
       <% if (!staff && teacherRequest && teacherRequest.status === 'PENDING') { %>
         <span class="chip chip--yellow"><%= t('account.teacherPending') %></span>
       <% } %>
-      <% if (student.emailVerifiedAt) { %>
-        <span class="chip chip--lime"><%= t('account.verified') %></span>
-      <% } else if (student.email) { %>
-        <span class="chip chip--yellow"><%= t('account.unverified') %></span>
-      <% } %>
     </div>
 
-    <ul class="facts">
-      <li><span class="k"><%= t('account.email') %></span><span class="v"><%= student.email || t('account.notSet') %></span></li>
-      <li><span class="k"><%= t('account.username') %></span><span class="v"><%= student.username %></span></li>
-      <li><span class="k"><%= t('account.class') %></span><span class="v"><%= student.class || t('account.notSet') %></span></li>
-      <% if (classVerifiedUntil) { %>
-        <li><span class="k"><%= t('account.classUntil') %></span><span class="v"><%= classVerifiedUntil %></span></li>
-      <% } %>
-      <li><span class="k"><%= t('account.role') %></span><span class="v"><%= t('role.' + student.role) %></span></li>
-    </ul>
-
     <% if (staff) { %><a class="btn" href="/panel"><%= t('account.panel') %></a><% } %>
-    <%- include('partials/librus-button', { href: librusHref, text: t('librus.button.class'), or: false }) %>
+
+    <%# What vouches for this account. A lime tick is something done, an empty
+        box something the student can still add. %>
+    <section class="proofs" aria-labelledby="proofs-title">
+      <h2 id="proofs-title"><%= t('account.proofs') %></h2>
+      <ul>
+        <li class="<%= student.emailVerifiedAt ? 'is-on' : '' %>">
+          <p><strong><%= t('account.proof.email') %></strong>
+            <span><%= student.email || t('account.proof.emailNone') %></span>
+            <% if (student.email && !student.emailVerifiedAt) { %><span><%= t('account.unverified') %></span><% } %></p>
+          <% if (!student.email) { %><a class="btn-secondary" href="/account/email"><%= t('account.proof.emailAdd') %></a><% } %>
+        </li>
+        <% if (classVerifiedUntil || librusHref) { %>
+          <li class="<%= classVerifiedUntil ? 'is-on' : '' %>">
+            <p><strong>Librus</strong>
+              <span><%= classVerifiedUntil ? t('account.classUntil', { date: classVerifiedUntil }) : t('account.proof.librusNone') %></span></p>
+            <%- include('partials/librus-button', {
+              href: librusHref,
+              text: t(student.librusKey ? 'librus.button.class' : 'librus.button.connect'),
+              or: false,
+            }) %>
+          </li>
+        <% } %>
+        <li class="<%= secondStep ? 'is-on' : '' %>">
+          <p><strong><%= t('account.proof.code') %></strong>
+            <span><%= t(secondStep ? 'account.proof.codeOn' : 'account.proof.codeOff') %></span></p>
+          <a class="btn-secondary" href="/account/weryfikacja"><%= t(secondStep ? 'account.proof.codeManage' : 'account.proof.codeAdd') %></a>
+        </li>
+      </ul>
+    </section>
+
     <div class="btn-row">
       <a class="btn-secondary" href="/dev/apps"><%= t('account.apps') %></a>
       <a class="btn-secondary" href="/zgloszenia"><%= t('account.tickets') %></a>

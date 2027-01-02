@@ -1,4 +1,4 @@
-import type { Student } from '@prisma/client';
+import { Prisma, type Student } from '@prisma/client';
 import { env } from '../config.js';
 import { prisma } from '../db.js';
 import {
@@ -22,6 +22,7 @@ import {
   rateLimitMessage,
 } from '../lib/ratelimit.js';
 import { signToken, verifyToken } from '../lib/tokens.js';
+import { confirmPassword } from './auth.js';
 import type { LibrusProof } from './librus.js';
 
 /*
@@ -55,17 +56,20 @@ export const REGISTRATION_TICKET_TTL_MS = 30 * 60 * 1000;
 type EmailTicket = { email: string; purpose: 'register'; exp: number };
 
 /** What Librus confirmed, as it travels in the ticket. `validUntil` is epoch ms. */
-type LibrusTicket = {
-  key: string;
-  name: string;
-  class: string;
+type LibrusTicket = Omit<LibrusProof, 'validUntil'> & {
   validUntil: number;
   purpose: 'register-librus';
   exp: number;
 };
 
-const emailTakenError = (): HttpError =>
-  new HttpError(409, 'email_taken', 'That address already has an account. Sign in instead.');
+const emailTakenError = (existingAccount = false): HttpError =>
+  new HttpError(
+    409,
+    'email_taken',
+    'That address already has an account. Sign in instead.',
+    undefined,
+    existingAccount ? { name: 'adding' } : undefined,
+  );
 
 /**
  * Resolves the caller's address, or throws the right 400 for a bad one.
@@ -86,9 +90,13 @@ export const resolveSchoolEmail = (input: string): string => {
   throw badRequest('invalid_email', 'That does not look like an email address.');
 };
 
-/** Step 1: POST /register/email. `lang` picks the language of the mail. */
+/**
+ * Step 1: POST /register/email. `lang` picks the language of the mail. With
+ * `existingAccount` the address is for an account that has none yet
+ * (addSchoolEmail), and the mail says so.
+ */
 export const sendVerificationCode = async (
-  input: { emailInput: string; ip: string; lang?: Lang },
+  input: { emailInput: string; ip: string; lang?: Lang; existingAccount?: boolean },
   now: number = Date.now(),
 ): Promise<{ email: string; expiresAt: Date }> => {
   const email = resolveSchoolEmail(input.emailInput);
@@ -106,7 +114,7 @@ export const sendVerificationCode = async (
   }
 
   const existing = await prisma.student.findUnique({ where: { email } });
-  if (existing) throw emailTakenError();
+  if (existing) throw emailTakenError(input.existingAccount);
 
   // Only the newest code may be used; asking again invalidates the old one.
   await prisma.verificationCode.updateMany({
@@ -120,19 +128,21 @@ export const sendVerificationCode = async (
     data: { email, codeHash: await hashCode(code), expiresAt },
   });
 
-  const body = verificationEmail(code, { to: email, ttlMs: CODE_TTL_MS, lang: input.lang });
+  const body = verificationEmail(code, {
+    to: email,
+    ttlMs: CODE_TTL_MS,
+    lang: input.lang,
+    existingAccount: input.existingAccount,
+  });
   await mailer().send({ to: email, ...body });
 
   return { email, expiresAt };
 };
 
-export type VerifyResult = { email: string; registrationToken: string };
+type CodeInput = { emailInput: string; code: string; ip: string };
 
-/** Step 2: POST /register/verify. */
-export const checkVerificationCode = async (
-  input: { emailInput: string; code: string; ip: string },
-  now: number = Date.now(),
-): Promise<VerifyResult> => {
+/** Spends the code mailed to an address and returns that address. */
+const spendVerificationCode = async (input: CodeInput, now: number): Promise<string> => {
   const email = resolveSchoolEmail(input.emailInput);
 
   const limit = await consumeRateLimits(
@@ -200,16 +210,51 @@ export const checkVerificationCode = async (
     throw badRequest('code_burned', 'Too many wrong attempts. Ask for a new code.');
   }
 
+  return email;
+};
+
+export type VerifyResult = { email: string; registrationToken: string };
+
+/** Step 2: POST /register/verify. */
+export const checkVerificationCode = async (
+  input: CodeInput,
+  now: number = Date.now(),
+): Promise<VerifyResult> => {
+  const email = await spendVerificationCode(input, now);
   const ticket: EmailTicket = { email, purpose: 'register', exp: now + REGISTRATION_TICKET_TTL_MS };
   return { email, registrationToken: signToken(ticket) };
+};
+
+/**
+ * Gives an account made through Librus its school address, so either one can
+ * vouch for its owner. Asks for the password too: with only the open session
+ * to go by, whoever sits down at a school computer next could add their own
+ * mailbox and reset the password through it.
+ */
+export const addSchoolEmail = async (
+  student: Student,
+  input: CodeInput & { password: string },
+  now: number = Date.now(),
+): Promise<void> => {
+  // First, because a wrong password must not cost the student the code.
+  await confirmPassword(student, input.password, input.ip, now);
+  const email = await spendVerificationCode(input, now);
+  try {
+    await prisma.student.updateMany({
+      where: { id: student.id, email: null },
+      data: { email, emailVerifiedAt: new Date(now) },
+    });
+  } catch (err) {
+    // Someone registered with it since the code went out.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') throw emailTakenError(true);
+    throw err;
+  }
 };
 
 /** The ticket for a Librus account nobody has registered with yet. */
 export const librusTicket = (proof: LibrusProof, now: number): string => {
   const ticket: LibrusTicket = {
-    key: proof.key,
-    name: `${proof.firstName} ${proof.lastName}`.trim(),
-    class: proof.class,
+    ...proof,
     validUntil: proof.validUntil.getTime(),
     purpose: 'register-librus',
     exp: now + REGISTRATION_TICKET_TTL_MS,
@@ -225,13 +270,12 @@ const readRegistrationTicket = (token: string, now: number): EmailTicket | Libru
   return payload;
 };
 
-/** What the profile step can already fill in, when the ticket came from Librus. */
-export const librusProfile = (
-  token: string,
-  now: number = Date.now(),
-): { name: string; class: string } | null => {
-  const payload = verifyToken<EmailTicket | LibrusTicket>(token, undefined, now);
-  return payload?.purpose === 'register-librus' ? { name: payload.name, class: payload.class } : null;
+/** What Librus confirmed, when the ticket came from there. */
+export const librusProofFrom = (token: string | null, now: number = Date.now()): LibrusProof | null => {
+  const payload = token ? verifyToken<EmailTicket | LibrusTicket>(token, undefined, now) : null;
+  if (payload?.purpose !== 'register-librus') return null;
+  const { key, firstName, lastName, class: schoolClass, validUntil } = payload;
+  return { key, firstName, lastName, class: schoolClass, validUntil: new Date(validUntil) };
 };
 
 export type CompleteInput = {

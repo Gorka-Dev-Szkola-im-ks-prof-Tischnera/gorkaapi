@@ -25,7 +25,7 @@
 <p class="win__lede"><%= librus ? t('librus.profile.body', { class: librus.class }) : t('register.profile.body') %></p>
 <% if (librus) { %>
   <p class="win__note"><%= t('librus.profile.forgotten') %></p>
-  <a class="win__link" href="<%= confirmHref %>"><%= t('librus.profile.haveAccount') %></a>
+  <a class="win__link" href="<%= connectHref %>"><%= t('librus.profile.haveAccount') %></a>
 <% } %>
 
 <% if (error) { %><p class="win__error" role="alert" id="profile-error"><%= error %></p><% } %>

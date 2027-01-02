@@ -49,6 +49,9 @@ export const registerHref = (returnTo: unknown): string => withReturnTo('/regist
 /** The sign-in link on the first registration step, the same idea in reverse. */
 export const loginHref = (returnTo: unknown): string => withReturnTo('/login', returnTo);
 
+/** Where the code from an authenticator app is asked for, on the way there. */
+export const secondStepHref = (returnTo: unknown): string => withReturnTo('/login/code', returnTo);
+
 /** Why someone is on the Librus page: to get in, to confirm a class, or to reset a password. */
 export const LIBRUS_PURPOSES = ['signin', 'class', 'password'] as const;
 

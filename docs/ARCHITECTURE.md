@@ -39,6 +39,7 @@ redirect to /authorize  --->  oidc-provider checks client, redirect_uri,
                               src/routes/interaction.ts
                                 GET  /interaction/:uid     picks the page
                                 POST .../login             password -> services/auth.ts
+                                GET, POST .../code         code from an authenticator app
                                 POST .../continue          "yes, sign me in"
                                 POST .../confirm           consent -> saves a Grant
                                 POST .../abort             access_denied
@@ -95,6 +96,9 @@ How they meet:
   "is this sign-in still good?" (`loadSession`, the `revoked_session` policy
   check, `findAccount`) compares the sign-in time against it with
   `signedInBeforeRevocation`.
+- A student with two-step verification on gets neither until the code is right.
+  In between, the browser holds only `gorka_step`, a signed ticket good for 10
+  minutes that no other page accepts (`src/routes/second-step.ts`).
 - An account that only Librus vouches for stops being signed in when its school
   year is over. The same three places, plus `authenticate`, ask
   `isLibrusRenewalDue` (`src/lib/school-proof.ts`).
@@ -104,8 +108,11 @@ How they meet:
 `prisma/schema.prisma` is the source of truth. In short:
 
 - `Student`: accounts. Passwords are argon2id hashes (`src/lib/password.ts`).
-  `email` is null for an account made through Librus, which has a `librusKey`
-  instead: an HMAC of the login, never the login.
+  `email` is null for an account made through Librus until its owner adds one.
+  `librusKey` is an HMAC of the Librus login, never the login.
+- `SecondStep`: one row for each student with two-step verification on, with
+  the encrypted secret and hashed recovery codes
+  (`src/services/second-step.ts`).
 - `OAuthClient`: apps registered in the developer panel
   (`src/services/apps.ts`). The client secret is stored as `sha256:<hex>`;
   see `src/lib/client-secret.ts` for why not argon2.
@@ -139,7 +146,9 @@ sends them back to the waiting `/interaction/<uid>` afterwards
 "Zaloguj się przez Librusa" (`src/routes/librus.ts`, `src/services/librus.ts`)
 is the other way to the last step: Librus confirms the student, and the ticket
 carries the class instead of an address. Only `src/lib/librus.ts` talks to
-Librus. More in [FEATURES.md](FEATURES.md#signing-in-through-librus).
+Librus. `/account/email` (`src/routes/school-email.ts`) adds a school address to
+such an account later. More in
+[FEATURES.md](FEATURES.md#signing-in-through-librus).
 
 The help wizard at `/pomoc` (`src/routes/help.ts`, with the logic that needs
 no HTTP in `src/lib/wizard.ts`) is a row of GET pages in front of that same

@@ -8,7 +8,7 @@ import { classValidUntil } from '../src/services/librus.js';
 import { resetDatabase } from './helpers/db.js';
 import { TEST_PASSWORD, basicAuth, createClient, createStudent, pkce } from './helpers/fixtures.js';
 import { fakeLibrus, pupil } from './helpers/librus.js';
-import { captureMail, restoreMail } from './helpers/mail.js';
+import { captureMail, codeFrom, restoreMail, type Outbox } from './helpers/mail.js';
 import { CookieJar, form, nextHop, startTestServer, type TestServer } from './helpers/server.js';
 
 // Before the server boots: the whole feature hangs on these two.
@@ -386,6 +386,123 @@ describe('confirming the class of an account made with a school address', () => 
   it('needs someone signed in', async () => {
     const response = await new CookieJar().fetch(`${server.url}/librus?for=class`);
     expect(response.headers.get('location')).toBe('/login?returnTo=%2Flibrus%3Ffor%3Dclass');
+  });
+});
+
+describe('pressing the Librus button on top of an account that exists', () => {
+  const confirmed = async (email: string): Promise<CookieJar> => {
+    await createStudent({ email, class: '1a' });
+    const jar = new CookieJar();
+    await submit(jar, { query: { returnTo: '/dev/apps' } });
+    return jar;
+  };
+  const signIn = (jar: CookieJar, email: string, returnTo: string): Promise<Response> =>
+    jar.fetch(`${server.url}/login`, form({ identifier: email, password: TEST_PASSWORD, returnTo }));
+
+  it('connects the two with one button, without asking Librus twice', async () => {
+    const fake = fakeLibrus(pupil());
+    const jar = await confirmed('przykladowy.jan@school.pl');
+    const asked = fake.calls.length;
+
+    const profile = await (await jar.fetch(`${server.url}/register/profile`)).text();
+    const href = /href="(\/login\?returnTo=[^"]+)"/.exec(profile)![1]!.replaceAll('&amp;', '&');
+    const connect = new URL(href, server.url).searchParams.get('returnTo')!;
+    await signIn(jar, 'przykladowy.jan@school.pl', connect);
+
+    const page = await (await jar.fetch(`${server.url}${connect}`)).text();
+    expect(page).toContain('Jan Przykładowy, 3t');
+    expect(page).toContain('jank');
+    expect(page).not.toContain('name="librusPassword"');
+
+    const done = await jar.fetch(`${server.url}/librus/connect`, form({ returnTo: '/dev/apps' }));
+    expect(done.headers.get('location')).toBe('/dev/apps');
+    expect(fake.calls).toHaveLength(asked);
+    expect(await prisma.student.findMany()).toMatchObject([{ class: '3t', email: 'przykladowy.jan@school.pl' }]);
+    expect((await prisma.student.findFirstOrThrow()).librusKey).not.toBeNull();
+  });
+
+  it('does not connect it to the next student at the same computer', async () => {
+    fakeLibrus(pupil());
+    const jar = await confirmed('kowalski.adam@school.pl');
+    await signIn(jar, 'kowalski.adam@school.pl', '/account');
+    const refused = await jar.fetch(`${server.url}/librus/connect`, form({}));
+    expect(refused.status).toBe(409);
+    expect(await refused.text()).toContain('należy do kogoś innego');
+    expect((await prisma.student.findFirstOrThrow()).librusKey).toBeNull();
+    // And it is not offered again.
+    expect(await (await jar.fetch(`${server.url}/librus?for=class`)).text()).toContain('name="librusPassword"');
+  });
+});
+
+describe('adding a school address to an account made through Librus', () => {
+  const EMAIL = 'przykladowy.jan@school.pl';
+  let outbox: Outbox;
+
+  beforeEach(() => {
+    outbox = captureMail();
+    fakeLibrus(pupil());
+  });
+
+  afterEach(() => restoreMail());
+
+  const send = (jar: CookieJar, email = EMAIL): Promise<Response> =>
+    jar.fetch(`${server.url}/account/email`, form({ email }));
+  const add = (jar: CookieJar, code: string, password = TEST_PASSWORD, email = EMAIL): Promise<Response> =>
+    jar.fetch(`${server.url}/account/email/code`, form({ email, code, password }));
+
+  it('takes the code from that mailbox, and then September changes nothing', async () => {
+    const jar = await registered();
+    expect(await (await jar.fetch(`${server.url}/account`)).text()).toContain('href="/account/email"');
+
+    const sent = await send(jar);
+    expect(sent.headers.get('location')).toBe(`/account/email/code?email=${encodeURIComponent(EMAIL)}`);
+    expect(outbox[0]!.text).toContain('dodaje ten adres do konta');
+    const page = await (await jar.fetch(`${server.url}${sent.headers.get('location')}`)).text();
+    expect(page).toContain('action="/account/email/code"');
+
+    expect((await add(jar, codeFrom(outbox[0]!))).headers.get('location')).toBe('/account');
+    const student = await prisma.student.findFirstOrThrow();
+    expect(student).toMatchObject({ email: EMAIL, username: 'janp' });
+    expect(student.emailVerifiedAt).not.toBeNull();
+
+    // Either one vouches for the account now.
+    await newSchoolYear();
+    expect((await jar.fetch(`${server.url}/account`)).status).toBe(200);
+    const byEmail = await new CookieJar().fetch(
+      `${server.url}/login`,
+      form({ identifier: EMAIL, password: TEST_PASSWORD }),
+    );
+    expect(byEmail.status).toBe(303);
+    expect((await submit(new CookieJar())).headers.get('location')).toBe('/account');
+
+    // Once: there is no way to swap it for another one.
+    expect((await jar.fetch(`${server.url}/account/email`)).headers.get('location')).toBe('/account');
+  });
+
+  it('needs the password, and a wrong one does not cost the code', async () => {
+    const jar = await registered();
+    await send(jar);
+    const code = codeFrom(outbox[0]!);
+    const refused = await add(jar, code, 'not the password');
+    expect(refused.status).toBe(401);
+    expect(await refused.text()).toContain('Złe hasło do GorkaAPI.');
+    expect((await prisma.student.findFirstOrThrow()).email).toBeNull();
+    expect((await add(jar, code)).status).toBe(303);
+  });
+
+  it('refuses a wrong code, a private address and one that has an account', async () => {
+    const jar = await registered();
+    await createStudent({ email: 'kowalski.adam@school.pl' });
+    expect((await send(jar, 'jan@gmail.com')).status).toBe(400);
+    const taken = await send(jar, 'kowalski.adam@school.pl');
+    expect(taken.status).toBe(409);
+    expect(await taken.text()).toContain('osobne konto GorkaAPI');
+    expect(outbox).toHaveLength(0);
+
+    await send(jar);
+    const wrong = codeFrom(outbox[0]!) === '000000' ? '111111' : '000000';
+    expect((await add(jar, wrong)).status).toBe(400);
+    expect((await prisma.student.findFirstOrThrow({ where: { username: 'janp' } })).email).toBeNull();
   });
 });
 

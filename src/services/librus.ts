@@ -168,19 +168,19 @@ const fitsAddress = (lastName: string, email: string): boolean => {
 
 /**
  * Confirms the class of the account that is signed in, and ties the Librus
- * account to it.
+ * account to it. The proof comes from linkLibrus() below or, when Librus has
+ * answered a moment ago, from the registration ticket (src/routes/librus.ts).
  *
  * On a shared school computer the account on screen can be the previous
  * student's, and tying the wrong Librus account to it would let one of them
  * into the other's account from then on. So the Librus account has to be the
  * one already tied to it, or a new one whose surname is in the address.
  */
-export const linkLibrus = async (
+export const tieLibrus = async (
   student: Student,
-  input: LibrusInput,
+  proof: LibrusProof,
   now: number = Date.now(),
 ): Promise<Student> => {
-  const proof = await askLibrus(input, now);
   if (student.librusKey !== proof.key) {
     const owner = await prisma.student.findUnique({ where: { librusKey: proof.key } });
     if (owner) {
@@ -192,3 +192,10 @@ export const linkLibrus = async (
   }
   return confirmClass(student.id, proof, now);
 };
+
+/** The same, asking Librus first. */
+export const linkLibrus = async (
+  student: Student,
+  input: LibrusInput,
+  now: number = Date.now(),
+): Promise<Student> => tieLibrus(student, await askLibrus(input, now), now);

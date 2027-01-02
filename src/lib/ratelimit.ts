@@ -40,6 +40,10 @@ const DAY = 24 * HOUR;
  *   POST /register/verify                    VERIFY_RULES (email) + VERIFY_IP_RULES (IP)
  *   POST /login, /interaction/:uid/login     LOGIN_RULES (account+IP) + LOGIN_IP_RULES (IP),
  *                                            LOGIN_ACCOUNT_FAIL_RULES (failures only)
+ *   POST /login/code, /interaction/:uid/code,
+ *   /account/weryfikacja                     SECOND_STEP_RULES (student)
+ *   POST /account/email                      as POST /register/email
+ *   POST /account/email/code                 as POST /register/verify, plus LOGIN_RULES
  *   POST /librus                             LIBRUS_RULES (hashed Librus login) +
  *                                            REGISTRATION_SEND_IP_RULES (IP)
  *   POST /token, /token/*                    TOKEN_RULES (IP), in src/app.ts
@@ -49,8 +53,8 @@ const DAY = 24 * HOUR;
  *   POST /account/nauczyciel                 TEACHER_REQUEST_RULES (student)
  *   mail to the admins about any of these    STAFF_NOTICE_RULES (kind of notice)
  * The callers are src/services/registration.ts, src/services/auth.ts,
- * src/services/librus.ts, src/services/tickets.ts, src/services/teachers.ts,
- * src/services/notify.ts and src/app.ts.
+ * src/services/second-step.ts, src/services/librus.ts, src/services/tickets.ts,
+ * src/services/teachers.ts, src/services/notify.ts and src/app.ts.
  */
 
 /** Sending a code or a reset link, per email address. */
@@ -122,6 +126,17 @@ export const VERIFY_RULES: readonly Rule[] = [
 export const VERIFY_IP_RULES: readonly Rule[] = [
   { name: 'per minute', limit: 100, windowMs: MINUTE },
   { name: 'per hour', limit: 300, windowMs: HOUR },
+];
+
+/**
+ * Codes from an authenticator app, per student, whoever types them. Three
+ * codes out of a million are good at any moment, so a whole month of guessing
+ * has about one chance in 180, and it takes the password to guess at all.
+ */
+export const SECOND_STEP_RULES: readonly Rule[] = [
+  { name: 'per minute', limit: 5, windowMs: MINUTE },
+  { name: 'per hour', limit: 20, windowMs: HOUR },
+  { name: 'per day', limit: 60, windowMs: DAY },
 ];
 
 /** New tickets, per student, or per address for someone without an account. */

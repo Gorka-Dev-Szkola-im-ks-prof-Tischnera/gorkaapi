@@ -630,6 +630,80 @@ input.combo__input:focus {
   gap: 8px;
 }
 
+/* --- what vouches for an account (/account) ------------------------------ */
+
+.proofs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.proofs h2 {
+  font-size: clamp(20px, 3vw, 24px);
+}
+
+.proofs ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius);
+}
+
+.proofs li {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 14px 14px 14px 56px;
+}
+
+.proofs li + li {
+  border-top: 2px solid #dcdcd4;
+}
+
+.proofs li::before {
+  content: '' / '';
+  position: absolute;
+  left: 14px;
+  top: 17px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  font: 900 17px/1 var(--sans);
+  background: var(--white);
+  border: var(--border) solid var(--ink);
+  border-radius: 9px;
+}
+
+.proofs li.is-on::before {
+  content: '\2713' / '';
+  background: var(--lime);
+}
+
+.proofs p {
+  flex: 1 1 240px;
+  margin: 0;
+  line-height: 1.35;
+}
+
+.proofs p > * {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.proofs strong {
+  font-weight: 900;
+}
+
+.proofs .btn-librus {
+  flex: 1 1 100%;
+}
+
 /* --- step indicator ------------------------------------------------------ */
 
 .steps {
@@ -4630,6 +4704,44 @@ body .code .code__input:focus-visible {
 
 .win__resend .hint {
   flex: 1 1 200px;
+}
+
+/* --- two-step verification ------------------------------------------------- */
+
+/* A scanner needs the light margin, which is part of the drawing. */
+.qr {
+  width: min(210px, 100%);
+  margin: 10px 0 4px;
+  background: var(--white);
+  border: var(--border) solid var(--ink);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.qr ~ .disclosure {
+  margin-top: 12px;
+}
+
+/* One click selects all of them. */
+.recovery {
+  list-style: none;
+  margin: 0;
+  padding: 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px 16px;
+  font: 500 17px/1.3 var(--mono);
+  text-align: center;
+  background: var(--paper);
+  border: var(--border) solid var(--ink);
+  border-radius: 14px;
+  user-select: all;
 }
 
 /* --- consent and "is this you" -------------------------------------------- */

@@ -1,0 +1,22 @@
+<%# Connects what Librus confirmed a moment ago to the account that is signed  %>
+<%# in, so nobody types their Librus password twice (src/routes/librus.ts).    %>
+<%# Both names are on the page: on a shared computer they can be two people.   %>
+<%- include('partials/head', { title: t('librus.connect.title'), shell: 'window' }) %>
+
+<%- include('partials/win-open', { tone: 'librus', sticker: 'check' }) %>
+<%- include('partials/heading', { text: t('librus.connect.heading') }) %>
+<p class="win__lede"><%= t('librus.connect.body') %></p>
+
+<ul class="win__data">
+  <li><span>Librus</span><strong><%= proof.firstName %> <%= proof.lastName %>, <%= proof.class %></strong></li>
+  <li><span>GorkaAPI</span><strong><%= username %></strong></li>
+</ul>
+
+<form method="post" action="/librus/connect">
+  <input type="hidden" name="returnTo" value="<%= returnTo %>" />
+  <button class="btn" type="submit"><%= t('librus.connect.submit') %></button>
+</form>
+<a class="win__link" href="<%= againHref %>"><%= t('librus.connect.again') %></a>
+<%- include('partials/win-close', { leftHref: returnTo, leftText: t('common.back') }) %>
+
+<%- include('partials/foot') %>

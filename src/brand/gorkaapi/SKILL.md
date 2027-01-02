@@ -122,7 +122,7 @@ email.
 | --- | --- |
 | `openid` (required) | `sub` |
 | `profile` | `username`, `displayName` |
-| `email` | `email`, `email_verified`; both missing when the student made the account through Librus |
+| `email` | `email`, `email_verified`; both missing when the student made the account through Librus and has not added an address |
 | `class` | `class` (e.g. `"2c"`, can be `null`, changes every September), `class_verified` (boolean, `true` when Librus confirmed the class this school year), `role` (`STUDENT`, `TEACHER`, `ADMIN`), `graduated` (boolean) |
 | `offline_access` | none; allows a refresh token that outlives the student's session |
 

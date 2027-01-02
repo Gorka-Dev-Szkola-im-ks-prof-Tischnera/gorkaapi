@@ -8,6 +8,7 @@ import { isClassVerified } from '../lib/school-proof.js';
 import { endSession, requireStudentPage } from '../lib/session.js';
 import { cleanLine } from '../lib/tickets.js';
 import { endOidcSession } from '../oidc/provider.js';
+import { secondStepOf } from '../services/second-step.js';
 import { TEACHER_NOTE_MAX, mayAskForTeacher, requestTeacher, teacherRequestOf } from '../services/teachers.js';
 
 /**
@@ -43,6 +44,7 @@ export const accountRouter = (): Router => {
         student,
         staff,
         mayAskTeacher: mayAskForTeacher(student),
+        secondStep: await secondStepOf(student.id),
         teacherRequest: await teacherRequestOf(student),
         // The last day it counts: the stored moment is the midnight after it.
         classVerifiedUntil:

@@ -100,7 +100,7 @@ const pl: Record<LegalSlug, LegalDoc> = {
             'Rejestracja z adresu prywatnego jest niemożliwa i nie ma od tego wyjątków.',
             'Absolwenci zachowują konto po ukończeniu szkoły, z oznaczeniem roli.',
             'Jedna osoba może mieć jedno konto.',
-            'Konto założone przez Librusa działa do końca sierpnia danego roku szkolnego. Potem trzeba potwierdzić klasę jeszcze raz, tym samym sposobem.',
+            'Konto założone przez Librusa działa do końca sierpnia danego roku szkolnego. Potem trzeba potwierdzić klasę jeszcze raz, tym samym sposobem. Nie dotyczy to konta, do którego dodasz szkolny adres e-mail.',
           ),
         ],
       },
@@ -127,7 +127,7 @@ const pl: Record<LegalSlug, LegalDoc> = {
           ul(
             'openid: anonimowy numer Twojego konta, po którym aplikacja rozpoznaje, że to znowu Ty.',
             'profile: nazwa użytkownika i wyświetlana nazwa.',
-            'email: szkolny adres e-mail i informacja, czy jest zweryfikowany (konto założone przez Librusa go nie ma).',
+            'email: szkolny adres e-mail i informacja, czy jest zweryfikowany (konto założone przez Librusa nie ma go, dopóki go nie dodasz).',
             'class: klasa, informacja, czy potwierdził ją Librus, rola w szkole i to, czy jesteś absolwentem.',
             'offline_access: możliwość pozostania zalogowanym bez pytania Cię za każdym razem.',
           ),
@@ -234,6 +234,7 @@ const pl: Record<LegalSlug, LegalDoc> = {
             'Jeśli korzystasz z Librusa: klasę, datę jej potwierdzenia, datę, do której jest ważne, i nieodwracalny kod (HMAC) Twojego loginu, po którym rozpoznajemy to samo konto za rok. Z Librusa odczytujemy tylko imię i nazwisko, login, klasę i nazwę szkoły. Nie otwieramy ocen, frekwencji ani wiadomości.',
             'Loginu i hasła do Librusa nie zbieramy. Przechodzą przez nasz serwer jeden raz, prosto do Librusa, i znikają, gdy tylko odpowie. Nie trafiają do bazy ani do logów.',
             'Kody weryfikacyjne i tokeny resetu hasła, także wyłącznie w postaci skrótów, wraz z liczbą prób.',
+            'Jeśli włączysz weryfikację dwuetapową: zaszyfrowany klucz, z którego aplikacja w telefonie liczy kody, i skróty niewykorzystanych kodów zapasowych. Usuwamy je, gdy ją wyłączysz. Numeru telefonu nie zbieramy.',
             'Sesje logowania oraz zgody wydane aplikacjom (który uczeń, jakiej aplikacji, na jakie zakresy).',
             'Aplikacje zarejestrowane przez Ciebie jako autora: nazwa, logo, adresy powrotu i skrót sekretu.',
             'Zgłoszenia, które do nas wysyłasz: temat, treść i cała rozmowa. Jeśli piszesz bez konta, także imię i adres e-mail do odpowiedzi.',
@@ -380,6 +381,12 @@ const pl: Record<LegalSlug, LegalDoc> = {
               purpose:
                 'Pamiętają jedno trwające logowanie: z której aplikacji przyszedłeś i dokąd wrócić po podaniu hasła lub wyrażeniu zgody.',
               life: 'do 30 minut, kasowane po zakończeniu logowania',
+            },
+            {
+              name: 'gorka_step',
+              purpose:
+                'Tylko przy weryfikacji dwuetapowej: pamięta, że hasło się zgadzało, i czeka na kod z aplikacji. Samo nikogo nie loguje.',
+              life: 'do 10 minut, kasowane po wpisaniu kodu',
             },
             {
               name: 'gorka_reg, gorka_reg_return, gorka_reg_name',
@@ -538,7 +545,7 @@ const en: Record<LegalSlug, LegalDoc> = {
             'Registering with a private address is impossible, and there are no exceptions.',
             'Graduates keep their account, marked with their role.',
             'One person, one account.',
-            'An account made through Librus works until the end of August of that school year. After that the class has to be confirmed again, the same way.',
+            'An account made through Librus works until the end of August of that school year. After that the class has to be confirmed again, the same way. This does not apply once you add your school email address to it.',
           ),
         ],
       },
@@ -565,7 +572,7 @@ const en: Record<LegalSlug, LegalDoc> = {
           ul(
             'openid: an anonymous account number, so the app can tell it is you again.',
             'profile: your username and display name.',
-            'email: your school email address and whether it is verified (an account made through Librus has none).',
+            'email: your school email address and whether it is verified (an account made through Librus has none until you add one).',
             'class: your class, whether Librus confirmed it, your role at the school, and whether you have graduated.',
             'offline_access: staying signed in without asking you every time.',
           ),
@@ -668,6 +675,7 @@ const en: Record<LegalSlug, LegalDoc> = {
             'If you use Librus: your class, when it was confirmed, until when that counts, and an irreversible code (HMAC) of your login, which is how we recognise the same account a year later. From Librus we read only your name, login, class and the name of your school. We do not open grades, attendance or messages.',
             'We do not collect your Librus login or password. They pass through our server once, straight to Librus, and are gone as soon as it answers. They never reach the database or the logs.',
             'Verification codes and password reset tokens, also only as hashes, with the number of attempts.',
+            'If you turn on two-step verification: the encrypted key the app on your phone counts the codes from, and hashes of the recovery codes you have not used. We delete them when you turn it off. We do not collect your phone number.',
             'Sign-in sessions and the consents you granted to apps: which student, which app, which scopes.',
             'Apps you registered as an author: name, logo, redirect URIs, and a hash of the secret.',
             'Tickets you send us: the subject, the message and the whole conversation. If you write without an account, also a first name and an email address for the answer.',
@@ -811,6 +819,12 @@ const en: Record<LegalSlug, LegalDoc> = {
               purpose:
                 'Remember one sign-in in progress: which app you came from and where to return after you type your password or give consent.',
               life: 'up to 30 minutes, cleared when the sign-in finishes',
+            },
+            {
+              name: 'gorka_step',
+              purpose:
+                'Only with two-step verification: remembers that the password was right and waits for the code from the app. It signs nobody in by itself.',
+              life: 'up to 10 minutes, deleted once the code is typed',
             },
             {
               name: 'gorka_reg, gorka_reg_return, gorka_reg_name',

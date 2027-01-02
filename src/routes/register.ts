@@ -16,9 +16,10 @@ import {
   REGISTRATION_TICKET_TTL_MS,
   checkVerificationCode,
   completeRegistration,
-  librusProfile,
+  librusProofFrom,
   sendVerificationCode,
 } from '../services/registration.js';
+import type { LibrusProof } from '../services/librus.js';
 import { requestTeacher } from '../services/teachers.js';
 
 const REGISTRATION_COOKIE = 'gorka_reg';
@@ -26,6 +27,12 @@ const REGISTRATION_COOKIE = 'gorka_reg';
 /** Keeps the ticket that lets this browser on to the profile step. */
 export const setRegistrationTicket = (res: Response, token: string): void =>
   setCookie(res, REGISTRATION_COOKIE, token, { maxAgeMs: REGISTRATION_TICKET_TTL_MS });
+
+export const clearRegistrationTicket = (res: Response): void => clearCookie(res, REGISTRATION_COOKIE);
+
+/** What Librus confirmed in this browser, if it did in the last half hour. */
+export const parkedLibrusProof = (req: Request): LibrusProof | null =>
+  librusProofFrom(readCookie(req, REGISTRATION_COOKIE));
 
 /**
  * Where the student goes the moment the account exists.
@@ -351,8 +358,10 @@ export const registerRouter = (): Router => {
     pomoc,
     invalid: Object.fromEntries(invalid.map((field) => [field, true])),
     progress: progress(7),
-    librus: librusProfile(readCookie(req, REGISTRATION_COOKIE) ?? ''),
-    confirmHref: loginHref(librusHref(null, 'class')),
+    librus: parkedLibrusProof(req),
+    // Into the account they already have, which the Librus page then offers to
+    // connect without asking Librus again, and on to whatever was waiting.
+    connectHref: loginHref(librusHref(returnPath(readCookie(req, RETURN_COOKIE)), 'class')),
   });
 
   router.get('/register/profile', (req, res) => {
@@ -364,7 +373,8 @@ export const registerRouter = (): Router => {
     const pomoc = req.query.pomoc === '1';
     // The wizard asked for the name on step 2; here is where it is wanted.
     // Librus already said it.
-    const displayName = librusProfile(ticket)?.name || (pomoc ? parkedName(req) : '');
+    const proof = parkedLibrusProof(req);
+    const displayName = proof ? `${proof.firstName} ${proof.lastName}`.trim() : pomoc ? parkedName(req) : '';
     res.render('register-profile', { error: null, ...profileStep(req, displayName ? { displayName } : {}, pomoc) });
   });
 
@@ -437,7 +447,7 @@ export const registerRouter = (): Router => {
         // the way to the client's redirect_uri would have to answer with a page
         // instead, the way finishFromForm in src/routes/interaction.ts does.
         const parked = returnPath(readCookie(req, RETURN_COOKIE));
-        clearCookie(res, REGISTRATION_COOKIE);
+        clearRegistrationTicket(res);
         clearCookie(res, RETURN_COOKIE, RETURN_COOKIE_PATH);
         clearCookie(res, NAME_COOKIE, RETURN_COOKIE_PATH);
         startSession(res, student.id);

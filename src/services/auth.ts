@@ -88,6 +88,24 @@ export const authenticate = async (
   return student;
 };
 
+/**
+ * The password again, from someone already signed in, before a change that
+ * decides who gets into the account. Counted together with sign-ins.
+ */
+export const confirmPassword = async (
+  student: Student,
+  password: string,
+  ip: string,
+  now: number = Date.now(),
+): Promise<void> => {
+  try {
+    await authenticate({ identifier: student.username, password, ip }, now);
+  } catch (err) {
+    if (!(err instanceof HttpError) || err.status !== 401) throw err;
+    throw new HttpError(401, 'wrong_password', 'Wrong password.');
+  }
+};
+
 const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 
 /**

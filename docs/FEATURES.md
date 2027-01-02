@@ -145,9 +145,25 @@ Librus account only if the surname is in its school address and neither is tied
 to another one, because on a shared computer the account on screen may be the
 previous student's.
 
+**Both at once.** `/account` lists what vouches for a student: the school
+address, Librus, and the code from an app described below.
+
+- *Librus for an account made by mail.* "Połącz z Librusem" on `/account`. A
+  student who starts with "Zaloguj się przez Librusa" instead finds "Mam już
+  konto GorkaAPI" on the last step of sign-up. They sign in, and one button
+  connects the two, without typing the Librus password again.
+- *A school address for an account made through Librus.* "Dodaj e-mail" on
+  `/account`. It takes the code mailed to that address and the GorkaAPI
+  password. Without the password, whoever sits down next at a computer left
+  signed in could add their own mailbox and reset the password through it.
+
+After that either one is a way back into the account, and it no longer expires
+in September. An address is added once and cannot be swapped. Two accounts that
+both exist already cannot be joined, because each has a `sub` that apps know.
+
 **What apps see.** `class_verified` in the `class` scope. An account made
-through Librus has no `email` and no `email_verified`, so an app that insists on
-them turns those students away.
+through Librus has no `email` and no `email_verified` until the student adds an
+address, so an app that insists on them turns those students away.
 
 **Elsewhere here.** Without an address, answers to tickets are read on
 `/zgloszenia` only. An account tied to Librus cannot ask for the teacher role,
@@ -165,6 +181,46 @@ because only student accounts get in.
   says GorkaAPI is not theirs. If they object, take the logo off.
 - Librus can ask for a captcha when many sign-ins come from one server. The
   student is then told to sign in once on Librus's own page.
+
+## Two-step verification
+
+Optional, at `/account/weryfikacja`. The student scans a QR code with an
+authenticator app, and from then on types six digits after the first step.
+
+**Where it is asked for.** After the password, after Librus, after a password
+reset, and on an app's sign-in (`/interaction/<uid>/code`). A way in that
+skipped it would be the one an attacker takes, so routes start a session through
+`finishSignIn()` in `src/routes/second-step.ts` and never with `startSession()`
+directly. Somebody already signed in to GorkaAPI is not asked again when they
+open an app.
+
+**What is kept.** One row in `second_steps`: the secret, encrypted with
+AES-256-GCM under a key made from `SESSION_SECRET`, the last code used, so none
+works twice, and hashes of the recovery codes not used yet. Turning it off
+deletes the row.
+
+**Recovery codes.** Eight, shown once. Each replaces the app one time.
+
+**Changing it.** Turning it on, turning it off and getting new recovery codes
+all take the password and a code. An open session is not enough.
+
+**Guessing.** 5 tries a minute, 20 an hour and 60 a day for each account.
+
+**From code.** `POST /login` with JSON answers 401 `second_step_required` and
+sets a cookie. Send `{"code": "123456"}` to `POST /login/code` with that cookie.
+
+**A lost phone and no recovery codes.** Make sure in person that it is them,
+then turn it off in the database. They sign in with the password alone and can
+turn it on again:
+
+```sql
+DELETE FROM "second_steps" USING "students"
+WHERE "students"."id" = "second_steps"."studentId"
+  AND "students"."username" = 'their username';
+```
+
+Changing `SESSION_SECRET` makes every stored secret unreadable. Codes from apps
+stop working, recovery codes still do, so tell students before you change it.
 
 ## The sign-up help wizard
 

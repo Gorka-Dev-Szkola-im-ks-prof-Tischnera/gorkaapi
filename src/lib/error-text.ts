@@ -45,6 +45,20 @@ export const errorText = (t: Translator, err: unknown): string => {
   return t('error.generic');
 };
 
+/**
+ * For a form that asks for a code and the password together: which of the two
+ * fields the message belongs under.
+ */
+export const codeFormErrors = (
+  t: Translator,
+  err: unknown,
+): { error: string | null; passwordError: string | null } => {
+  const message = err ? errorText(t, err) : null;
+  return err instanceof HttpError && err.code === 'wrong_password'
+    ? { error: null, passwordError: message }
+    : { error: message, passwordError: null };
+};
+
 /** "45 s" under a minute, whole minutes rounded up after that. */
 export const waitText = (seconds: number): string => {
   const whole = Math.max(1, Math.ceil(seconds));

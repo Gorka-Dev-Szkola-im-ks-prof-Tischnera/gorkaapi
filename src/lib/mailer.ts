@@ -129,13 +129,24 @@ const minutesOf = (ms: number): number => Math.round(ms / 60_000);
  */
 export const verificationEmail = (
   code: string,
-  options: { to: string; ttlMs: number; lang?: Lang },
+  options: { to: string; ttlMs: number; lang?: Lang; existingAccount?: boolean | undefined },
 ): Pick<Mail, 'subject' | 'text' | 'html'> => {
   const lang = options.lang ?? DEFAULT_LANG;
   const minutes = minutesOf(options.ttlMs);
   const to = options.to;
 
   if (lang === 'en') {
+    const words = options.existingAccount
+      ? {
+          page: 'the page that is waiting for it',
+          why: 'is adding that address to a GorkaAPI account',
+          safe: 'Nobody can add your address to their account without this code.',
+        }
+      : {
+          page: 'the sign-up page',
+          why: 'is creating a GorkaAPI account with that address',
+          safe: 'Nobody can create an account on your address without this code.',
+        };
     const subject = `Your GorkaAPI code: ${code}`;
     return {
       subject,
@@ -144,10 +155,10 @@ export const verificationEmail = (
         '',
         `Your GorkaAPI code: ${code}`,
         '',
-        `Type it on the sign-up page. It is valid for ${minutes} minutes and works once.`,
+        `Type it on ${words.page}. It is valid for ${minutes} minutes and works once.`,
         '',
-        `We sent it to your school mailbox, ${to}, because someone (probably you) is creating a GorkaAPI account with that address.`,
-        'Not you? Ignore this message. Nobody can create an account on your address without this code.',
+        `We sent it to your school mailbox, ${to}, because someone (probably you) ${words.why}.`,
+        `Not you? Ignore this message. ${words.safe}`,
       ].join('\n'),
       html: htmlMail(
         lang,
@@ -155,14 +166,25 @@ export const verificationEmail = (
         [
           '<p style="margin:0 0 8px;font-weight:700">Your GorkaAPI code:</p>',
           `<p style="margin:0 0 16px;font-family:'Courier New',monospace;font-size:34px;font-weight:700;letter-spacing:6px;background:#c6ff3d;border:3px solid #111111;border-radius:12px;padding:10px 14px;text-align:center">${escapeHtml(code)}</p>`,
-          `<p style="margin:0 0 12px">Type it on the sign-up page. It is valid for <strong>${minutes} minutes</strong> and works once.</p>`,
-          `<p style="margin:0 0 12px">We sent it to your school mailbox, <strong>${escapeHtml(to)}</strong>, because someone (probably you) is creating a GorkaAPI account with that address.</p>`,
-          '<p style="margin:0">Not you? Ignore this message. Nobody can create an account on your address without this code.</p>',
+          `<p style="margin:0 0 12px">Type it on ${words.page}. It is valid for <strong>${minutes} minutes</strong> and works once.</p>`,
+          `<p style="margin:0 0 12px">We sent it to your school mailbox, <strong>${escapeHtml(to)}</strong>, because someone (probably you) ${words.why}.</p>`,
+          `<p style="margin:0">Not you? Ignore this message. ${words.safe}</p>`,
         ].join(''),
       ),
     };
   }
 
+  const words = options.existingAccount
+    ? {
+        page: 'stronie, która na niego czeka',
+        why: 'dodaje ten adres do konta GorkaAPI',
+        safe: 'Bez tego kodu nikt nie doda Twojego adresu do swojego konta.',
+      }
+    : {
+        page: 'stronie rejestracji',
+        why: 'zakłada na ten adres konto GorkaAPI',
+        safe: 'Bez tego kodu nikt nie założy konta na Twój adres.',
+      };
   const subject = `Twój kod do GorkaAPI: ${code}`;
   return {
     subject,
@@ -171,10 +193,10 @@ export const verificationEmail = (
       '',
       `Twój kod do GorkaAPI: ${code}`,
       '',
-      `Wpisz go na stronie rejestracji. Kod jest ważny ${minutes} minut i działa tylko raz.`,
+      `Wpisz go na ${words.page}. Kod jest ważny ${minutes} minut i działa tylko raz.`,
       '',
-      `Wysłaliśmy go na Twoją szkolną skrzynkę, ${to}, bo ktoś (pewnie Ty) zakłada na ten adres konto GorkaAPI.`,
-      'To nie Ty? Zignoruj tę wiadomość. Bez tego kodu nikt nie założy konta na Twój adres.',
+      `Wysłaliśmy go na Twoją szkolną skrzynkę, ${to}, bo ktoś (pewnie Ty) ${words.why}.`,
+      `To nie Ty? Zignoruj tę wiadomość. ${words.safe}`,
     ].join('\n'),
     html: htmlMail(
       lang,
@@ -182,9 +204,9 @@ export const verificationEmail = (
       [
         '<p style="margin:0 0 8px;font-weight:700">Twój kod do GorkaAPI:</p>',
         `<p style="margin:0 0 16px;font-family:'Courier New',monospace;font-size:34px;font-weight:700;letter-spacing:6px;background:#c6ff3d;border:3px solid #111111;border-radius:12px;padding:10px 14px;text-align:center">${escapeHtml(code)}</p>`,
-        `<p style="margin:0 0 12px">Wpisz go na stronie rejestracji. Kod jest ważny <strong>${minutes} minut</strong> i działa tylko raz.</p>`,
-        `<p style="margin:0 0 12px">Wysłaliśmy go na Twoją szkolną skrzynkę, <strong>${escapeHtml(to)}</strong>, bo ktoś (pewnie Ty) zakłada na ten adres konto GorkaAPI.</p>`,
-        '<p style="margin:0">To nie Ty? Zignoruj tę wiadomość. Bez tego kodu nikt nie założy konta na Twój adres.</p>',
+        `<p style="margin:0 0 12px">Wpisz go na ${words.page}. Kod jest ważny <strong>${minutes} minut</strong> i działa tylko raz.</p>`,
+        `<p style="margin:0 0 12px">Wysłaliśmy go na Twoją szkolną skrzynkę, <strong>${escapeHtml(to)}</strong>, bo ktoś (pewnie Ty) ${words.why}.</p>`,
+        `<p style="margin:0">To nie Ty? Zignoruj tę wiadomość. ${words.safe}</p>`,
       ].join(''),
     ),
   };
