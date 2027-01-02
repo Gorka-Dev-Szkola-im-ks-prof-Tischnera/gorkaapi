@@ -115,6 +115,7 @@
   --lime: #c6ff3d;    /* success only */
   --yellow: #ffd400;  /* warning, highlighter */
   --orange: #ff6b2c;  /* energy, sparingly */
+  --librus: #0092cb;  /* Librus's own blue, only for signing in through it */
   --red: #ff3b3b;     /* error, denial only */
 
   /* The same purple and red, dark enough to be read as small text on white
@@ -4003,8 +4004,8 @@ body.a11y-flat .env-flap {
 .win--yellow {
   --tone: var(--yellow);
 }
-.win--orange {
-  --tone: var(--orange);
+.win--librus {
+  --tone: var(--librus);
 }
 
 /* The spray is clipped here and not on .win, because the sticker has to hang
@@ -4371,20 +4372,25 @@ body.a11y-flat .env-flap {
   background: var(--yellow);
 }
 
-/* Signing in through Librus: orange everywhere it appears, ink on it is 7:1.
-   It presses into its shadow like .btn, without the ring: that stays with the
-   one main button of a page. */
+/* Signing in through Librus: their blue (ink on it is 5.4:1), their logo as a
+   sticker, and halftone dots that stay clear of the words. It presses into its
+   shadow like .btn, without the ring: that stays with the one main button. */
 .btn-librus {
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 66px;
+  min-height: 62px;
   margin: 0 6px 7px 0;
-  padding-right: 16px;
-  overflow: hidden;
+  padding: 8px 16px 8px 10px;
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.2;
   color: var(--ink);
   text-decoration: none;
-  background: var(--orange);
+  background:
+    linear-gradient(90deg, var(--librus) 58%, transparent),
+    radial-gradient(circle, #8fdcff 2.1px, transparent 2.5px) 0 0 / 10px 10px,
+    var(--librus);
   border: var(--border) solid var(--ink);
   border-radius: 18px;
   box-shadow: 6px 7px 0 var(--ink);
@@ -4405,71 +4411,56 @@ body.a11y-flat .env-flap {
   box-shadow: 0 0 0 var(--ink);
 }
 
-.btn-librus__tile {
+.btn-librus__logo {
   flex: none;
-  align-self: stretch;
-  width: 66px;
-  display: grid;
-  place-items: center;
+  /* Taller than the line of text, without making the button taller. */
+  margin: -10px 0 -8px;
+  padding: 5px;
   background: var(--white);
-  border-right: var(--border) solid var(--ink);
-}
-
-.btn-librus svg {
-  flex: none;
-  stroke: var(--ink);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  border: var(--border) solid var(--ink);
+  border-radius: 13px;
+  box-shadow: 2px 3px 0 var(--ink);
+  transform: rotate(-9deg);
   transition: transform 120ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
 }
 
-.btn-librus__tile svg {
-  transform: rotate(-7deg);
+.btn-librus__logo img {
+  display: block;
 }
 
-.btn-librus:hover .btn-librus__tile svg {
-  transform: rotate(4deg);
+.btn-librus:hover .btn-librus__logo {
+  transform: rotate(3deg);
 }
 
+/* Two even lines on a phone, so no word is left over on the second one. */
 .btn-librus__text {
   flex: 1;
   min-width: 0;
-  padding: 8px 0;
-  font-size: 15px;
-  font-weight: 800;
-  line-height: 1.2;
+  text-wrap: balance;
 }
 
-.btn-librus__text strong {
-  display: block;
-  font-family: var(--display);
-  font-size: 27px;
-  font-weight: 400;
-  line-height: 1;
-}
-
-.btn-librus .btn-librus__arrow {
+.btn-librus__arrow {
+  flex: none;
   fill: none;
+  stroke: var(--ink);
   stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 120ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
 }
 
 .btn-librus:hover .btn-librus__arrow {
   transform: translateX(3px);
 }
 
-/* The smallest phones: the words need the room more than the picture does. */
+/* The smallest phones: the words need the arrow's room. */
 @media (max-width: 359px) {
   .btn-librus {
-    gap: 10px;
-    padding-right: 10px;
+    gap: 12px;
+    font-size: 16px;
   }
-  .btn-librus__tile {
-    width: 50px;
-  }
-  .btn-librus__tile svg {
-    width: 34px;
-    height: 34px;
+  .btn-librus__arrow {
+    display: none;
   }
 }
 

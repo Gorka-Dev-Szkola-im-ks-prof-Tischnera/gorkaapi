@@ -161,7 +161,7 @@ describe('creating an account through Librus', () => {
     expect(html.indexOf('od razu usuwamy')).toBeLessThan(html.indexOf('name="librusPassword"'));
   });
 
-  it('shows the orange button on sign-in, sign-up and the forgotten password page', async () => {
+  it('shows the Librus button on sign-in, sign-up and the forgotten password page', async () => {
     const page = async (path: string): Promise<string> => (await fetch(`${server.url}${path}`)).text();
     expect(await page('/login?returnTo=%2Fdev%2Fapps')).toMatch(
       /class="btn-librus" href="\/librus\?returnTo=%2Fdev%2Fapps"/,

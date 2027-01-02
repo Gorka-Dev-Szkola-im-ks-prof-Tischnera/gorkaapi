@@ -160,6 +160,9 @@ because only student accounts get in.
   Librus changes its pages. The school address keeps working either way.
 - The Librus terms may not allow it, and students under 18 type a school
   password into a page that is not Librus. Ask the school first.
+- The name, the blue and the logo on the button (`img/librus.svg`) belong to
+  Librus. They are there to say which login is asked for, and the page under it
+  says GorkaAPI is not theirs. If they object, take the logo off.
 - Librus can ask for a captcha when many sign-ins come from one server. The
   student is then told to sign in once on Librus's own page.
 
